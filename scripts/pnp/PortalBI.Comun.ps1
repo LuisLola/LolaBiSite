@@ -217,6 +217,48 @@ function Comprobar-Campos {
   Write-Host "   OK '$Lista': $($Esperados.Count) nombres internos correctos" -ForegroundColor Green
 }
 
+<#
+.SYNOPSIS
+  Crea un grupo de SharePoint en el sitio y le da un nivel de permiso.
+
+.DESCRIPTION
+  El portal decide quien ve que por el TITULO de los grupos de SharePoint del
+  sitio (ver src/data/sharepoint/IdentidadSharePoint.ts). Por eso el grupo de
+  administradores tiene que existir como grupo DEL SITIO con ese nombre exacto,
+  y no basta con meter al grupo de M365 dentro de "Miembros": el titulo que leeria
+  el portal seria "Portal BI Miembros", que no es el que busca.
+
+  Idempotente: si ya existe, solo se asegura el nivel de permiso.
+#>
+function Asegurar-Grupo {
+  param(
+    [Parameter(Mandatory)]$Conexion,
+    [Parameter(Mandatory)][string]$Titulo,
+    [string]$Permiso = 'Edit',
+    [string]$Descripcion = ''
+  )
+
+  $grupo = Get-PnPGroup -Identity $Titulo -Connection $Conexion -ErrorAction SilentlyContinue
+  if ($grupo) {
+    Write-Host "   = grupo '$Titulo' ya existe"
+  } else {
+    $parametros = @{ Title = $Titulo; Connection = $Conexion }
+    if ($Descripcion) { $parametros['Description'] = $Descripcion }
+    $grupo = New-PnPGroup @parametros
+    Write-Host "   + grupo '$Titulo'"
+  }
+
+  # Set-PnPGroupPermissions es acumulativo y no falla si ya lo tiene.
+  try {
+    Set-PnPGroupPermissions -Identity $Titulo -AddRole $Permiso -Connection $Conexion -ErrorAction Stop | Out-Null
+    Write-Host "   = '$Titulo' con permiso '$Permiso'"
+  } catch {
+    Write-Warning "No se ha podido dar '$Permiso' a '$Titulo': $($_.Exception.Message)"
+  }
+
+  return $grupo
+}
+
 function Asegurar-Miembro {
   param(
     [Parameter(Mandatory)]$Conexion,

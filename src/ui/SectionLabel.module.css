@@ -1,8 +1,7 @@
 .etiqueta {
   display: block;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
+  font: var(--label-02);
+  letter-spacing: var(--tracking-versal);
   text-transform: uppercase;
   color: var(--texto-secundario);
 }

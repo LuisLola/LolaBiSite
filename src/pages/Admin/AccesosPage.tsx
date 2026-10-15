@@ -1,5 +1,6 @@
-import { AlertTriangle, Eye, RotateCcw } from 'lucide-react';
+import { AlertTriangle, ExternalLink, Eye, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { URL_SITIO_PORTAL } from '../../config/tenant.config';
 import type { AjustesDepartamento } from '../../data/DepartamentoRepository';
 import { useAjustesDepartamento } from '../../data/estadoDepartamentos';
 import { useIdentidad } from '../../data/ServiciosProvider';
@@ -13,7 +14,7 @@ import { BotonEnlace, Button } from '../../ui/Button';
 import { useTema } from '../../tema/TemaProvider';
 import { Campo, Input, Select } from '../../ui/Campos';
 import { Card } from '../../ui/Card';
-import { SelectorEquipo, SelectorPersona } from '../../ui/Selectores';
+import { SelectorGrupo, SelectorPersona } from '../../ui/Selectores';
 import { cx } from '../../ui/cx';
 import estilos from './AccesosPage.module.css';
 
@@ -55,8 +56,8 @@ export function AccesosPage() {
         <div>
           <h1 className={estilos.titulo}>Quién ve qué</h1>
           <p className={estilos.subtitulo}>
-            Una sola regla: si estás en el equipo de Teams, ves sus informes; si no, no aparecen.
-            Power BI sigue aplicando sus propios permisos sobre los datos.
+            Una sola regla: si estás en el grupo de SharePoint del área, ves sus informes; si no,
+            no aparecen. Power BI sigue aplicando sus propios permisos sobre los datos.
           </p>
         </div>
         <div className={estilos.acciones}>
@@ -89,8 +90,8 @@ export function AccesosPage() {
 
       {esSimulada ? (
         <p className={estilos.nota}>
-          Estás en local, con equipos y personas de ejemplo. Dentro de la intranet los equipos y el
-          directorio los trae Microsoft 365 y son los de verdad.
+          Estás en local, con grupos y personas de ejemplo. Dentro de la intranet los grupos son los
+          del sitio del portal y el directorio lo trae Microsoft 365.
         </p>
       ) : null}
 
@@ -184,7 +185,7 @@ function TarjetaArea({ departamento, ajustes, guardar }: TarjetaAreaProps) {
 
   /*
    * "Enlazado solo por el nombre": tiene equipo escrito pero sin objectId. El
-   * portal lo empareja comparando texto, asi que un renombrado en Teams deja
+   * portal lo empareja comparando texto, asi que un renombrado en SharePoint deja
    * el departamento fuera sin avisar. Se arregla volviendo a elegirlo.
    */
   const soloPorNombre = Boolean(grupo && !grupoId);
@@ -251,7 +252,7 @@ function TarjetaArea({ departamento, ajustes, guardar }: TarjetaAreaProps) {
       {soloPorNombre ? (
         <p className={estilos.avisoLinea}>
           <AlertTriangle className={estilos.avisoIcono} size={17} strokeWidth={1.75} aria-hidden="true" />
-          Este equipo está guardado solo por su nombre. Si alguien lo renombra en Teams, estos
+          Este grupo está guardado solo por su nombre. Si alguien lo renombra en SharePoint, estos
           informes desaparecen del portal. Vuelve a elegirlo abajo y queda atado de verdad.
         </p>
       ) : null}
@@ -280,24 +281,38 @@ function TarjetaArea({ departamento, ajustes, guardar }: TarjetaAreaProps) {
               name={`acceso-${departamento.id}`}
               checked={!abierto}
               // Elegir esta opción no guarda nada por sí sola: hasta que no hay
-              // un equipo elegido no hay nada que guardar. El desplegable de
+              // un grupo elegido no hay nada que guardar. El desplegable de
               // abajo es el que manda.
               onChange={() => undefined}
             />
             <span>
-              <span className={estilos.opcionTitulo}>Solo un equipo de Teams</span>
-              <span className={estilos.opcionTexto}>Quien esté en el equipo los ve; el resto, no.</span>
+              <span className={estilos.opcionTitulo}>Solo un grupo de SharePoint</span>
+              <span className={estilos.opcionTexto}>Quien esté en el grupo los ve; el resto, no.</span>
             </span>
           </label>
         </div>
 
         <div className={estilos.equipo}>
-          <span className={estilos.etiquetaEquipo}>Equipo de Teams</span>
-          <SelectorEquipo
+          <span className={estilos.etiquetaEquipo}>Grupo de SharePoint</span>
+          <SelectorGrupo
             grupo={grupo}
             alCambiar={(elegido) => guardarCampo({ grupo: elegido })}
-            marcador="Elige el equipo que lo verá"
+            marcador="Elige el grupo que lo verá"
           />
+          {/*
+            Aquí solo se ELIGE. Los grupos se crean en SharePoint, y sin este
+            enlace nadie sabe dónde: la lista sale corta y parece un error del
+            portal en vez de un grupo que falta.
+          */}
+          <a
+            className={estilos.ayudaGrupo}
+            href={`${URL_SITIO_PORTAL}/_layouts/15/user.aspx`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            ¿No está el grupo? Se crea en los permisos del sitio
+            <ExternalLink size={13} strokeWidth={1.75} />
+          </a>
         </div>
       </fieldset>
 
@@ -306,11 +321,11 @@ function TarjetaArea({ departamento, ajustes, guardar }: TarjetaAreaProps) {
         <span className={estilos.consecuenciaEtiqueta}>Lo ven ahora mismo</span>
         {abierto ? (
           <span className={estilos.consecuenciaTexto}>
-            Toda la empresa, porque no hay equipo elegido.
+            Toda la empresa, porque no hay grupo elegido.
           </span>
         ) : soloPorNombre ? (
           <span className={estilos.consecuenciaTexto}>
-            No podemos contarlas hasta que el equipo esté bien enlazado.
+            No podemos contarlas hasta que el grupo esté bien enlazado.
           </span>
         ) : miembros === null ? (
           <span className={estilos.consecuenciaTexto}>Contando…</span>

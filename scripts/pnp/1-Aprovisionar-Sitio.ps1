@@ -93,16 +93,28 @@ Comprobar-Campos -Conexion $portal -Lista $ListaDepartamentos -Esperados $Intern
 # --- 4. Permisos -------------------------------------------------------------
 # AVISO: los repositorios leen con el contexto del usuario, asi que todo el que
 # use el portal necesita Read en la lista completa y puede ver todas las filas
-# entrando a /Lists/. El filtrado por equipo de Teams es de interfaz, no una
-# frontera de seguridad; el permiso real lo aplica Power BI al cargar el iframe.
+# entrando a /Lists/. El filtrado por grupo es de interfaz, no una frontera de
+# seguridad; el permiso real lo aplica Power BI al cargar el iframe.
+#
+# QUIEN VE QUE lo deciden los grupos DEL SITIO, por su titulo. El portal lee
+# sp.web.currentUser.groups() y compara el nombre con lo que guarda cada area en
+# la lista "Departamentos BI". Por eso el grupo de administradores se crea aqui
+# como grupo del sitio: si solo se metiera el grupo de M365 dentro de
+# "Miembros", el titulo que veria el portal seria "Portal BI Miembros".
 if (-not $SoloComprobar) {
   Write-Host "`n[Permisos]"
   $visitantes = Get-PnPGroup -AssociatedVisitorGroup -Connection $portal
   Asegurar-Miembro -Conexion $portal -Grupo $visitantes.Title `
     -LoginName "c:0-.f|rolemanager|spo-grid-all-users/$TenantId"   # Todos excepto usuarios externos
 
-  $miembros = Get-PnPGroup -AssociatedMemberGroup -Connection $portal
-  Asegurar-Miembro -Conexion $portal -Grupo $miembros.Title -LoginName "$GrupoAdmin@lolacasademunt.com"
+  Asegurar-Grupo -Conexion $portal -Titulo $GrupoAdmin -Permiso 'Edit' `
+    -Descripcion 'Entra en Administracion del Portal BI y edita el catalogo de informes.' | Out-Null
+  # El grupo de M365 va DENTRO del grupo del sitio: quien lo administre hoy
+  # sigue administrandolo, sin tener que mantener dos listas de personas.
+  Asegurar-Miembro -Conexion $portal -Grupo $GrupoAdmin -LoginName "$GrupoAdmin@lolacasademunt.com"
+
+  Write-Host "`n   Los grupos por area (BI-Multimarca, BI-Logistica...) se crean a mano en"
+  Write-Host "   Configuracion del sitio -> Permisos, y se eligen desde Administracion -> Quien ve que."
 }
 
 Write-Host "`nListo. Siguiente: .\2-Migrar-Paneles.ps1 -Simular" -ForegroundColor Green

@@ -4,12 +4,12 @@ import { Link } from 'react-router-dom';
 import { useConfiguracion } from '../../app/configuracion';
 import { useEstadoPaneles } from '../../data/estadoPaneles';
 import { agruparPorInforme } from '../../domain/paneles';
-import { urlAbrirPanel } from '../../domain/panelUrls';
 import type { Departamento } from '../../domain/types';
 import { useDepartamentosVisibles, usePanelesVisibles } from '../../hooks/useAcceso';
 import { useRecientes } from '../../hooks/useRecientes';
 import { AvisoDeError, AvisoDeVacio } from '../../ui/AvisoDeCarga';
 import { estadoDeCarga } from '../../ui/estadoDeCarga';
+import { useVisorPanel } from '../../ui/VisorPanel';
 import { CommandPalette } from '../Buscador/CommandPalette';
 import { TarjetaPregunta, TarjetaSolicitud } from './TarjetaPregunta';
 import estilos from './HubPage.module.css';
@@ -19,6 +19,7 @@ export function HubPage() {
   const { paneles, cargando } = usePanelesVisibles();
   const { departamentos } = useDepartamentosVisibles();
   const { paneles: recientes } = useRecientes();
+  const { abrirPanel } = useVisorPanel();
   const { error, recargar } = useEstadoPaneles();
   const [buscadorAbierto, setBuscadorAbierto] = useState(false);
 
@@ -83,7 +84,7 @@ export function HubPage() {
           <p className={estilos.seccionNota}>
             {cargando
               ? 'Buscando lo que puedes ver…'
-              : 'Cada una abre el informe que la responde. Solo salen las de tus equipos.'}
+              : 'Cada una abre el informe que la responde. Solo salen las de tus grupos.'}
           </p>
         </div>
 
@@ -107,12 +108,11 @@ export function HubPage() {
           </div>
           <div className={estilos.fila}>
             {recientes.map((panel) => (
-              <a
+              <button
                 key={panel.id}
+                type="button"
                 className={estilos.reciente}
-                href={urlAbrirPanel(panel)}
-                target="_blank"
-                rel="noreferrer"
+                onClick={() => abrirPanel(panel)}
               >
                 <span
                   className={estilos.punto}
@@ -120,7 +120,7 @@ export function HubPage() {
                   aria-hidden="true"
                 />
                 {panel.nombre}
-              </a>
+              </button>
             ))}
           </div>
         </section>

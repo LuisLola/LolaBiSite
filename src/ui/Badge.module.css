@@ -11,8 +11,7 @@
   border: 1px solid transparent;
   border-radius: var(--radio-chip);
   padding: 0 var(--espacio-2);
-  font-size: 13px;
-  font-weight: 500;
+  font: var(--body-small-bold);
   white-space: nowrap;
   color: var(--texto-secundario);
   background: var(--papel);

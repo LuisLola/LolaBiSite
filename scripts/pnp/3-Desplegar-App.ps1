@@ -49,10 +49,13 @@ Publish-PnPApp -Identity $app.Id -Scope Tenant -SkipFeatureDeployment -Connectio
 Write-Host "   publicado en el catalogo de tenant"
 
 # --- 2. Permisos de Graph ----------------------------------------------------
-# Los declara spfx/config/package-solution.json (GroupMember.Read.All,
-# User.Read.All). Sin aprobarlos, IdentidadSharePoint traga el error y devuelve
-# grupos: [] -> nadie es administrador y no se ve ninguna area. Causa numero uno
-# de "el portal sale vacio".
+# Los declara spfx/config/package-solution.json. Ya solo queda User.Read.All,
+# para el selector de personas (el responsable de un area): quien ve que lo
+# deciden los grupos del sitio y eso no pasa por Graph.
+#
+# Sin aprobarlo, el portal funciona entero salvo ese buscador, que sale vacio.
+# GroupMember.Read.All ya no se pide: si estaba aprobado de antes, revocalo a
+# mano en Centro de administracion de SharePoint -> Acceso a API.
 $admin = Conectar $UrlAdmin
 
 # Los scopes se leen del propio package-solution.json: asi esta lista y la que

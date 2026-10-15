@@ -17,7 +17,7 @@
   background: var(--papel);
   border: 1px solid var(--divisor-fuerte);
   border-radius: var(--radio-boton);
-  font-size: 11px;
+  font: var(--helper-text-01);
   color: var(--texto-secundario);
 }
 
@@ -33,9 +33,8 @@
 
 .derivadoEtiqueta {
   display: block;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 1.4px;
+  font: var(--label-01);
+  letter-spacing: var(--tracking-versal);
   text-transform: uppercase;
   color: var(--texto-terciario);
 }
@@ -49,7 +48,7 @@
 }
 
 .avisoPie {
-  font-size: 11px;
+  font: var(--helper-text-01);
   color: var(--texto-secundario);
   max-width: 46ch;
 }

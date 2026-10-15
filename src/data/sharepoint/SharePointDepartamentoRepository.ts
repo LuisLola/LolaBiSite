@@ -1,5 +1,5 @@
 /*
- * Fase 2. Los ajustes de area (equipo de Teams, area de trabajo, cara) viven en
+ * Fase 2. Los ajustes de area (grupo de SharePoint, area de trabajo, cara) viven en
  * una lista propia, no en codigo, para que Administracion pueda cambiarlos.
  * Excluido del build de Vite, igual que el resto de /sharepoint.
  */
@@ -9,7 +9,7 @@ import '@pnp/sp/lists';
 import '@pnp/sp/items';
 
 import { NOMBRE_LISTA_DEPARTAMENTOS, URL_SITIO_PORTAL } from '../../config/tenant.config';
-import type { GrupoM365 } from '../../domain/acceso';
+import type { GrupoSP } from '../../domain/acceso';
 import type { AjustesDepartamento, DepartamentoRepository } from '../DepartamentoRepository';
 
 /** Columnas de la lista "Departamentos BI". */
@@ -99,7 +99,10 @@ export class SharePointDepartamentoRepository implements DepartamentoRepository 
     const nombreEquipo = texto(elemento[CAMPOS.equipoNombre]);
     const idEquipo = texto(elemento[CAMPOS.equipoId]);
     if (nombreEquipo || idEquipo) {
-      const grupo: GrupoM365 = { id: idEquipo, nombre: nombreEquipo || idEquipo, esEquipoTeams: true };
+      // Las columnas se siguen llamando Equipo* en la lista: renombrarlas
+      // tiraria los datos de las areas ya configuradas. Lo que guardan ahora es
+      // un grupo de SharePoint.
+      const grupo: GrupoSP = { id: idEquipo, nombre: nombreEquipo || idEquipo };
       const correo = texto(elemento[CAMPOS.equipoCorreo]);
       if (correo) grupo.correo = correo;
       ajustes.grupo = grupo;

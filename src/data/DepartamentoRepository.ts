@@ -1,8 +1,8 @@
-import type { GrupoM365 } from '../domain/acceso';
+import type { GrupoSP } from '../domain/acceso';
 
 /**
  * Lo que Administración puede cambiar de un departamento sin tocar código:
- * su cara, su área de trabajo de Power BI y el equipo de Teams que da acceso.
+ * su cara, su área de trabajo de Power BI y el grupo de SharePoint que da acceso.
  */
 export interface AjustesDepartamento {
   /** Clave: el valor tal cual de la columna "Departamento". */
@@ -14,7 +14,7 @@ export interface AjustesDepartamento {
   responsable?: string;
   horaActualizacion?: string;
   workspaceId?: string;
-  grupo?: GrupoM365;
+  grupo?: GrupoSP;
 }
 
 export interface DepartamentoRepository {

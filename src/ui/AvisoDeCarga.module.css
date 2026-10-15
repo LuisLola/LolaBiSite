@@ -19,8 +19,7 @@
 }
 
 .titulo {
-  font-size: 18px;
-  font-weight: 600;
+  font: var(--h4);
 }
 
 /*
@@ -29,12 +28,12 @@
  */
 .cuerpo {
   max-width: 70ch;
-  font-size: 15px;
+  font: var(--body-normal);
   color: var(--texto-secundario);
 }
 
 .detalle {
-  font-size: 13px;
+  font: var(--body-small);
   color: var(--texto-secundario);
 }
 
@@ -47,7 +46,7 @@
   padding: var(--espacio-3);
   border-radius: var(--radio-boton);
   background: var(--papel);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
+  font-family: var(--fuente-mono);
+  font: var(--body-small);
   word-break: break-word;
 }

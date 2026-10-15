@@ -2,20 +2,21 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { configDepartamento } from '../../config/departamentos.config';
 import { filtrarPorTexto } from '../../domain/paneles';
-import { urlAbrirPanel } from '../../domain/panelUrls';
 import type { Panel } from '../../domain/types';
 import { usePanelesVisibles } from '../../hooks/useAcceso';
 import { useRecientes } from '../../hooks/useRecientes';
 import { AreaAvatar } from '../../ui/AreaAvatar';
 import { Buscador } from '../../ui/Campos';
 import { cx } from '../../ui/cx';
+import { useVisorPanel } from '../../ui/VisorPanel';
 import estilos from './CommandPalette.module.css';
 
 const MAXIMO = 12;
 
 export function CommandPalette({ alCerrar }: { alCerrar: () => void }) {
   const { paneles } = usePanelesVisibles();
-  const { paneles: recientes, registrar } = useRecientes();
+  const { paneles: recientes } = useRecientes();
+  const { abrirPanel } = useVisorPanel();
   const [consulta, setConsulta] = useState('');
   const [activo, setActivo] = useState(0);
   const entrada = useRef<HTMLInputElement>(null);
@@ -32,8 +33,7 @@ export function CommandPalette({ alCerrar }: { alCerrar: () => void }) {
   useEffect(() => setActivo(0), [consulta]);
 
   const abrir = (panel: Panel) => {
-    registrar(panel.id);
-    window.open(urlAbrirPanel(panel), '_blank', 'noreferrer');
+    abrirPanel(panel);
     alCerrar();
   };
 

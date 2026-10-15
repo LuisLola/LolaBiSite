@@ -59,6 +59,15 @@ export function EstadoPanelesProvider({ children }: { children: ReactNode }) {
         const resultado = await operacion();
         await recargar();
         return resultado;
+      } catch (fallo) {
+        /*
+         * Sin esto, una escritura que falla no deja ni rastro: mutate() lanza
+         * la promesa con `void` y se tragaba el rechazo entero. Duplicar un
+         * informe contra un origen caido "no hacia nada" y nadie veia por que.
+         * El error entra en el mismo estado que ya pinta <AvisoDeError>.
+         */
+        if (montado.current) setError(fallo instanceof Error ? fallo : new Error(String(fallo)));
+        throw fallo;
       } finally {
         if (montado.current) setEscribiendo(false);
       }
@@ -95,8 +104,13 @@ export function crearMutacion<TEntrada, TSalida>(
   const mutateAsync = (entrada: TEntrada) => ejecutar(() => operacion(entrada));
   return {
     mutateAsync,
+    /*
+     * Dispara y olvida. El fallo no se pierde: ejecutar() ya lo ha metido en el
+     * estado del proveedor. El catch esta solo para que no salte como rechazo
+     * sin capturar en la consola.
+     */
     mutate: (entrada: TEntrada) => {
-      void mutateAsync(entrada);
+      void mutateAsync(entrada).catch(() => undefined);
     },
     isPending: escribiendo,
   };

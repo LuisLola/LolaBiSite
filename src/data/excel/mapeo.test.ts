@@ -84,10 +84,10 @@ describe('filasAPaneles', () => {
     expect(filasVacias).toBe(1);
   });
 
-  it('no se rompe si faltan descripción, responsable y hora', () => {
+  it('no se rompe si faltan descripción y hora', () => {
     const { paneles } = filasAPaneles([{ 'Título': 'Suelto', Departamento: 'Nuevo' }]);
     expect(paneles[0]?.descripcion).toBeUndefined();
-    expect(paneles[0]?.responsable).toBeUndefined();
+    expect(paneles[0]?.horaActualizacion).toBeUndefined();
     expect(paneles[0]?.reportId).toBe('');
   });
 });

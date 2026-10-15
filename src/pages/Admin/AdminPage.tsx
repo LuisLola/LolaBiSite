@@ -14,33 +14,34 @@ import {
   Users,
 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useConfiguracion } from '../../app/configuracion';
 import { useRepositorio } from '../../data/ServiciosProvider';
 import { descargarExcel, filasDeFichero } from '../../data/excel/libroExcel';
 import { filasAPaneles } from '../../data/excel/mapeo';
-import { avisosDePanel, contextoDeCalidad, resumenAvisos } from '../../domain/calidad';
-import { filtrarPorTexto } from '../../domain/paneles';
+import { contextoDeCalidad, resumenAvisos } from '../../domain/calidad';
+import { filtrarPorTexto, reordenarDepartamento, siguienteOrden } from '../../domain/paneles';
 import { urlDirectaEfectiva } from '../../domain/panelUrls';
 import { ESTADOS, type EstadoPanel, type Panel, type PanelInput } from '../../domain/types';
 import { useDepartamentos, useMutacionesPanel, usePaneles } from '../../hooks/usePaneles';
 import { Badge } from '../../ui/Badge';
 import { BotonEnlace, Button } from '../../ui/Button';
 import { Buscador, Campo, Input, Select } from '../../ui/Campos';
-import { SelectorPersona } from '../../ui/Selectores';
 import { Card, CardCabecera, CardTitulo } from '../../ui/Card';
 import { SectionLabel } from '../../ui/SectionLabel';
 import { FilaVacia, Table, Td, Th } from '../../ui/Table';
 import { cx } from '../../ui/cx';
+import { useVisorPanel } from '../../ui/VisorPanel';
 import { PanelFormModal } from './PanelFormModal';
 import estilos from './AdminPage.module.css';
 
-const COLUMNAS = 8;
+const COLUMNAS = 6;
 
+/** Solo lo usa la tarjeta "Calidad de los datos"; la tabla ya no lleva columna de avisos. */
 const GRAVEDAD_A_TONO = { alta: 'aviso', media: 'solicitar', baja: 'neutro' } as const;
 
 /** Campos que se editan directamente sobre la fila. */
-type CampoInline = 'nombre' | 'descripcion' | 'responsable' | 'orden';
+type CampoInline = 'nombre' | 'descripcion' | 'orden';
 
 export function AdminPage() {
   const repositorio = useRepositorio();
@@ -48,6 +49,7 @@ export function AdminPage() {
   const { data: paneles = [], isPending } = usePaneles();
   const { departamentos } = useDepartamentos();
   const { crear, actualizar, retirar, reemplazarTodo, restablecer, admiteImportar } = useMutacionesPanel();
+  const { abrirPanel } = useVisorPanel();
 
   const [consulta, setConsulta] = useState('');
   const [filtroDepartamento, setFiltroDepartamento] = useState('');
@@ -91,34 +93,50 @@ export function AdminPage() {
     actualizar.mutate({ id: panel.id, cambios });
   };
 
-  const mover = (panel: Panel, direccion: -1 | 1) => {
-    const hermanos = paneles
-      .filter((p) => p.departamento === panel.departamento)
-      .sort((a, b) => a.orden - b.orden);
-    const indice = hermanos.findIndex((p) => p.id === panel.id);
-    const vecino = hermanos[indice + direccion];
-    if (!vecino) return;
-    actualizar.mutate({ id: panel.id, cambios: { orden: vecino.orden } });
-    actualizar.mutate({ id: vecino.id, cambios: { orden: panel.orden } });
+  /*
+   * EN SERIE y con await. Antes salian dos escrituras sin esperar, cada una
+   * disparando su propia recarga, y la lenta pisaba el resultado de la rapida.
+   * El calculo de quien se mueve esta en reordenarDepartamento(), con su test.
+   */
+  const mover = async (panel: Panel, direccion: -1 | 1) => {
+    try {
+      for (const { id, orden } of reordenarDepartamento(paneles, panel, direccion)) {
+        await actualizar.mutateAsync({ id, cambios: { orden } });
+      }
+    } catch (error) {
+      setMensaje({ texto: `No se ha podido reordenar: ${String(error)}`, error: true });
+    }
   };
 
-  const duplicar = (panel: Panel) => {
-    crear.mutate({
-      nombre: `${panel.nombre} (copia)`,
-      areaTrabajo: panel.areaTrabajo,
-      urlPanel: panel.urlPanel,
-      urlDirecta: panel.urlDirecta ?? '',
-      departamento: panel.departamento,
-      pregunta: panel.pregunta ?? '',
-      descripcion: panel.descripcion ?? '',
-      responsable: panel.responsable ?? '',
-      grupoAcceso: panel.grupoAcceso ?? '',
-      horaActualizacion: panel.horaActualizacion ?? '',
-      destacado: false,
-      orden: panel.orden + 1,
-      estado: 'En pruebas',
-    });
-    setMensaje({ texto: `Duplicado «${panel.nombre}» en estado En pruebas.` });
+  /*
+   * La copia va al FINAL de su departamento (siguienteOrden), no a orden + 1:
+   * ese +1 chocaba con el siguiente hermano y dejaba dos filas empatadas, que
+   * es justo lo que rompia las flechas de subir y bajar.
+   *
+   * Y el mensaje de exito va DESPUES de que la escritura termine. Antes salia
+   * antes de saber si habia ido bien y, como el fallo se perdia por el camino,
+   * el unico sintoma era que no aparecia nada.
+   */
+  const duplicar = async (panel: Panel) => {
+    try {
+      await crear.mutateAsync({
+        nombre: `${panel.nombre} (copia)`,
+        areaTrabajo: panel.areaTrabajo,
+        urlPanel: panel.urlPanel,
+        urlDirecta: panel.urlDirecta ?? '',
+        departamento: panel.departamento,
+        pregunta: panel.pregunta ?? '',
+        descripcion: panel.descripcion ?? '',
+        grupoAcceso: panel.grupoAcceso ?? '',
+        horaActualizacion: panel.horaActualizacion ?? '',
+        destacado: false,
+        orden: siguienteOrden(paneles, panel.departamento),
+        estado: 'En pruebas',
+      });
+      setMensaje({ texto: `Duplicado «${panel.nombre}» en estado En pruebas.` });
+    } catch (error) {
+      setMensaje({ texto: `No se ha podido duplicar: ${String(error)}`, error: true });
+    }
   };
 
   const importar = async (fichero: File) => {
@@ -277,9 +295,7 @@ export function AdminPage() {
               <Th>Pantalla</Th>
               <Th>Departamento</Th>
               <Th>Qué se lee en el portal</Th>
-              <Th>Responsable</Th>
               <Th estrecha>Estado</Th>
-              <Th estrecha>Avisos</Th>
               <Th estrecha>Acciones</Th>
             </tr>
           </thead>
@@ -290,7 +306,6 @@ export function AdminPage() {
               <FilaVacia colSpan={COLUMNAS}>Ninguna pantalla coincide con los filtros.</FilaVacia>
             ) : (
               filtrados.map((panel) => {
-                const avisosPanel = avisosDePanel(panel, contextoCalidad(panel));
                 return (
                   <tr key={panel.id} className={cx(estilos.fila, panel.estado === 'Retirado' && estilos.filaRetirada)}>
                     <Td estrecha>
@@ -362,12 +377,6 @@ export function AdminPage() {
                         }}
                       />
                     </Td>
-                    <Td>
-                      <SelectorPersona
-                        valor={panel.responsable ?? ''}
-                        alCambiar={(valor) => editarCampo(panel, 'responsable', valor)}
-                      />
-                    </Td>
                     <Td estrecha>
                       <Select
                         enLinea
@@ -388,20 +397,6 @@ export function AdminPage() {
                         ))}
                       </Select>
                     </Td>
-                    <Td estrecha>
-                      {avisosPanel.length === 0 ? (
-                        <span className={estilos.sinDato}>—</span>
-                      ) : (
-                        <span
-                          className={estilos.avisosCelda}
-                          title={avisosPanel.map((a) => a.mensaje).join('\n')}
-                        >
-                          <Badge tono={GRAVEDAD_A_TONO[avisosPanel[0]!.gravedad]}>
-                            {avisosPanel.length}
-                          </Badge>
-                        </span>
-                      )}
-                    </Td>
                     <Td estrecha className={estilos.celdaAcciones}>
                       <span className={estilos.acciones}>
                         <Button pequeno soloIcono variante="fantasma" title="Subir" onClick={() => mover(panel, -1)}>
@@ -416,14 +411,16 @@ export function AdminPage() {
                         <Button pequeno soloIcono variante="fantasma" title="Duplicar" onClick={() => duplicar(panel)}>
                           <Copy size={13} strokeWidth={1.75} />
                         </Button>
-                        <Link
-                          to={`/panel/${panel.id}`}
-                          className={estilos.enlaceIcono}
+                        <Button
+                          pequeno
+                          soloIcono
+                          variante="fantasma"
                           title="Ver incrustado"
                           aria-label={`Ver ${panel.nombre} incrustado`}
+                          onClick={() => abrirPanel(panel)}
                         >
                           <Monitor size={13} strokeWidth={1.75} />
-                        </Link>
+                        </Button>
                         <a
                           href={urlDirectaEfectiva(panel, contextoCalidad(panel).workspaceDelArea)}
                           target="_blank"

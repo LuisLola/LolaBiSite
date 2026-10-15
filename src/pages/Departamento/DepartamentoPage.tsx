@@ -4,15 +4,14 @@ import { Link, useParams } from 'react-router-dom';
 import { useConfiguracion } from '../../app/configuracion';
 import { useEstadoPaneles } from '../../data/estadoPaneles';
 import { buscarDepartamento } from '../../domain/departamentos';
-import { urlAbrirPanel } from '../../domain/panelUrls';
 import { useDepartamentosVisibles, usePanelesVisiblesDeDepartamento } from '../../hooks/useAcceso';
-import { useRecientes } from '../../hooks/useRecientes';
 import { AreaAvatar } from '../../ui/AreaAvatar';
 import { AvisoDeError } from '../../ui/AvisoDeCarga';
 import { Badge } from '../../ui/Badge';
 import { BotonEnlace } from '../../ui/Button';
 import { Card, CardCabecera, CardTitulo } from '../../ui/Card';
 import { SectionLabel } from '../../ui/SectionLabel';
+import { useVisorPanel } from '../../ui/VisorPanel';
 import { FilaGrupo, FilaVacia, Table, Td, Th, claseFilaAlterna } from '../../ui/Table';
 import estilos from './DepartamentoPage.module.css';
 
@@ -25,7 +24,7 @@ export function DepartamentoPage() {
   const { departamentos, cargando } = useDepartamentosVisibles();
   const departamento = buscarDepartamento(departamentos, slug);
   const { paneles, informes } = usePanelesVisiblesDeDepartamento(departamento?.nombre);
-  const { registrar } = useRecientes();
+  const { abrirPanel } = useVisorPanel();
   const { urlGlosario, contactoSoporte } = useConfiguracion();
   const { error, recargar } = useEstadoPaneles();
 
@@ -42,7 +41,7 @@ export function DepartamentoPage() {
         <CardTitulo>{cargando ? 'Cargando…' : 'Este departamento no está entre los tuyos'}</CardTitulo>
         {cargando ? null : (
           <p className={estilos.descripcion}>
-            Aquí solo aparecen los departamentos de los equipos a los que perteneces. Si crees que
+            Aquí solo aparecen los departamentos de los grupos a los que perteneces. Si crees que
             deberías ver «{slug}», escribe a {contactoSoporte} y te damos acceso.{' '}
             <Link to="/">Vuelve a la portada</Link>.
           </p>
@@ -94,7 +93,6 @@ export function DepartamentoPage() {
               <tr>
                 <Th>Informe</Th>
                 <Th>Para qué sirve</Th>
-                <Th>Responsable</Th>
                 <Th numerico>Actualizado</Th>
               </tr>
             </thead>
@@ -121,24 +119,17 @@ export function DepartamentoPage() {
                       return (
                         <tr key={panel.id} className={claseFilaAlterna(indiceFila)}>
                           <Td>
-                            <a
+                            <button
+                              type="button"
                               className={estilos.nombrePanel}
-                              href={urlAbrirPanel(panel)}
-                              target="_blank"
-                              rel="noreferrer"
-                              onClick={() => registrar(panel.id)}
+                              onClick={() => abrirPanel(panel)}
                             >
                               {panel.nombre}
-                            </a>
+                            </button>
                           </Td>
                           <Td>
                             <span className={panel.descripcion ? estilos.paraQue : estilos.sinDato}>
                               {panel.descripcion ?? 'Sin descripción'}
-                            </span>
-                          </Td>
-                          <Td>
-                            <span className={panel.responsable ? undefined : estilos.sinDato}>
-                              {panel.responsable ?? 'Sin asignar'}
                             </span>
                           </Td>
                           <Td numerico>
@@ -176,7 +167,7 @@ export function DepartamentoPage() {
             </li>
             <li>
               <span className={estilos.vinieta}>3</span>
-              Ves este área porque estás en su equipo de Teams
+              Ves este área porque estás en su grupo de SharePoint
               {departamento.grupo ? ` (${departamento.grupo.nombre})` : ''}. El permiso sobre los
               datos lo aplica Power BI al abrir.
             </li>
@@ -194,7 +185,7 @@ export function DepartamentoPage() {
             </li>
             <li>
               <span className={estilos.vinieta}>·</span>
-              Equipo de Teams: {departamento.grupo?.nombre ?? 'sin asignar'}.
+              Grupo de SharePoint: {departamento.grupo?.nombre ?? 'sin asignar'}.
             </li>
           </ul>
           {/*

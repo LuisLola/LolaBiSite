@@ -34,8 +34,9 @@ export interface IPortalBiWebPartProps {
   textoBoton: string;
 }
 
-const FUENTE_ROBOTO_FLEX =
-  'https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap';
+// Solo 400 y 700: son los dos pesos del sistema de marca y los unicos que usan
+// los tokens de --display a --helper-text-01.
+const FUENTE_MANROPE = 'https://fonts.googleapis.com/css2?family=Manrope:wght@400;700&display=swap';
 
 /**
  * Fase 2. El web part no duplica interfaz: monta <PortalBI /> de /src y le
@@ -48,9 +49,9 @@ export default class PortalBiWebPart extends BaseClientSideWebPart<IPortalBiWebP
   private marca?: MarcaRepository;
 
   protected onInit(): Promise<void> {
-    // Roboto Flex: si el tenant bloquea Google Fonts, sustituye esta carga por
-    // el paquete @fontsource-variable/roboto-flex empaquetado en la solucion.
-    SPComponentLoader.loadCss(FUENTE_ROBOTO_FLEX);
+    // Manrope: si el tenant bloquea Google Fonts, sustituye esta carga por el
+    // paquete @fontsource-variable/manrope empaquetado en la solucion.
+    SPComponentLoader.loadCss(FUENTE_MANROPE);
     return super.onInit();
   }
 

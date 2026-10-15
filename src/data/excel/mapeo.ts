@@ -76,7 +76,6 @@ export function completarPanel(parcial: Partial<Panel> & { nombre: string }, ind
   if (parcial.urlDirecta?.trim()) panel.urlDirecta = parcial.urlDirecta.trim();
   if (parcial.pregunta?.trim()) panel.pregunta = parcial.pregunta.trim();
   if (parcial.descripcion?.trim()) panel.descripcion = parcial.descripcion.trim();
-  if (parcial.responsable?.trim()) panel.responsable = parcial.responsable.trim();
 
   // El grupo de acceso solo se guarda si la fila lo trae: vacio = hereda el
   // equipo del departamento.
@@ -119,7 +118,6 @@ export function filasAPaneles(filas: readonly FilaExcel[]): ResultadoImportacion
           departamento: aTexto(valores.departamento),
           pregunta: aTexto(valores.pregunta),
           descripcion: aTexto(valores.descripcion),
-          responsable: aTexto(valores.responsable),
           grupoAcceso: aTexto(valores.grupoAcceso),
           destacado: aBooleano(valores.destacado),
           orden: valores.orden === undefined || aTexto(valores.orden) === '' ? undefined : aNumero(valores.orden),

@@ -41,20 +41,40 @@ function cssDelPortal(directorio: string): string[] {
 const TODOS_LOS_CSS = cssDelPortal(RAIZ_SRC);
 const CSS_TOKENS = readFileSync(RUTA_TOKENS, 'utf8');
 
-/** Declaraciones del fichero de tokens, separando base de derivadas. */
+/*
+ * Declaraciones del fichero de tokens, separando base de derivadas.
+ *
+ * El corte es el marcador, no la forma del valor. Tiene que ser EL MISMO que
+ * usa scripts/pnp/4-Publicar-Marca.ps1 (Leer-Tokens-Base), que es quien crea
+ * una columna de la lista "Marca LC" por cada token base: si este test y aquel
+ * script cortan en sitios distintos, la lista y el codigo divergen en silencio.
+ *
+ * Antes se consideraba derivado todo lo que llevara color-mix(). Funcionaba de
+ * casualidad, porque hasta ahora todo lo de abajo del marcador era color-mix.
+ * Los tokens tipograficos (--h1, --body-normal...) no lo son y habrian acabado
+ * como catorce columnas de texto en la lista.
+ */
+const MARCADOR_DERIVADOS = '---------- DERIVADOS';
+
 function declaracionesDeTokens(): { base: Map<string, string>; derivados: string[] } {
-  const base = new Map<string, string>();
-  const derivados: string[] = [];
-  const patron = /^\s*--([a-z0-9-]+):\s*(.+?);\s*$/gim;
-  let coincidencia = patron.exec(CSS_TOKENS);
-  while (coincidencia) {
-    const [, nombre, valor] = coincidencia;
-    // Un derivado es, por definicion, el que se calcula desde otro.
-    if (valor!.indexOf('color-mix(') !== -1) derivados.push(nombre!);
-    else base.set(nombre!, valor!.trim());
-    coincidencia = patron.exec(CSS_TOKENS);
-  }
-  return { base, derivados };
+  const corte = CSS_TOKENS.indexOf(MARCADOR_DERIVADOS);
+  if (corte < 0) throw new Error(`No se encuentra "${MARCADOR_DERIVADOS}" en ${RUTA_TOKENS}`);
+
+  const leer = (texto: string): Map<string, string> => {
+    const encontrados = new Map<string, string>();
+    const patron = /^\s*--([a-z0-9-]+):\s*(.+?);\s*$/gim;
+    let coincidencia = patron.exec(texto);
+    while (coincidencia) {
+      encontrados.set(coincidencia[1]!, coincidencia[2]!.trim());
+      coincidencia = patron.exec(texto);
+    }
+    return encontrados;
+  };
+
+  return {
+    base: leer(CSS_TOKENS.slice(0, corte)),
+    derivados: [...leer(CSS_TOKENS.slice(corte)).keys()],
+  };
 }
 
 describe('contrato del tema', () => {

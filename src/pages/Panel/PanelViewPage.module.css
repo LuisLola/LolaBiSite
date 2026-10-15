@@ -19,8 +19,7 @@
 }
 
 .titulo {
-  font-size: 15px;
-  font-weight: 600;
+  font: var(--body-bold);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -28,7 +27,7 @@
 
 .meta {
   margin-top: 2px;
-  font-size: 11px;
+  font: var(--helper-text-01);
   color: var(--texto-terciario);
 }
 
@@ -62,12 +61,12 @@
 
 .mensajeTexto {
   margin-top: var(--espacio-3);
-  font-size: 13px;
+  font: var(--body-small);
   color: var(--texto-secundario);
 }
 
 .nota {
   padding: var(--espacio-2) var(--espacio-5) 0;
-  font-size: 11px;
+  font: var(--helper-text-01);
   color: var(--texto-terciario);
 }

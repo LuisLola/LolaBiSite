@@ -46,10 +46,7 @@ body {
   min-height: 100%;
   background: var(--lienzo);
   color: var(--texto);
-  font-family: var(--fuente);
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.5;
+  font: var(--body-normal);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -57,19 +54,19 @@ body {
 /* Los overlays se montan en document.body: heredan tipografia, no fondo. */
 .portalBiTokens {
   color: var(--texto);
-  font-family: var(--fuente);
-  font-size: 14px;
-  line-height: 1.5;
+  font: var(--body-normal);
 }
 
 :where(.portalBiRaiz, .portalBiTokens) :is(h1, h2, h3, h4, p, figure, blockquote) {
   margin: 0;
 }
 
+/*
+ * Respaldo para un encabezado sin clase. Los que llevan modulo se pintan con su
+ * propio token (--h1, --h3...) y le ganan: :where() no suma especificidad.
+ */
 :where(.portalBiRaiz, .portalBiTokens) :is(h1, h2, h3, h4) {
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
+  font: var(--h3);
 }
 
 :where(.portalBiRaiz, .portalBiTokens) a {
@@ -81,8 +78,10 @@ body {
   text-decoration: underline;
 }
 
+/* `font: inherit` y no `font-family`: con la forma abreviada en la raiz, un
+   boton que solo hereda la familia se queda con el tamano de fabrica. */
 :where(.portalBiRaiz, .portalBiTokens) button {
-  font-family: inherit;
+  font: inherit;
 }
 
 :where(.portalBiRaiz, .portalBiTokens) :is(ul, ol) {

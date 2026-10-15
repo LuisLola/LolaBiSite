@@ -95,7 +95,7 @@ export function Layout() {
                   aria-label="Ver el portal como"
                   value={usuario?.id ?? ''}
                   onChange={(evento) => cambiarUsuario(evento.target.value)}
-                  title="Solo en local: cambia de usuario de prueba. En la intranet manda el equipo de Teams real."
+                  title="Solo en local: cambia de usuario de prueba. En la intranet mandan los grupos de SharePoint reales."
                 >
                   {usuariosDePrueba.map((candidato) => (
                     <option key={candidato.id} value={candidato.id}>

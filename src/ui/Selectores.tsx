@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react';
 import { useIdentidad } from '../data/ServiciosProvider';
-import type { GrupoM365 } from '../domain/acceso';
+import type { GrupoSP } from '../domain/acceso';
 import { Buscable, type OpcionBuscable } from './Buscable';
 
 /*
@@ -58,25 +58,25 @@ export function SelectorPersona({ id, valor, alCambiar, marcador = 'Sin asignar'
   );
 }
 
-export interface SelectorEquipoProps {
+export interface SelectorGrupoProps {
   id?: string;
-  grupo: GrupoM365 | undefined;
-  alCambiar: (grupo: GrupoM365 | undefined) => void;
+  grupo: GrupoSP | undefined;
+  alCambiar: (grupo: GrupoSP | undefined) => void;
   marcador?: string;
 }
 
 /**
- * Elegir un equipo de Teams de la lista real del tenant.
+ * Elegir un grupo de SharePoint del sitio del portal.
  *
- * Nunca texto libre: el equipo se guarda con su objectId, que es lo unico que
- * no cambia si alguien lo renombra. Antes se escribia el nombre a mano y un
- * renombrado en Teams dejaba el departamento entero fuera del portal.
+ * Nunca texto libre: se guarda el id del grupo, que es lo unico que no cambia
+ * si alguien lo renombra. Antes se escribia el nombre a mano y un renombrado
+ * dejaba el departamento entero fuera del portal.
  */
-export function SelectorEquipo({ id, grupo, alCambiar, marcador = 'Elige un equipo' }: SelectorEquipoProps) {
+export function SelectorGrupo({ id, grupo, alCambiar, marcador = 'Elige un grupo' }: SelectorGrupoProps) {
   const identidad = useIdentidad();
   // Lo ultimo que devolvio la busqueda, para recuperar el grupo entero al
   // elegir: el Buscable solo devuelve la clave.
-  const ultimos = useRef<GrupoM365[]>([]);
+  const ultimos = useRef<GrupoSP[]>([]);
 
   const buscar = useCallback(
     async (consulta: string): Promise<OpcionBuscable[]> => {
@@ -102,13 +102,13 @@ export function SelectorEquipo({ id, grupo, alCambiar, marcador = 'Elige un equi
         const elegido = ultimos.current.find((candidato) => (candidato.id || candidato.nombre) === opcion.clave);
         if (elegido) alCambiar(elegido);
       }}
-      marcadorBusqueda="Nombre del equipo…"
-      vacio="Ningún equipo coincide."
+      marcadorBusqueda="Nombre del grupo…"
+      vacio="Ningún grupo coincide. En local solo salen los tres simulados; los de verdad son los del sitio del portal."
     />
   );
 }
 
-export interface SelectorEquipoNombreProps {
+export interface SelectorGrupoNombreProps {
   id?: string;
   valor: string;
   alCambiar: (nombre: string) => void;
@@ -116,19 +116,19 @@ export interface SelectorEquipoNombreProps {
 }
 
 /**
- * Igual que SelectorEquipo pero guardando solo el NOMBRE del equipo.
+ * Igual que SelectorGrupo pero guardando solo el NOMBRE del grupo.
  *
  * Es para el override por informe, que es un campo suelto de texto en la
- * lista y no tiene sitio donde guardar el objectId. Sigue siendo mejor que
+ * lista y no tiene sitio donde guardar el id. Sigue siendo mejor que
  * escribirlo a mano: el nombre sale de la lista real, no de la memoria de
- * quien rellena. El enlace fuerte, con objectId, es el del departamento.
+ * quien rellena. El enlace fuerte, por id, es el del departamento.
  */
-export function SelectorEquipoNombre({
+export function SelectorGrupoNombre({
   id,
   valor,
   alCambiar,
   marcador = 'El del departamento',
-}: SelectorEquipoNombreProps) {
+}: SelectorGrupoNombreProps) {
   const identidad = useIdentidad();
 
   const buscar = useCallback(
@@ -152,8 +152,8 @@ export function SelectorEquipoNombre({
       buscar={buscar}
       alElegir={(opcion) => alCambiar(opcion.clave)}
       alQuitar={() => alCambiar('')}
-      marcadorBusqueda="Nombre del equipo…"
-      vacio="Ningún equipo coincide."
+      marcadorBusqueda="Nombre del grupo…"
+      vacio="Ningún grupo coincide."
     />
   );
 }

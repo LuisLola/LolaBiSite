@@ -8,8 +8,7 @@
   display: flex;
   align-items: center;
   gap: var(--espacio-2);
-  font-size: 11px;
-  font-weight: 600;
+  font: var(--label-01);
   color: var(--texto-terciario);
 }
 
@@ -34,15 +33,13 @@
 }
 
 .titulo {
-  font-size: 26px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font: var(--h1);
 }
 
 .descripcion {
   margin-top: var(--espacio-2);
   max-width: 74ch;
-  font-size: 13px;
+  font: var(--body-small);
   color: var(--texto-secundario);
 }
 
@@ -51,7 +48,7 @@
   align-items: center;
   gap: var(--espacio-4);
   margin-top: var(--espacio-3);
-  font-size: 11px;
+  font: var(--helper-text-01);
   color: var(--texto-terciario);
   flex-wrap: wrap;
 }
@@ -68,7 +65,7 @@
   background: var(--fila-total);
   border: 1px solid var(--borde-total);
   border-radius: var(--radio-tarjeta);
-  font-size: 12px;
+  font: var(--body-small);
   color: var(--texto-secundario);
 }
 
@@ -78,7 +75,13 @@
 }
 
 .nombrePanel {
-  font-weight: 600;
+  /* Era un <a>: ahora abre el informe en el modal del portal. */
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+  background: none;
+  padding: 0;
+  font-weight: 700;
   color: var(--texto);
   text-decoration: none;
 }
@@ -89,7 +92,7 @@
 }
 
 .nombrePanelSinAcceso {
-  font-weight: 500;
+  font-weight: 400;
   color: var(--texto-terciario);
 }
 
@@ -106,16 +109,15 @@
   display: flex;
   align-items: baseline;
   gap: var(--espacio-2);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 1.4px;
+  font: var(--label-01);
+  letter-spacing: var(--tracking-versal);
   text-transform: uppercase;
   color: var(--primario);
 }
 
 .grupoInformeConteo {
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-versal);
   color: var(--texto-terciario);
 }
 
@@ -135,7 +137,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--espacio-2);
-  font-size: 12px;
+  font: var(--body-small);
   color: var(--texto-secundario);
 }
 
@@ -151,6 +153,6 @@
 
 .vinieta {
   color: var(--primario);
-  font-weight: 800;
+  font-weight: 700;
   flex: none;
 }

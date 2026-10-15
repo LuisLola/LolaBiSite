@@ -37,7 +37,7 @@ export const URL_SITIO_MARCA = 'https://lolacasademunt.sharepoint.com';
 export const NOMBRE_LISTA_MARCA = 'Marca LC';
 
 /**
- * Equipo de Teams (o grupo de M365) cuyos miembros entran en Administración.
+ * Grupo de SharePoint cuyos miembros entran en Administración.
  * Se puede cambiar desde las propiedades del web part.
  */
 export const GRUPO_ADMINISTRADORES = 'BI-Administradores';

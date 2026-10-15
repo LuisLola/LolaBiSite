@@ -1,9 +1,8 @@
 import { ArrowRight, Plus } from 'lucide-react';
 import { useState, type CSSProperties } from 'react';
-import { urlAbrirPanel } from '../../domain/panelUrls';
 import type { Departamento, GrupoInforme } from '../../domain/types';
-import { useRecientes } from '../../hooks/useRecientes';
 import { Modal } from '../../ui/Modal';
+import { useVisorPanel } from '../../ui/VisorPanel';
 import estilos from './TarjetaPregunta.module.css';
 
 export interface TarjetaPreguntaProps {
@@ -20,7 +19,7 @@ export interface TarjetaPreguntaProps {
  * la lista se puede ir rellenando informe a informe.
  */
 export function TarjetaPregunta({ informe, departamento }: TarjetaPreguntaProps) {
-  const { registrar } = useRecientes();
+  const { abrirPanel } = useVisorPanel();
   const primero = informe.paneles[0];
   if (!primero) return null;
 
@@ -28,13 +27,11 @@ export function TarjetaPregunta({ informe, departamento }: TarjetaPreguntaProps)
   const descripcion = informe.paneles.map((p) => p.descripcion?.trim()).find(Boolean);
 
   return (
-    <a
+    <button
+      type="button"
       className={estilos.tarjeta}
       style={{ '--local-color-area': departamento?.color ?? 'var(--primario)' } as CSSProperties}
-      href={urlAbrirPanel(primero)}
-      target="_blank"
-      rel="noreferrer"
-      onClick={() => registrar(primero.id)}
+      onClick={() => abrirPanel(primero)}
     >
       {departamento ? (
         <span
@@ -60,7 +57,7 @@ export function TarjetaPregunta({ informe, departamento }: TarjetaPreguntaProps)
           <ArrowRight size={26} strokeWidth={2} />
         </span>
       </div>
-    </a>
+    </button>
   );
 }
 
@@ -92,6 +89,7 @@ export function TarjetaSolicitud({ url, contacto }: { url: string; contacto: str
         <Modal
           titulo="Pedir un informe o avisar de un dato"
           subtitulo={`Se abre la app de gestión de proyectos. Lo recoge ${contacto}.`}
+          ancho="pantalla"
           alCerrar={() => setAbierta(false)}
         >
           <iframe className={estilos.marco} src={url} title="Gestión de proyectos" />

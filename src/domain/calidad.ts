@@ -76,14 +76,6 @@ export function avisosDePanel(panel: Panel, opciones: OpcionesCalidad = {}): Avi
     });
   }
 
-  if (!panel.responsable?.trim()) {
-    avisos.push({
-      tipo: 'sin-responsable',
-      gravedad: 'baja',
-      mensaje: 'Sin responsable asignado.',
-    });
-  }
-
   if (!panel.horaActualizacion?.trim()) {
     avisos.push({
       tipo: 'sin-hora',
@@ -158,25 +150,25 @@ export function resumenAvisos(
 }
 
 /**
- * Lo que le falta a un area para funcionar del todo: el equipo de Teams que da
- * el acceso y el area de trabajo de Power BI donde viven sus informes.
+ * Lo que le falta a un area para funcionar del todo: el grupo de SharePoint que
+ * da el acceso y el area de trabajo de Power BI donde viven sus informes.
  */
 export function avisosDeDepartamento(departamento: Departamento): AvisoCalidad[] {
   const avisos: AvisoCalidad[] = [];
 
   if (!departamento.grupo) {
     avisos.push({
-      tipo: 'departamento-sin-equipo',
+      tipo: 'departamento-sin-grupo',
       gravedad: 'alta',
-      mensaje: 'Sin equipo de Teams asignado: el área la ve todo el mundo.',
+      mensaje: 'Sin grupo de SharePoint asignado: el área la ve todo el mundo.',
     });
   } else if (!departamento.grupo.id) {
     avisos.push({
-      tipo: 'departamento-sin-equipo',
+      tipo: 'departamento-sin-grupo',
       gravedad: 'media',
       mensaje:
         `El área se empareja con "${departamento.grupo.nombre}" por el nombre. Filtra, pero se ` +
-        'rompe si alguien renombra el equipo: enlázalo con su objectId de M365.',
+        'rompe si alguien renombra el grupo: vuelve a elegirlo para atarlo por su id.',
     });
   }
 

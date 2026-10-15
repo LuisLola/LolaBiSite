@@ -1,17 +1,23 @@
 import { normalizar } from './paneles';
 
 /**
- * Grupo de Microsoft 365. En la practica, el equipo de Teams que gobierna un
- * departamento: mismo objeto en Entra ID que el grupo del equipo.
+ * Grupo de SharePoint del sitio del portal.
+ *
+ * Es como se ha gobernado siempre el resto de la intranet, asi que el portal
+ * usa lo mismo. Antes aqui habia equipos de Teams (grupos de M365 via Graph):
+ * obligaba a mantener dos sitios donde dar de alta a la misma persona, y el
+ * que mandaba en SharePoint no era ninguno de los dos.
+ *
+ * Los grupos son POR SITIO: estos son los de URL_SITIO_PORTAL. El id es el
+ * numero que les da SharePoint, unico dentro de ese sitio.
  */
-export interface GrupoM365 {
-  /** objectId en Entra ID. Es la clave de verdad. */
+export interface GrupoSP {
+  /** Id numerico del grupo dentro del sitio, en texto. La clave de verdad. */
   id: string;
+  /** Title del grupo. Lo que se ve y lo que se escribe en GrupoAcceso. */
   nombre: string;
-  /** Direccion SMTP del grupo. */
+  /** Direccion del grupo, si esta habilitado para correo. Casi nunca. */
   correo?: string;
-  /** true si el grupo tiene equipo de Teams asociado. */
-  esEquipoTeams?: boolean;
   descripcion?: string;
 }
 
@@ -39,16 +45,16 @@ export interface UsuarioActual {
   id: string;
   nombre: string;
   correo?: string;
-  /** Grupos de M365 a los que pertenece. Es lo que decide que ve. */
-  grupos: GrupoM365[];
+  /** Grupos del sitio del portal a los que pertenece. Es lo que decide que ve. */
+  grupos: GrupoSP[];
   /** Puede entrar en administracion. */
   esAdministrador: boolean;
 }
 
 /** Referencia a un grupo: el objeto entero, o un id / correo / nombre suelto. */
-export type ReferenciaGrupo = GrupoM365 | string | undefined;
+export type ReferenciaGrupo = GrupoSP | string | undefined;
 
-function clavesDeGrupo(grupo: GrupoM365): string[] {
+function clavesDeGrupo(grupo: GrupoSP): string[] {
   return [grupo.id, grupo.correo, grupo.nombre].filter(Boolean).map((v) => normalizar(String(v)));
 }
 
@@ -59,9 +65,10 @@ function clavesDeReferencia(referencia: ReferenciaGrupo): string[] {
 }
 
 /**
- * Compara por objectId, correo o nombre. Hace falta la comparacion laxa porque
- * los datos de hoy guardan el grupo como texto ("BI-RetailOnline") y todavia no
- * como objectId.
+ * Compara por id, correo o nombre. La comparacion laxa es lo que hace que el
+ * override por informe (GrupoAcceso, una columna de texto suelta) y los equipos
+ * de Teams guardados antes del cambio sigan resolviendo contra un grupo de
+ * SharePoint que se llame igual.
  */
 export function esElMismoGrupo(a: ReferenciaGrupo, b: ReferenciaGrupo): boolean {
   const clavesA = clavesDeReferencia(a);

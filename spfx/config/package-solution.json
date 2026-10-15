@@ -12,7 +12,6 @@
     "skipFeatureDeployment": true,
     "isDomainIsolated": false,
     "webApiPermissionRequests": [
-      { "resource": "Microsoft Graph", "scope": "GroupMember.Read.All" },
       { "resource": "Microsoft Graph", "scope": "User.Read.All" }
     ],
     "developer": {

@@ -38,9 +38,8 @@
 
 .titulo {
   padding: var(--espacio-2) var(--espacio-3);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 1.2px;
+  font: var(--label-01);
+  letter-spacing: var(--tracking-versal);
   text-transform: uppercase;
   color: var(--texto-terciario);
 }
@@ -48,7 +47,7 @@
 .opcion {
   padding: 7px var(--espacio-3);
   border-radius: var(--radio-boton);
-  font-size: 13px;
+  font: var(--body-small);
   color: var(--texto);
   text-decoration: none;
 }

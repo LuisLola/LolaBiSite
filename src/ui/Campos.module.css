@@ -5,8 +5,7 @@
 }
 
 .etiqueta {
-  font-size: 13px;
-  font-weight: 600;
+  font: var(--body-small-bold);
   color: var(--texto-secundario);
 }
 
@@ -14,9 +13,7 @@
 .control {
   width: 100%;
   min-height: 36px;
-  font-family: var(--fuente);
-  font-size: 14px;
-  font-weight: 400;
+  font: var(--body-normal);
   color: var(--texto);
   background: var(--tarjeta);
   border: 1px solid var(--divisor-fuerte);
@@ -45,12 +42,10 @@
 .textarea {
   min-height: 68px;
   resize: vertical;
-  line-height: 1.45;
 }
 
 .monoUrl {
-  font-size: 13px;
-  letter-spacing: 0;
+  font: var(--body-small);
 }
 
 .error {
@@ -58,13 +53,12 @@
 }
 
 .mensajeError {
-  font-size: 13px;
-  font-weight: 600;
+  font: var(--body-small-bold);
   color: var(--negativo);
 }
 
 .ayuda {
-  font-size: 13px;
+  font: var(--body-small);
   color: var(--texto-secundario);
 }
 
@@ -90,8 +84,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--espacio-2);
-  font-size: 14px;
-  font-weight: 500;
+  font: var(--body-normal);
   color: var(--texto);
   cursor: pointer;
 }
@@ -116,7 +109,7 @@
 .controlEnLinea {
   min-height: 0;
   padding: var(--espacio-1) var(--espacio-2);
-  font-size: 14px;
+  font: var(--body-normal);
   border-color: transparent;
   background: transparent;
 }

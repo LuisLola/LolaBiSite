@@ -13,15 +13,13 @@
 }
 
 .titulo {
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font: var(--h1);
 }
 
 .subtitulo {
   margin-top: var(--espacio-2);
   max-width: 92ch;
-  font-size: 15px;
+  font: var(--body-normal);
   color: var(--texto-secundario);
 }
 
@@ -68,13 +66,12 @@
 }
 
 .nombre {
-  font-size: 18px;
-  font-weight: 600;
+  font: var(--h4);
 }
 
 .conteo {
   margin-top: 2px;
-  font-size: 14px;
+  font: var(--body-normal);
   color: var(--texto-secundario);
   font-variant-numeric: tabular-nums;
 }
@@ -87,7 +84,7 @@
   border: 1px solid var(--aviso-borde);
   border-radius: var(--radio-tarjeta);
   background: var(--aviso-fondo);
-  font-size: 14px;
+  font: var(--body-normal);
   color: var(--texto);
 }
 
@@ -109,8 +106,7 @@
 
 .preguntaTitulo {
   padding: 0;
-  font-size: 15px;
-  font-weight: 600;
+  font: var(--body-bold);
 }
 
 .opciones {
@@ -155,14 +151,13 @@
 
 .opcionTitulo {
   display: block;
-  font-size: 15px;
-  font-weight: 600;
+  font: var(--body-bold);
 }
 
 .opcionTexto {
   display: block;
   margin-top: 1px;
-  font-size: 14px;
+  font: var(--body-normal);
   color: var(--texto-secundario);
 }
 
@@ -173,9 +168,21 @@
 }
 
 .etiquetaEquipo {
-  font-size: 13px;
-  font-weight: 600;
+  font: var(--body-small-bold);
   color: var(--texto-secundario);
+}
+
+.ayudaGrupo {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--espacio-2);
+  font: var(--body-small);
+  color: var(--texto-terciario);
+}
+
+.ayudaGrupo:hover {
+  color: var(--primario);
 }
 
 /* Qué pasa de verdad con lo que acabas de elegir, contado en personas. */
@@ -190,19 +197,17 @@
 }
 
 .consecuenciaEtiqueta {
-  font-size: 13px;
-  font-weight: 600;
+  font: var(--body-small-bold);
   color: var(--texto-secundario);
 }
 
 .consecuenciaTexto {
-  font-size: 14px;
+  font: var(--body-normal);
   color: var(--texto-secundario);
 }
 
 .consecuenciaCifra {
-  font-size: 15px;
-  font-weight: 600;
+  font: var(--body-bold);
 }
 
 .caras {
@@ -221,8 +226,7 @@
   border-radius: var(--radio-pildora);
   background: var(--primario);
   color: var(--primario-texto);
-  font-size: 11px;
-  font-weight: 600;
+  font: var(--label-01);
 }
 
 .cara:first-child {
@@ -245,7 +249,7 @@
   gap: var(--espacio-2);
   padding: var(--espacio-2) 0;
   border-bottom: 1px solid var(--divisor);
-  font-size: 14px;
+  font: var(--body-normal);
 }
 
 .miembros li:last-child {
@@ -254,7 +258,7 @@
 
 .miembroCorreo {
   color: var(--texto-secundario);
-  font-size: 13px;
+  font: var(--body-small);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -266,8 +270,7 @@
 }
 
 .detallesTitulo {
-  font-size: 14px;
-  font-weight: 500;
+  font: var(--body-normal);
   color: var(--texto-secundario);
   cursor: pointer;
 }
@@ -284,7 +287,7 @@
   border: 1px solid var(--borde-tarjeta);
   border-radius: var(--radio-tarjeta);
   background: var(--fila-alterna);
-  font-size: 14px;
+  font: var(--body-normal);
   color: var(--texto-secundario);
   max-width: 92ch;
 }
@@ -296,8 +299,7 @@
 }
 
 .temaTitulo {
-  font-size: 17px;
-  font-weight: 600;
+  font: var(--h5);
 }
 
 .temaControles {
@@ -319,7 +321,7 @@
   border: 1px solid var(--aviso-borde);
   border-radius: var(--radio-tarjeta);
   background: var(--aviso-fondo);
-  font-size: 15px;
+  font: var(--body-normal);
   color: var(--texto);
 }
 

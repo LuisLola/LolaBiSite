@@ -2,14 +2,25 @@
  * Fase 2. Lo compila la cadena de SPFx, no el build de Vite: esta excluido de
  * tsconfig.app.json porque la aplicacion local nunca lo importa.
  *
- * Los grupos salen de Microsoft Graph con el cliente que ya trae SPFx
- * (MSGraphClientFactory): sin MSAL, sin tokens a mano. Requiere aprobar en el
- * catalogo de aplicaciones los permisos declarados en package-solution.json.
+ * Quien ve que lo deciden los GRUPOS DE SHAREPOINT del sitio del portal, que
+ * es como se gobierna el resto de la intranet. Antes salian de Microsoft Graph
+ * (/me/memberOf, equipos de Teams): obligaba a dar de alta a la misma persona
+ * en dos sitios, y el permiso que de verdad manda sobre el sitio no era
+ * ninguno de los dos.
+ *
+ * Graph se queda SOLO para buscar personas del directorio (el responsable de
+ * un area). Para eso no vale siteUsers: ahi solo aparece quien ya ha entrado
+ * en el sitio alguna vez.
  */
-import { GRUPO_ADMINISTRADORES } from '../../config/tenant.config';
+import { spfi, SPFx, type SPFI } from '@pnp/sp';
+import '@pnp/sp/webs';
+import '@pnp/sp/site-groups/web';
+import '@pnp/sp/site-users/web';
+
+import { GRUPO_ADMINISTRADORES, URL_SITIO_PORTAL } from '../../config/tenant.config';
 import {
   esElMismoGrupo,
-  type GrupoM365,
+  type GrupoSP,
   type MiembroGrupo,
   type Persona,
   type UsuarioActual,
@@ -47,14 +58,6 @@ interface PeticionGraph {
   get<T>(): Promise<T>;
 }
 
-interface GrupoGraph {
-  id: string;
-  displayName?: string;
-  mail?: string;
-  description?: string;
-  resourceProvisioningOptions?: string[];
-}
-
 interface UsuarioGraph {
   id: string;
   displayName?: string;
@@ -62,39 +65,70 @@ interface UsuarioGraph {
   userPrincipalName?: string;
 }
 
-const CAMPOS_GRUPO = 'id,displayName,mail,description,resourceProvisioningOptions';
+/** Un grupo del sitio, tal y como lo devuelve PnPjs. */
+interface GrupoSitio {
+  Id: number;
+  Title: string;
+  Description?: string;
+}
 
-function aGrupo(grupo: GrupoGraph): GrupoM365 {
-  const resultado: GrupoM365 = {
-    id: grupo.id,
-    nombre: grupo.displayName ?? grupo.mail ?? grupo.id,
-    esEquipoTeams: (grupo.resourceProvisioningOptions ?? []).indexOf('Team') >= 0,
-  };
-  if (grupo.mail) resultado.correo = grupo.mail;
-  if (grupo.description) resultado.descripcion = grupo.description;
+/** Un usuario del sitio. */
+interface UsuarioSitio {
+  Id: number;
+  Title: string;
+  Email?: string;
+  PrincipalType?: number;
+}
+
+/*
+ * PrincipalType 1 = persona. Dentro de un grupo de SharePoint tambien puede
+ * haber grupos anidados (4 = grupo de seguridad, 8 = grupo de SharePoint). Si
+ * se cuentan como personas, "lo ven 3 personas" miente cuando una de las tres
+ * es un grupo de doscientas. Mejor no contarlos que contarlos mal.
+ */
+const TIPO_PERSONA = 1;
+
+function aGrupo(grupo: GrupoSitio): GrupoSP {
+  const resultado: GrupoSP = { id: String(grupo.Id), nombre: grupo.Title };
+  if (grupo.Description) resultado.descripcion = grupo.Description;
   return resultado;
 }
 
-function aMiembro(usuario: UsuarioGraph, rol: MiembroGrupo['rol']): MiembroGrupo {
+function aMiembro(usuario: UsuarioSitio): MiembroGrupo {
   const miembro: MiembroGrupo = {
-    id: usuario.id,
-    nombre: usuario.displayName ?? usuario.userPrincipalName ?? usuario.id,
-    rol,
+    id: String(usuario.Id),
+    nombre: usuario.Title || usuario.Email || String(usuario.Id),
+    // SharePoint no distingue propietario de miembro DENTRO de un grupo: el
+    // propietario lo es del grupo entero. Todos entran como miembro.
+    rol: 'miembro',
   };
-  const correo = usuario.mail ?? usuario.userPrincipalName;
-  if (correo) miembro.correo = correo;
+  if (usuario.Email) miembro.correo = usuario.Email;
   return miembro;
 }
 
 export class IdentidadSharePoint implements ProveedorIdentidad {
-  readonly nombre = 'Microsoft 365';
+  readonly nombre = 'Grupos de SharePoint';
 
   private readonly contexto: ContextoSpfxIdentidad;
+  private readonly sp: SPFI;
   private readonly grupoAdministradores: string;
   private cache: Promise<UsuarioActual> | null = null;
 
-  constructor(contexto: ContextoSpfxIdentidad, grupoAdministradores: string = GRUPO_ADMINISTRADORES) {
+  /**
+   * urlSitio es obligatorio de facto, igual que en los repositorios: spfi() sin
+   * argumento resuelve al web actual, asi que el boton de la barra del tenant
+   * leeria los grupos del sitio en el que este el usuario y no los del portal.
+   */
+  constructor(
+    // La interseccion, no un cast: el contexto de verdad cumple las dos partes
+    // (lo que lee esta clase y lo que necesita SPFx()), asi que no hace falta
+    // pasar por `unknown` y perder la comprobacion.
+    contexto: ContextoSpfxIdentidad & Parameters<typeof SPFx>[0],
+    grupoAdministradores: string = GRUPO_ADMINISTRADORES,
+    urlSitio: string = URL_SITIO_PORTAL,
+  ) {
     this.contexto = contexto;
+    this.sp = spfi(urlSitio).using(SPFx(contexto));
     this.grupoAdministradores = grupoAdministradores;
   }
 
@@ -103,19 +137,38 @@ export class IdentidadSharePoint implements ProveedorIdentidad {
     return this.cache;
   }
 
-  async buscarGrupos(consulta: string): Promise<GrupoM365[]> {
-    const cliente = await this.contexto.msGraphClientFactory.getClient('3');
-    const texto = consulta.trim().replace(/'/g, "''");
-    let peticion = cliente.api('/groups').version('v1.0').select(CAMPOS_GRUPO).top(50);
-    if (texto) {
-      peticion = peticion.filter(`startswith(displayName,'${texto}') or startswith(mail,'${texto}')`);
-    }
-    const respuesta = await peticion.get<{ value: GrupoGraph[] }>();
-    return (respuesta.value ?? []).map(aGrupo);
+  /** Los grupos del sitio del portal. Son pocos: se traen todos y se filtra aqui. */
+  async buscarGrupos(consulta: string): Promise<GrupoSP[]> {
+    const grupos: GrupoSitio[] = await this.sp.web.siteGroups
+      .select('Id', 'Title', 'Description')
+      .top(500)();
+    const texto = consulta.trim().toLowerCase();
+    return grupos
+      .filter((grupo) => !texto || (grupo.Title ?? '').toLowerCase().indexOf(texto) >= 0)
+      .map(aGrupo)
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  }
+
+  async getMiembros(grupoId: string): Promise<MiembroGrupo[]> {
+    const numerico = Number(grupoId);
+    // Un valor guardado antes del cambio puede ser un objectId de Entra, no un
+    // numero. Sin esto, getById(NaN) tumba la pantalla de accesos entera.
+    if (!Number.isFinite(numerico)) return [];
+
+    const usuarios: UsuarioSitio[] = await this.sp.web.siteGroups
+      .getById(numerico)
+      .users.select('Id', 'Title', 'Email', 'PrincipalType')
+      .top(999)();
+
+    return usuarios
+      .filter((usuario) => usuario.PrincipalType === undefined || usuario.PrincipalType === TIPO_PERSONA)
+      .map(aMiembro)
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   }
 
   /**
-   * Personas del directorio, para asignar responsables.
+   * Personas del directorio, para asignar responsables. Esto si sigue yendo por
+   * Graph: siteUsers solo trae a quien ya ha entrado en el sitio.
    *
    * Se filtra a cuentas con buzon (userType Member) y se ordena por nombre. Sin
    * consulta devuelve las primeras 50: suficiente para arrancar el selector,
@@ -149,36 +202,19 @@ export class IdentidadSharePoint implements ProveedorIdentidad {
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   }
 
-  async getMiembros(grupoId: string): Promise<MiembroGrupo[]> {
-    const cliente = await this.contexto.msGraphClientFactory.getClient('3');
-    const [propietarios, miembros] = await Promise.all([
-      cliente.api(`/groups/${grupoId}/owners`).version('v1.0').top(100).get<{ value: UsuarioGraph[] }>(),
-      cliente.api(`/groups/${grupoId}/members`).version('v1.0').top(999).get<{ value: UsuarioGraph[] }>(),
-    ]);
-
-    const porId = new Map<string, MiembroGrupo>();
-    for (const usuario of miembros.value ?? []) porId.set(usuario.id, aMiembro(usuario, 'miembro'));
-    for (const usuario of propietarios.value ?? []) porId.set(usuario.id, aMiembro(usuario, 'propietario'));
-    return [...porId.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-  }
-
   private async cargarUsuario(): Promise<UsuarioActual> {
     const perfil = this.contexto.pageContext.user;
-    let grupos: GrupoM365[] = [];
+    let grupos: GrupoSP[] = [];
 
     try {
-      const cliente = await this.contexto.msGraphClientFactory.getClient('3');
-      const respuesta = await cliente
-        .api('/me/memberOf/microsoft.graph.group')
-        .version('v1.0')
-        .select(CAMPOS_GRUPO)
-        .top(999)
-        .get<{ value: GrupoGraph[] }>();
-      grupos = (respuesta.value ?? []).map(aGrupo);
+      const propios: GrupoSitio[] = await this.sp.web.currentUser.groups
+        .select('Id', 'Title', 'Description')
+        .top(500)();
+      grupos = propios.map(aGrupo);
     } catch (error) {
-      // Sin permiso de Graph aprobado no hay grupos: mejor no enseñar nada que
-      // enseñar de más. Administración lo avisa.
-      console.error('[Portal BI] No se han podido leer los grupos del usuario', error);
+      // Sin grupos no se enseña nada restringido: mejor esconder de mas que
+      // enseñar de mas. Administracion lo avisa.
+      console.error('[Portal BI] No se han podido leer los grupos de SharePoint del usuario', error);
     }
 
     // Respaldo por administrador del sitio: quien administra el sitio del

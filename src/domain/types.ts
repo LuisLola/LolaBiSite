@@ -1,4 +1,4 @@
-import type { GrupoM365 } from './acceso';
+import type { GrupoSP } from './acceso';
 
 /** Estados posibles de un panel. Solo "Activo" se ve en el portal de consulta. */
 export type EstadoPanel = 'Activo' | 'En pruebas' | 'Retirado';
@@ -33,7 +33,6 @@ export interface Panel {
    */
   pregunta?: string;
   descripcion?: string;
-  responsable?: string;
   /** Override: restringe el panel a un grupo mas estrecho que el del area. */
   grupoAcceso?: string;
   destacado: boolean;
@@ -62,8 +61,8 @@ export interface Departamento {
   colorTexto: string;
   descripcion?: string;
   responsable?: string;
-  /** Equipo de Teams (grupo de M365) que da acceso al area. */
-  grupo?: GrupoM365;
+  /** Grupo de SharePoint del sitio del portal que da acceso al area. */
+  grupo?: GrupoSP;
   /** Area de trabajo de Power BI del departamento. */
   workspaceId?: string;
   horaActualizacion?: string;
@@ -91,10 +90,9 @@ export interface GrupoInforme {
 export type TipoAvisoCalidad =
   | 'url-embed-como-enlace'
   | 'sin-descripcion'
-  | 'sin-responsable'
   | 'sin-hora'
   | 'departamento-huerfano'
-  | 'departamento-sin-equipo'
+  | 'departamento-sin-grupo'
   | 'falta-area-de-trabajo'
   | 'area-trabajo-sucia'
   | 'url-no-parseable';

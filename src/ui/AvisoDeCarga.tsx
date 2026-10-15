@@ -56,7 +56,7 @@ export function AvisoDeVacio({ contacto, queFalta = 'informes' }: AvisoDeCargaPr
       <div className={estilos.textos}>
         <h2 className={estilos.titulo}>Todavía no tienes ningún informe</h2>
         <p className={estilos.cuerpo}>
-          Los {queFalta} se dan por equipo: aquí solo aparecen los de los equipos a los que
+          Los {queFalta} se dan por grupo: aquí solo aparecen los de los grupos a los que
           perteneces. Si crees que deberías ver alguno, escribe a {contacto} y te damos acceso.
         </p>
       </div>

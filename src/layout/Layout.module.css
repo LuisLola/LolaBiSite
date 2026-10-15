@@ -45,10 +45,7 @@
 
 .marcaNombre {
   display: block;
-  font-size: 22px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  line-height: 28px;
+  font: var(--h3);
 }
 
 /*
@@ -76,9 +73,8 @@
   border-radius: var(--radio-boton);
   background: var(--primario);
   color: var(--primario-texto);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
+  font: var(--body-bold);
+  letter-spacing: var(--tracking-versal);
   flex: none;
 }
 
@@ -94,8 +90,7 @@
   height: 48px;
   padding: 0 var(--espacio-5);
   border-radius: var(--radio-pildora);
-  font-size: 15px;
-  font-weight: 500;
+  font: var(--body-normal);
   color: var(--texto-secundario);
   text-decoration: none;
   white-space: nowrap;
@@ -111,7 +106,7 @@
 .enlaceNavActivo:hover {
   background: var(--primario);
   color: var(--primario-texto);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .derecha {
@@ -132,8 +127,7 @@
   border-radius: var(--radio-pildora);
   background: var(--papel);
   color: var(--texto-secundario);
-  font-size: 15px;
-  font-weight: 500;
+  font: var(--body-normal);
   cursor: pointer;
   text-align: left;
 }
@@ -144,9 +138,8 @@
 
 .atajoTecla {
   margin-left: auto;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font: var(--body-small-bold);
+  letter-spacing: var(--tracking-versal);
   color: var(--texto-terciario);
 }
 
@@ -160,8 +153,7 @@
   border-radius: var(--radio-pildora);
   background: var(--papel);
   color: var(--texto-secundario);
-  font-size: 15px;
-  font-weight: 500;
+  font: var(--body-normal);
   white-space: nowrap;
 }
 
@@ -174,8 +166,7 @@
   border-radius: var(--radio-pildora);
   background: var(--primario);
   color: var(--primario-texto);
-  font-size: 13px;
-  font-weight: 700;
+  font: var(--body-small-bold);
   flex: none;
 }
 
@@ -200,7 +191,7 @@
   gap: var(--espacio-4);
   justify-content: space-between;
   flex-wrap: wrap;
-  font-size: 12px;
+  font: var(--body-small);
   color: var(--texto-terciario);
 }
 

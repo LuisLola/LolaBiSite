@@ -9,7 +9,7 @@
   gap: var(--espacio-2);
   padding: 6px 0;
   border-bottom: 1px solid var(--divisor);
-  font-size: 12px;
+  font: var(--body-small);
 }
 
 .lista .fila:last-child {
@@ -17,7 +17,13 @@
 }
 
 .enlace {
-  font-weight: 600;
+  /* Era un <a>: ahora abre el informe en el modal del portal. */
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+  background: none;
+  padding: 0;
+  font-weight: 700;
   color: var(--texto);
   text-decoration: none;
   overflow: hidden;
@@ -32,7 +38,7 @@
 
 .sinAcceso {
   color: var(--texto-terciario);
-  font-weight: 500;
+  font-weight: 400;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -41,9 +47,8 @@
 .meta {
   margin-left: auto;
   flex: none;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font: var(--label-01);
+  letter-spacing: var(--tracking-versal);
   text-transform: uppercase;
   color: var(--texto-terciario);
 }
@@ -51,9 +56,8 @@
 .solicitar {
   margin-left: auto;
   flex: none;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font: var(--label-01);
+  letter-spacing: var(--tracking-versal);
   text-transform: uppercase;
   color: var(--primario);
   text-decoration: none;
@@ -61,6 +65,6 @@
 
 .vacio {
   padding: var(--espacio-3) 0;
-  font-size: 12px;
+  font: var(--body-small);
   color: var(--texto-terciario);
 }

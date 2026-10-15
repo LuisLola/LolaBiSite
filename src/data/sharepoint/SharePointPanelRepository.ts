@@ -126,7 +126,6 @@ export class SharePointPanelRepository implements PanelRepository {
         departamento: texto(elemento[CAMPOS.departamento]),
         pregunta: texto(elemento[CAMPOS.pregunta]),
         descripcion: texto(elemento[CAMPOS.descripcion]),
-        responsable: texto(elemento[CAMPOS.responsable]),
         grupoAcceso: texto(elemento[CAMPOS.grupoAcceso]),
         destacado: elemento[CAMPOS.destacado] === true,
         orden: typeof orden === 'number' ? orden : undefined,
@@ -152,7 +151,6 @@ export class SharePointPanelRepository implements PanelRepository {
     if (cambios.departamento !== undefined) elemento[CAMPOS.departamento] = cambios.departamento;
     if (cambios.pregunta !== undefined) elemento[CAMPOS.pregunta] = cambios.pregunta;
     if (cambios.descripcion !== undefined) elemento[CAMPOS.descripcion] = cambios.descripcion;
-    if (cambios.responsable !== undefined) elemento[CAMPOS.responsable] = cambios.responsable;
     if (cambios.grupoAcceso !== undefined) elemento[CAMPOS.grupoAcceso] = cambios.grupoAcceso;
     if (cambios.destacado !== undefined) elemento[CAMPOS.destacado] = cambios.destacado;
     if (cambios.orden !== undefined) elemento[CAMPOS.orden] = cambios.orden;

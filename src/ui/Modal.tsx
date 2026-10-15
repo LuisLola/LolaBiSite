@@ -4,16 +4,26 @@ import { createPortal } from 'react-dom';
 import estilos from './Modal.module.css';
 import { cx } from './cx';
 
+/**
+ * 'normal' son 720px y 'estrecho' 520px: un formulario.
+ *
+ * 'pantalla' es casi toda la ventana (3vh 3vw), para lo que lleva dentro un
+ * iframe: un informe de Power BI o la app de gestion de proyectos. Es la misma
+ * medida que ya usa PortalEnModal, que es como se abre la Work-App en la home
+ * de la intranet.
+ */
+export type AnchoModal = 'normal' | 'estrecho' | 'pantalla';
+
 export interface ModalProps {
   titulo: string;
   subtitulo?: string;
-  estrecho?: boolean;
+  ancho?: AnchoModal;
   alCerrar: () => void;
   pie?: ReactNode;
   children: ReactNode;
 }
 
-export function Modal({ titulo, subtitulo, estrecho, alCerrar, pie, children }: ModalProps) {
+export function Modal({ titulo, subtitulo, ancho = 'normal', alCerrar, pie, children }: ModalProps) {
   const dialogo = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -38,7 +48,7 @@ export function Modal({ titulo, subtitulo, estrecho, alCerrar, pie, children }: 
         }}
       >
         <div
-          className={cx(estilos.dialogo, estrecho && estilos.estrecho)}
+          className={cx(estilos.dialogo, ancho !== 'normal' && estilos[ancho])}
           role="dialog"
           aria-modal="true"
           aria-label={titulo}
@@ -54,7 +64,12 @@ export function Modal({ titulo, subtitulo, estrecho, alCerrar, pie, children }: 
               <X size={15} strokeWidth={1.5} />
             </button>
           </div>
-          {children}
+          {/*
+            El envoltorio existe siempre, aunque solo haga algo en 'pantalla':
+            ahi es quien estira el iframe hasta el pie. En los otros anchos es
+            un div sin estilo y no cambia nada.
+          */}
+          <div className={estilos.cuerpo}>{children}</div>
           {pie ? <div className={estilos.pie}>{pie}</div> : null}
         </div>
       </div>

@@ -1,45 +1,44 @@
 import { describe, expect, it } from 'vitest';
-import { esElMismoGrupo, perteneceAGrupo, type GrupoM365, type UsuarioActual } from './acceso';
+import { esElMismoGrupo, perteneceAGrupo, type GrupoSP, type UsuarioActual } from './acceso';
 
-const EQUIPO_RETAIL: GrupoM365 = {
-  id: '11111111-2222-3333-4444-555555555555',
+const GRUPO_RETAIL: GrupoSP = {
+  id: '11',
   nombre: 'BI-RetailOnline',
   correo: 'bi-retailonline@lolacasademunt.com',
-  esEquipoTeams: true,
 };
 
 const USUARIO: UsuarioActual = {
   id: 'u1',
   nombre: 'Persona de Retail-Online',
-  grupos: [EQUIPO_RETAIL],
+  grupos: [GRUPO_RETAIL],
   esAdministrador: false,
 };
 
 describe('esElMismoGrupo', () => {
-  it('empareja por objectId', () => {
-    expect(esElMismoGrupo(EQUIPO_RETAIL, EQUIPO_RETAIL.id)).toBe(true);
+  it('empareja por id del grupo', () => {
+    expect(esElMismoGrupo(GRUPO_RETAIL, GRUPO_RETAIL.id)).toBe(true);
   });
 
-  it('empareja por correo y por nombre, que es lo que hay en los datos de hoy', () => {
-    expect(esElMismoGrupo(EQUIPO_RETAIL, 'bi-retailonline@lolacasademunt.com')).toBe(true);
-    expect(esElMismoGrupo(EQUIPO_RETAIL, 'bi-retailonline')).toBe(true);
-    expect(esElMismoGrupo(EQUIPO_RETAIL, 'BI-RETAILONLINE')).toBe(true);
+  it('empareja por correo y por nombre: es lo que salva el override por informe', () => {
+    expect(esElMismoGrupo(GRUPO_RETAIL, 'bi-retailonline@lolacasademunt.com')).toBe(true);
+    expect(esElMismoGrupo(GRUPO_RETAIL, 'bi-retailonline')).toBe(true);
+    expect(esElMismoGrupo(GRUPO_RETAIL, 'BI-RETAILONLINE')).toBe(true);
   });
 
   it('no empareja grupos distintos', () => {
-    expect(esElMismoGrupo(EQUIPO_RETAIL, 'BI-Multimarca')).toBe(false);
+    expect(esElMismoGrupo(GRUPO_RETAIL, 'BI-Multimarca')).toBe(false);
   });
 
   it('nada empareja con vacío', () => {
-    expect(esElMismoGrupo(EQUIPO_RETAIL, '')).toBe(false);
-    expect(esElMismoGrupo(EQUIPO_RETAIL, undefined)).toBe(false);
+    expect(esElMismoGrupo(GRUPO_RETAIL, '')).toBe(false);
+    expect(esElMismoGrupo(GRUPO_RETAIL, undefined)).toBe(false);
     expect(esElMismoGrupo(undefined, undefined)).toBe(false);
   });
 });
 
 describe('perteneceAGrupo', () => {
   it('deja pasar al miembro del equipo', () => {
-    expect(perteneceAGrupo(USUARIO, EQUIPO_RETAIL)).toBe(true);
+    expect(perteneceAGrupo(USUARIO, GRUPO_RETAIL)).toBe(true);
     expect(perteneceAGrupo(USUARIO, 'BI-RetailOnline')).toBe(true);
   });
 
@@ -48,6 +47,6 @@ describe('perteneceAGrupo', () => {
   });
 
   it('sin equipos no pertenece a nada', () => {
-    expect(perteneceAGrupo({ ...USUARIO, grupos: [] }, EQUIPO_RETAIL)).toBe(false);
+    expect(perteneceAGrupo({ ...USUARIO, grupos: [] }, GRUPO_RETAIL)).toBe(false);
   });
 });

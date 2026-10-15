@@ -8,7 +8,6 @@ export type CampoPanel =
   | 'departamento'
   | 'pregunta'
   | 'descripcion'
-  | 'responsable'
   | 'grupoAcceso'
   | 'destacado'
   | 'orden'
@@ -54,7 +53,6 @@ export const COLUMNAS: readonly DefinicionColumna[] = [
    */
   { campo: 'pregunta', cabecera: 'Pregunta', interno: 'Pregunta', alias: ['pregunta', 'que responde', 'qué responde'] },
   { campo: 'descripcion', cabecera: 'Descripcion', interno: 'Descripcion', alias: ['descripcion', 'para que sirve', 'descripción'] },
-  { campo: 'responsable', cabecera: 'Responsable', interno: 'Responsable', alias: ['propietario', 'owner'] },
   { campo: 'grupoAcceso', cabecera: 'GrupoAcceso', interno: 'GrupoAcceso', alias: ['grupo de acceso', 'grupo'] },
   { campo: 'destacado', cabecera: 'Destacado', interno: 'Destacado', alias: ['favorito'] },
   { campo: 'orden', cabecera: 'Orden', interno: 'Orden', alias: ['posicion'] },

@@ -1,6 +1,5 @@
-import { urlAbrirPanel } from '../domain/panelUrls';
 import type { Panel } from '../domain/types';
-import { useRecientes } from '../hooks/useRecientes';
+import { useVisorPanel } from '../ui/VisorPanel';
 import estilos from './ListaPaneles.module.css';
 
 export interface ListaPanelesProps {
@@ -20,7 +19,7 @@ export function ListaPaneles({
   vacio = 'Todavía no hay paneles aquí.',
   mostrarDepartamento,
 }: ListaPanelesProps) {
-  const { registrar } = useRecientes();
+  const { abrirPanel } = useVisorPanel();
 
   if (paneles.length === 0) return <p className={estilos.vacio}>{vacio}</p>;
 
@@ -28,16 +27,14 @@ export function ListaPaneles({
     <ul className={estilos.lista}>
       {paneles.map((panel) => (
         <li key={panel.id} className={estilos.fila}>
-          <a
+          <button
+            type="button"
             className={estilos.enlace}
-            href={urlAbrirPanel(panel)}
-            target="_blank"
-            rel="noreferrer"
-            onClick={() => registrar(panel.id)}
+            onClick={() => abrirPanel(panel)}
             title={panel.descripcion ?? panel.nombre}
           >
             {panel.nombre}
-          </a>
+          </button>
           {mostrarDepartamento ? <span className={estilos.meta}>{panel.departamento}</span> : null}
         </li>
       ))}

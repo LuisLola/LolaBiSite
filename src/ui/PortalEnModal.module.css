@@ -7,10 +7,7 @@
   border-radius: var(--radio-boton);
   background: var(--tarjeta);
   color: var(--texto);
-  font-family: var(--fuente);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.4;
+  font: var(--body-small);
   cursor: pointer;
 }
 
@@ -50,9 +47,7 @@
 }
 
 .titulo {
-  font-family: var(--fuente);
-  font-size: 14px;
-  font-weight: 600;
+  font: var(--body-bold);
 }
 
 .cerrar {

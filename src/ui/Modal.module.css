@@ -24,6 +24,43 @@
   max-width: 520px;
 }
 
+/*
+ * Casi toda la ventana, para lo que lleva un iframe dentro. Misma medida que
+ * PortalEnModal.
+ *
+ * Va con position: absolute y no con un max-width grande porque .fondo es
+ * position: fixed y centra con flex: con 94vh de alto, su padding vertical
+ * sacaria el dialogo de la pantalla. Absoluto dentro del fijo lo ancla a la
+ * ventana y el padding de .fondo deja de contar.
+ */
+.pantalla {
+  position: absolute;
+  inset: 3vh 3vw;
+  width: auto;
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: var(--espacio-4);
+}
+
+.pantalla .cabecera {
+  flex: none;
+  margin-bottom: var(--espacio-3);
+}
+
+/* El envoltorio del contenido. Solo hace algo dentro de .pantalla. */
+.pantalla .cuerpo {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.pantalla .cuerpo > * {
+  flex: 1;
+  min-width: 0;
+}
+
 .cabecera {
   display: flex;
   align-items: flex-start;
@@ -35,13 +72,12 @@
 }
 
 .titulo {
-  font-size: 17px;
-  font-weight: 600;
+  font: var(--h5);
 }
 
 .subtitulo {
   margin-top: 2px;
-  font-size: 12px;
+  font: var(--body-small);
   color: var(--texto-secundario);
 }
 

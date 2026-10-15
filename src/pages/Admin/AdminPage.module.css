@@ -13,15 +13,13 @@
 }
 
 .titulo {
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font: var(--h1);
 }
 
 .subtitulo {
   margin-top: var(--espacio-2);
   max-width: 84ch;
-  font-size: 15px;
+  font: var(--body-normal);
   color: var(--texto-secundario);
 }
 
@@ -54,7 +52,7 @@
 
 .resumenFiltro {
   margin-left: auto;
-  font-size: 14px;
+  font: var(--body-normal);
   color: var(--texto-secundario);
   font-variant-numeric: tabular-nums;
 }
@@ -72,7 +70,7 @@
   border: 1px solid var(--aviso-borde);
   border-radius: var(--radio-tarjeta);
   background: var(--aviso-fondo);
-  font-size: 15px;
+  font: var(--body-normal);
   color: var(--texto);
 }
 
@@ -97,7 +95,7 @@
   gap: var(--espacio-3);
   padding: var(--espacio-2) 0;
   border-bottom: 1px solid var(--divisor);
-  font-size: 14px;
+  font: var(--body-normal);
   color: var(--texto-secundario);
 }
 
@@ -108,7 +106,7 @@
 .avisoTotal {
   margin-left: auto;
   flex: none;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--texto);
 }
@@ -144,7 +142,7 @@
 }
 
 .nombreTexto {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 /*
@@ -152,7 +150,7 @@
  * la fila mas alta que su propio contenido util.
  */
 .nombreMeta {
-  font-size: 12px;
+  font: var(--body-small);
   color: var(--texto-terciario);
   white-space: nowrap;
   overflow: hidden;
@@ -204,22 +202,12 @@ table.tablaAdmin thead th {
   color: var(--texto-terciario);
 }
 
-.sinDato {
-  color: var(--texto-terciario);
-}
-
-.avisosCelda {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-
 .pie {
   display: flex;
   align-items: center;
   gap: var(--espacio-4);
   flex-wrap: wrap;
-  font-size: 13px;
+  font: var(--body-small);
   color: var(--texto-secundario);
 }
 
@@ -228,7 +216,7 @@ table.tablaAdmin thead th {
   border: 1px solid var(--borde-total);
   border-radius: var(--radio-tarjeta);
   background: var(--fila-total);
-  font-size: 14px;
+  font: var(--body-normal);
   color: var(--texto-secundario);
 }
 

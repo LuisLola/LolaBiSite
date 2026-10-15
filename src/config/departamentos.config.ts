@@ -1,4 +1,4 @@
-import type { GrupoM365 } from '../domain/acceso';
+import type { GrupoSP } from '../domain/acceso';
 
 export interface DepartamentoConfig {
   /** Dos letras. */
@@ -20,7 +20,7 @@ export interface DepartamentoConfig {
    */
   workspaceId?: string;
   /**
-   * Equipo de Teams (grupo de M365) que da acceso al área. La pertenencia a
+   * Grupo de SharePoint que da acceso al área. La pertenencia a
    * este grupo es lo único que decide qué ve cada persona.
    *
    * NO poner equipos aqui de relleno. Un area con equipo solo la ven sus
@@ -30,7 +30,7 @@ export interface DepartamentoConfig {
    * enlazan desde Administracion -> Accesos, que escribe en la lista
    * "Departamentos BI" y manda sobre esto.
    */
-  grupo?: GrupoM365;
+  grupo?: GrupoSP;
 }
 
 /**

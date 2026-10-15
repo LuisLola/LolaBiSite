@@ -4,7 +4,7 @@ import { esUrlEmbed, parsearUrlPanel } from '../../domain/panelUrls';
 import { ESTADOS, type EstadoPanel, type Panel, type PanelInput } from '../../domain/types';
 import { Button } from '../../ui/Button';
 import { Campo, Casilla, Input, Select, Textarea } from '../../ui/Campos';
-import { SelectorEquipoNombre, SelectorPersona } from '../../ui/Selectores';
+import { SelectorGrupoNombre } from '../../ui/Selectores';
 import { Modal } from '../../ui/Modal';
 import estilos from './PanelFormModal.module.css';
 
@@ -26,7 +26,6 @@ type Borrador = {
   departamento: string;
   pregunta: string;
   descripcion: string;
-  responsable: string;
   grupoAcceso: string;
   horaActualizacion: string;
   orden: string;
@@ -43,7 +42,6 @@ function borradorDe(panel: Panel | undefined, departamentoPorDefecto: string): B
     departamento: panel?.departamento ?? departamentoPorDefecto,
     pregunta: panel?.pregunta ?? '',
     descripcion: panel?.descripcion ?? '',
-    responsable: panel?.responsable ?? '',
     grupoAcceso: panel?.grupoAcceso ?? '',
     horaActualizacion: panel?.horaActualizacion ?? '',
     orden: panel ? String(panel.orden) : '',
@@ -107,7 +105,6 @@ export function PanelFormModal({
       departamento: borrador.departamento.trim(),
       pregunta: borrador.pregunta.trim(),
       descripcion: borrador.descripcion.trim(),
-      responsable: borrador.responsable.trim(),
       grupoAcceso: borrador.grupoAcceso.trim(),
       horaActualizacion: borrador.horaActualizacion.trim(),
       orden: borrador.orden.trim() ? Number(borrador.orden) : 0,
@@ -180,7 +177,7 @@ export function PanelFormModal({
           ayuda="Vacío = el del departamento. Solo para restringir esta pantalla a menos gente."
         >
           {(id) => (
-            <SelectorEquipoNombre
+            <SelectorGrupoNombre
               id={id}
               valor={borrador.grupoAcceso}
               alCambiar={(valor) => cambiar('grupoAcceso', valor)}
@@ -272,16 +269,6 @@ export function PanelFormModal({
             )}
           </Campo>
         </div>
-
-        <Campo etiqueta="Responsable" ayuda="A quién preguntar por este informe.">
-          {(id) => (
-            <SelectorPersona
-              id={id}
-              valor={borrador.responsable}
-              alCambiar={(valor) => cambiar('responsable', valor)}
-            />
-          )}
-        </Campo>
 
         <Campo
           etiqueta="Área de trabajo (texto del export)"

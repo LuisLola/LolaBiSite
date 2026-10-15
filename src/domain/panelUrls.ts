@@ -126,23 +126,6 @@ export function faltaAreaDeTrabajo(panel: Panel, workspaceDelArea?: string): boo
   return !(workspaceDeInforme(panel.reportId) ?? workspaceDelArea);
 }
 
-/**
- * URL que abren tarjetas, tablas, buscador y portada.
- *
- * Se usa la URL de incrustacion tal cual esta en la lista: abre la pagina sola,
- * limpia, sin el cromo de Power BI. Decision tomada tras comprobarlo en el
- * navegador; como el portal ya lista cada pagina por separado, no hace falta el
- * panel de paginas del servicio. El enlace al portal completo sigue disponible
- * en la vista de panel y en administracion (urlDirectaEfectiva).
- *
- * Si un panel no tiene URL de incrustacion (alta manual), cae al portal.
- */
-export function urlAbrirPanel(panel: Panel): string {
-  const incrustacion = panel.urlPanel?.trim();
-  if (incrustacion) return incrustacion;
-  return urlDirectaEfectiva(panel);
-}
-
 /** URL para el <iframe> de la vista de panel. */
 export function urlIframe(panel: Panel): string {
   if (panel.urlPanel?.trim()) return panel.urlPanel.trim();

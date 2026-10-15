@@ -61,19 +61,19 @@ function useEstadoUsuario(): EstadoUsuario {
 
 export interface Acceso extends EstadoUsuario {
   esAdministrador: boolean;
-  /** Ve el área si está en su equipo de Teams. */
+  /** Ve el área si está en su grupo de SharePoint. */
   puedeVerDepartamento: (departamento: Departamento) => boolean;
-  /** Ve el panel si está en el equipo del área, o en el grupo del propio panel. */
+  /** Ve el panel si está en el grupo del área, o en el del propio panel. */
   puedeVerPanel: (panel: Panel) => boolean;
 }
 
 /**
- * Quién ve qué. Lo decide la pertenencia al equipo de Teams del departamento.
+ * Quién ve qué. Lo decide la pertenencia al grupo de SharePoint del departamento.
  *
- * Un área sin equipo asignado se ve: no hay nada que aplicar todavía y dejarla
+ * Un área sin grupo asignado se ve: no hay nada que aplicar todavía y dejarla
  * invisible haría parecer que el portal está roto. Administración lo avisa.
  *
- * El administrador lo ve todo, sin filtrar por equipo: es quien mantiene el
+ * El administrador lo ve todo, sin filtrar por grupo: es quien mantiene el
  * catálogo y necesita ver lo que hay, no solo lo suyo.
  *
  * Esto es cosmético: el permiso de verdad lo aplica Power BI al abrir.

@@ -16,8 +16,7 @@
   border-radius: var(--radio-tarjeta);
   background: var(--tarjeta);
   color: var(--texto);
-  font-family: inherit;
-  font-size: 14px;
+  font: var(--body-normal);
   text-align: left;
   cursor: pointer;
 }
@@ -93,8 +92,7 @@
   border-radius: var(--radio-boton);
   background: var(--tarjeta);
   color: var(--texto);
-  font-family: inherit;
-  font-size: 14px;
+  font: var(--body-normal);
 }
 
 .buscador:focus {
@@ -117,7 +115,7 @@
   border-radius: var(--radio-boton);
   background: transparent;
   color: var(--texto);
-  font-family: inherit;
+  font: inherit;
   text-align: left;
   cursor: pointer;
 }
@@ -132,17 +130,16 @@
 }
 
 .opcionTitulo {
-  font-size: 14px;
-  font-weight: 500;
+  font: var(--body-normal);
 }
 
 .opcionSubtitulo {
-  font-size: 13px;
+  font: var(--body-small);
   color: var(--texto-secundario);
 }
 
 .mensaje {
   padding: var(--espacio-3) var(--espacio-2);
-  font-size: 14px;
+  font: var(--body-normal);
   color: var(--texto-secundario);
 }

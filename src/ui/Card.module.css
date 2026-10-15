@@ -58,8 +58,7 @@
 }
 
 .titulo {
-  font-size: 17px;
-  font-weight: 600;
+  font: var(--h5);
 }
 
 .pie {
@@ -70,6 +69,6 @@
   margin-top: var(--espacio-4);
   padding-top: var(--espacio-3);
   border-top: 1px solid var(--divisor);
-  font-size: 13px;
+  font: var(--body-small);
   color: var(--texto-secundario);
 }

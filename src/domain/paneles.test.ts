@@ -6,6 +6,7 @@ import {
   filtrarPorTexto,
   ordenarPaneles,
   prefijoComun,
+  reordenarDepartamento,
   siguienteOrden,
   soloActivos,
 } from './paneles';
@@ -168,5 +169,53 @@ describe('siguienteOrden', () => {
     const paneles = [panel({ nombre: 'A', orden: 10 }), panel({ nombre: 'B', orden: 30 })];
     expect(siguienteOrden(paneles, 'Retail-Online')).toBe(40);
     expect(siguienteOrden(paneles, 'Logistica')).toBe(10);
+  });
+});
+
+describe('reordenarDepartamento', () => {
+  /*
+   * El caso que rompia el boton: la columna Orden de SharePoint nace a 0, asi
+   * que un departamento entero puede llegar empatado. Intercambiar 0 por 0 no
+   * movia nada y el boton parecia muerto.
+   */
+  it('con los ordenes empatados a 0, subir una fila la mueve de verdad', () => {
+    const a = panel({ nombre: 'A', orden: 0 });
+    const b = panel({ nombre: 'B', orden: 0 });
+    const c = panel({ nombre: 'C', orden: 0 });
+
+    const cambios = reordenarDepartamento([a, b, c], b, -1);
+    const orden = new Map(cambios.map((f) => [f.id, f.orden]));
+
+    expect(orden.get('B')).toBe(10);
+    expect(orden.get('A')).toBe(20);
+    expect(orden.get('C')).toBe(30);
+  });
+
+  it('solo devuelve las filas que cambian', () => {
+    const a = panel({ nombre: 'A', orden: 10 });
+    const b = panel({ nombre: 'B', orden: 20 });
+    const c = panel({ nombre: 'C', orden: 30 });
+
+    // C sube una: B y C se intercambian, A se queda donde esta.
+    expect(reordenarDepartamento([a, b, c], c, -1)).toEqual([
+      { id: 'C', orden: 20 },
+      { id: 'B', orden: 30 },
+    ]);
+  });
+
+  it('en los bordes no mueve nada', () => {
+    const a = panel({ nombre: 'A', orden: 10 });
+    const b = panel({ nombre: 'B', orden: 20 });
+    expect(reordenarDepartamento([a, b], a, -1)).toEqual([]);
+    expect(reordenarDepartamento([a, b], b, 1)).toEqual([]);
+  });
+
+  it('no toca los paneles de otro departamento', () => {
+    const a = panel({ nombre: 'A', orden: 10 });
+    const b = panel({ nombre: 'B', orden: 20 });
+    const ajeno = panel({ nombre: 'Z', orden: 10, departamento: 'Logistica' });
+
+    const cambios = reordenarDepartamento([a, b, ajeno], b, -1);
+    expect(cambios.map((f) => f.id)).not.toContain('Z');
   });
 });

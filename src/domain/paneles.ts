@@ -87,7 +87,7 @@ export function filtrarPorTexto(paneles: readonly Panel[], consulta: string): Pa
   if (terminos.length === 0) return [...paneles];
   return paneles.filter((panel) => {
     const heno = normalizar(
-      [panel.nombre, panel.descripcion, panel.departamento, panel.areaTrabajo, panel.responsable]
+      [panel.nombre, panel.descripcion, panel.departamento, panel.areaTrabajo]
         .filter(Boolean)
         .join(' '),
     );
@@ -100,4 +100,40 @@ export function siguienteOrden(paneles: readonly Panel[], departamento: string):
   const delDepartamento = paneles.filter((p) => p.departamento === departamento);
   if (delDepartamento.length === 0) return 10;
   return Math.max(...delDepartamento.map((p) => p.orden || 0)) + 10;
+}
+
+/**
+ * Sube o baja un panel una posicion dentro de su departamento y devuelve SOLO
+ * las filas cuyo orden cambia, ya renumeradas de 10 en 10.
+ *
+ * Renumera el departamento entero en vez de intercambiar los dos valores. El
+ * intercambio daba por hecho que los ordenes son distintos, y no tienen por
+ * que: la columna Orden de SharePoint nace a 0 (scripts/pnp/PortalBI.Comun.ps1)
+ * y un duplicado antiguo se creaba con orden + 1, que choca con su vecino. Con
+ * dos filas empatadas, intercambiar no movia nada. Renumerar cura el empate de
+ * paso, y devolver solo lo que cambia evita escribir filas que ya estan bien.
+ *
+ * En el borde (ya es el primero, o ya es el ultimo) devuelve lista vacia.
+ */
+export function reordenarDepartamento(
+  paneles: readonly Panel[],
+  panel: Panel,
+  direccion: -1 | 1,
+): { id: string; orden: number }[] {
+  // Por la columna Orden, que es lo que mueven las flechas. Ojo: en el portal
+  // un panel "destacado" sale el primero igualmente (ver ordenarPaneles).
+  const hermanos = paneles
+    .filter((p) => p.departamento === panel.departamento)
+    .sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre, 'es'));
+
+  const desde = hermanos.findIndex((p) => p.id === panel.id);
+  const hasta = desde + direccion;
+  if (desde < 0 || hasta < 0 || hasta >= hermanos.length) return [];
+
+  hermanos.splice(hasta, 0, ...hermanos.splice(desde, 1));
+
+  return hermanos
+    .map((fila, indice) => ({ id: fila.id, orden: (indice + 1) * 10, anterior: fila.orden }))
+    .filter((fila) => fila.orden !== fila.anterior)
+    .map(({ id, orden }) => ({ id, orden }));
 }

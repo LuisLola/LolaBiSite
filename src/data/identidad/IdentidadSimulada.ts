@@ -1,34 +1,28 @@
-import type { GrupoM365, MiembroGrupo, Persona, UsuarioActual } from '../../domain/acceso';
+import type { GrupoSP, MiembroGrupo, Persona, UsuarioActual } from '../../domain/acceso';
 import type { ProveedorIdentidad } from './ProveedorIdentidad';
 
 const CLAVE = 'portal-bi:usuario-simulado:v2';
 
 /**
- * Equipos de Teams de mentira. Los nombres coinciden con los de
- * departamentos.config.ts para que la simulación case; los objectId son falsos
- * y se sustituyen por los de verdad al enlazar cada área con su equipo.
+ * Grupos de SharePoint de mentira, con la misma forma que los de verdad: id
+ * numérico en texto, Title y descripción, sin correo. Los nombres coinciden con
+ * los de departamentos.config.ts para que la simulación case.
  */
-const EQUIPOS: Record<string, GrupoM365> = {
+const EQUIPOS: Record<string, GrupoSP> = {
   retail: {
-    id: 'simulado-retail-online',
+    id: '11',
     nombre: 'BI-RetailOnline',
-    correo: 'bi-retailonline@lolacasademunt.com',
-    esEquipoTeams: true,
-    descripcion: 'Equipo de Retail y Online (simulado)',
+    descripcion: 'Grupo de Retail y Online (simulado)',
   },
   multimarca: {
-    id: 'simulado-multimarca',
+    id: '12',
     nombre: 'BI-Multimarca',
-    correo: 'bi-multimarca@lolacasademunt.com',
-    esEquipoTeams: true,
-    descripcion: 'Equipo de Multimarca (simulado)',
+    descripcion: 'Grupo de Multimarca (simulado)',
   },
   logistica: {
-    id: 'simulado-logistica',
+    id: '13',
     nombre: 'BI-Logistica',
-    correo: 'bi-logistica@lolacasademunt.com',
-    esEquipoTeams: true,
-    descripcion: 'Equipo de Logística (simulado)',
+    descripcion: 'Grupo de Logística (simulado)',
   },
 };
 
@@ -65,15 +59,15 @@ const USUARIOS: UsuarioActual[] = [
 
 /** Miembros de mentira, solo para ver la pantalla de accesos con contenido. */
 const MIEMBROS: Record<string, MiembroGrupo[]> = {
-  'simulado-retail-online': [
+  '11': [
     { id: 'm1', nombre: 'Equipo de BI', correo: 'bi@lolacasademunt.com', rol: 'propietario' },
     { id: 'm2', nombre: 'Persona de Retail-Online', correo: 'retail@lolacasademunt.com', rol: 'miembro' },
   ],
-  'simulado-multimarca': [
+  '12': [
     { id: 'm1', nombre: 'Equipo de BI', correo: 'bi@lolacasademunt.com', rol: 'propietario' },
     { id: 'm3', nombre: 'Persona de Multimarca y Logística', correo: 'comercial@lolacasademunt.com', rol: 'miembro' },
   ],
-  'simulado-logistica': [
+  '13': [
     { id: 'm1', nombre: 'Equipo de BI', correo: 'bi@lolacasademunt.com', rol: 'propietario' },
     { id: 'm3', nombre: 'Persona de Multimarca y Logística', correo: 'comercial@lolacasademunt.com', rol: 'miembro' },
   ],
@@ -121,7 +115,7 @@ export class IdentidadSimulada implements ProveedorIdentidad {
     return USUARIOS.find((u) => u.id === this.idActual) ?? USUARIOS[0]!;
   }
 
-  async buscarGrupos(consulta: string): Promise<GrupoM365[]> {
+  async buscarGrupos(consulta: string): Promise<GrupoSP[]> {
     const texto = consulta.trim().toLowerCase();
     const todos = Object.values(EQUIPOS);
     if (!texto) return todos;

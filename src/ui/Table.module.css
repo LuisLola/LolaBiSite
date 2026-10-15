@@ -6,7 +6,7 @@
 .tabla {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font: var(--body-normal);
 }
 
 /*
@@ -23,9 +23,8 @@
  */
 .tabla thead th {
   padding: var(--espacio-3) var(--espacio-3);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
+  font: var(--body-small-bold);
+  letter-spacing: var(--tracking-versal);
   text-transform: uppercase;
   color: var(--texto-secundario);
   text-align: left;
@@ -95,5 +94,5 @@
   padding: var(--espacio-6) var(--espacio-3);
   text-align: center;
   color: var(--texto-secundario);
-  font-size: 14px;
+  font: var(--body-normal);
 }

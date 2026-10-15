@@ -36,7 +36,7 @@ export interface BuscableProps {
 /**
  * Desplegable con buscador. Sustituye a los campos de texto donde el valor no
  * es texto libre sino una cosa que existe en otro sitio: una persona del
- * directorio, un equipo de Teams.
+ * directorio, un grupo de SharePoint.
  *
  * Escribir a mano el nombre de un equipo era el fallo mas caro del portal:
  * una letra de mas y el area se quedaba sin enlazar, sin ningun aviso y con

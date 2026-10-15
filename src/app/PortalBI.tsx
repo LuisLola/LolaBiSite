@@ -6,6 +6,7 @@ import { ServiciosProvider, type ServiciosPortal } from '../data/ServiciosProvid
 import { AccesoProvider } from '../hooks/useAcceso';
 import { TemaProvider } from '../tema/TemaProvider';
 import type { ServicioMarca } from '../tema/tema';
+import { VisorPanelProvider } from '../ui/VisorPanel';
 import '../ui/tokens.global.css';
 import '../ui/base.global.css';
 import { Rutas } from './Rutas';
@@ -23,7 +24,7 @@ export interface PortalBIProps extends Partial<ConfiguracionPortal> {
 
 /**
  * Raíz compartida. La monta igual src/main.tsx (Vite, Excel + identidad
- * simulada) que el web part de SPFx (lista de SharePoint + equipos de Teams
+ * simulada) que el web part de SPFx (lista de SharePoint + grupos de SharePoint
  * reales): lo único que cambia son los servicios que recibe.
  */
 export function PortalBI({ servicios, marca, ...configuracion }: PortalBIProps) {
@@ -39,8 +40,11 @@ export function PortalBI({ servicios, marca, ...configuracion }: PortalBIProps) 
           <AjustesDepartamentoProvider>
             <AccesoProvider>
               <ConfiguracionProvider valor={valorConfiguracion}>
+                {/* Por dentro del router: el visor usa useRecientes, igual que las rutas. */}
                 <HashRouter>
-                  <Rutas />
+                  <VisorPanelProvider>
+                    <Rutas />
+                  </VisorPanelProvider>
                 </HashRouter>
               </ConfiguracionProvider>
             </AccesoProvider>

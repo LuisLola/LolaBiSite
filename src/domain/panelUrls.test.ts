@@ -4,7 +4,6 @@ import {
   construirUrlDirecta,
   esUrlEmbed,
   parsearUrlPanel,
-  urlAbrirPanel,
   urlDirectaEfectiva,
 } from './panelUrls';
 import type { Panel } from './types';
@@ -119,21 +118,5 @@ describe('urlDirectaEfectiva', () => {
     expect(urlDirectaEfectiva(panel)).toContain('action=OpenReport');
     expect(urlDirectaEfectiva(panel)).not.toContain('autoAuth');
     expect(urlDirectaEfectiva(panel)).not.toContain('reportEmbed');
-  });
-});
-
-describe('urlAbrirPanel', () => {
-  it('abre con la URL de la lista, que es la que enseña la página sola', () => {
-    expect(urlAbrirPanel(panelDePrueba())).toBe(URL_EMBED);
-  });
-
-  it('sin URL de incrustación cae al enlace del portal', () => {
-    const url = urlAbrirPanel(panelDePrueba({ urlPanel: '' }));
-    expect(url).toContain('action=OpenReport');
-    expect(url).toContain('reportPage=94444b40d96605bad7e4');
-  });
-
-  it('un panel sin nada no devuelve una URL rota', () => {
-    expect(urlAbrirPanel(panelDePrueba({ urlPanel: '', reportId: '' }))).toBe('');
   });
 });

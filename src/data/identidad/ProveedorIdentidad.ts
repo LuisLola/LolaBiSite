@@ -1,20 +1,20 @@
-import type { GrupoM365, MiembroGrupo, Persona, UsuarioActual } from '../../domain/acceso';
+import type { GrupoSP, MiembroGrupo, Persona, UsuarioActual } from '../../domain/acceso';
 
 /**
  * De donde sale la identidad y los grupos del usuario.
  *
  * Fase 1: IdentidadSimulada, sin red.
- * Fase 2: IdentidadSharePoint, con el contexto de SPFx y Microsoft Graph.
+ * Fase 2: IdentidadSharePoint, con los grupos del sitio del portal.
  *
  * Ningun componente sabe cual de las dos esta puesta.
  */
 export interface ProveedorIdentidad {
   readonly nombre: string;
-  /** Quien esta mirando y a que equipos pertenece. */
+  /** Quien esta mirando y a que grupos pertenece. */
   getUsuarioActual(): Promise<UsuarioActual>;
-  /** Administracion: buscar equipos de Teams / grupos del tenant. */
-  buscarGrupos(consulta: string): Promise<GrupoM365[]>;
-  /** Administracion: quien esta dentro de un equipo. */
+  /** Administracion: buscar los grupos del sitio del portal. */
+  buscarGrupos(consulta: string): Promise<GrupoSP[]>;
+  /** Administracion: quien esta dentro de un grupo. */
   getMiembros(grupoId: string): Promise<MiembroGrupo[]>;
   /**
    * Administracion: buscar personas del directorio para asignar responsables.

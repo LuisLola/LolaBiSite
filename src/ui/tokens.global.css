@@ -126,4 +126,50 @@
   --positivo-borde: color-mix(in srgb, var(--positivo) 22%, var(--tarjeta));
   --aviso-fondo: color-mix(in srgb, var(--aviso-texto) 8%, var(--tarjeta));
   --aviso-borde: color-mix(in srgb, var(--aviso-texto) 22%, var(--tarjeta));
+
+  /*
+   * Tipografia.
+   *
+   * Aparte de --fuente a proposito. --fuente es un token BASE: tiene columna en
+   * la lista "Marca LC" y aplicarTema() lo reescribe en caliente con lo que diga
+   * esa celda, que hoy es Roboto Flex. --fuente-portal vive solo aqui, asi que
+   * la letra del portal no depende de una lista que no es suya.
+   *
+   * El dia que la celda "fuente" pase a Manrope, esto se borra y todo apunta
+   * otra vez a --fuente.
+   */
+  --fuente-portal: 'Manrope Variable', 'Manrope', 'Segoe UI', system-ui, sans-serif;
+  --fuente-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /*
+   * Los 13 estilos del sistema de marca, mas --display. Dos pesos y nada mas:
+   * 400 y 700. Los pesos intermedios que habia antes (500, 600) y el 800 no
+   * existen en Manrope, los falseaba el navegador.
+   *
+   * Se usan con la forma abreviada: `font: var(--body-normal)`. Asi el
+   * interlineado viaja con el tamano y no se puede descuadrar por separado,
+   * que es lo que pasaba con los 17 tamanos sueltos de antes.
+   *
+   * OJO: van por debajo del corte de DERIVADOS a proposito.
+   * 4-Publicar-Marca.ps1 crea una columna de "Marca LC" por cada token que
+   * encuentra ARRIBA del corte; aqui abajo ni los ve. Nadie va a editar un
+   * tamano de letra desde una lista de SharePoint.
+   */
+  --display: 700 40px/44px var(--fuente-portal);
+  --h1: 700 28px/32px var(--fuente-portal);
+  --h2: 700 24px/28px var(--fuente-portal);
+  --h3: 700 22px/24px var(--fuente-portal);
+  --h4: 700 20px/24px var(--fuente-portal);
+  --h5: 700 16px/20px var(--fuente-portal);
+  --body-large: 400 16px/24px var(--fuente-portal);
+  --body-normal: 400 14px/20px var(--fuente-portal);
+  --body-bold: 700 14px/20px var(--fuente-portal);
+  --body-small: 400 12px/16px var(--fuente-portal);
+  --body-small-bold: 700 12px/16px var(--fuente-portal);
+  --label-02: 700 12px/16px var(--fuente-portal);
+  --label-01: 700 10px/12px var(--fuente-portal);
+  --helper-text-01: 400 10px/12px var(--fuente-portal);
+
+  /* Versalitas: el unico sitio donde el espaciado de letra no es 0. */
+  --tracking-versal: 0.05em;
 }
