@@ -22,7 +22,6 @@ const CAMPOS = {
   descripcion: 'Descripcion',
   responsable: 'Responsable',
   horaActualizacion: 'HoraActualizacion',
-  workspaceId: 'WorkspaceId',
   equipoId: 'EquipoId',
   equipoNombre: 'EquipoNombre',
   equipoCorreo: 'EquipoCorreo',
@@ -94,7 +93,6 @@ export class SharePointDepartamentoRepository implements DepartamentoRepository 
     asignar('descripcion', texto(elemento[CAMPOS.descripcion]));
     asignar('responsable', texto(elemento[CAMPOS.responsable]));
     asignar('horaActualizacion', texto(elemento[CAMPOS.horaActualizacion]));
-    asignar('workspaceId', texto(elemento[CAMPOS.workspaceId]));
 
     const nombreEquipo = texto(elemento[CAMPOS.equipoNombre]);
     const idEquipo = texto(elemento[CAMPOS.equipoId]);
@@ -119,7 +117,6 @@ export class SharePointDepartamentoRepository implements DepartamentoRepository 
       [CAMPOS.descripcion]: ajustes.descripcion ?? '',
       [CAMPOS.responsable]: ajustes.responsable ?? '',
       [CAMPOS.horaActualizacion]: ajustes.horaActualizacion ?? '',
-      [CAMPOS.workspaceId]: ajustes.workspaceId ?? '',
       [CAMPOS.equipoId]: ajustes.grupo?.id ?? '',
       [CAMPOS.equipoNombre]: ajustes.grupo?.nombre ?? '',
       [CAMPOS.equipoCorreo]: ajustes.grupo?.correo ?? '',

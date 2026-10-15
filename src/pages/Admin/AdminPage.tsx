@@ -19,7 +19,7 @@ import { useConfiguracion } from '../../app/configuracion';
 import { useRepositorio } from '../../data/ServiciosProvider';
 import { descargarExcel, filasDeFichero } from '../../data/excel/libroExcel';
 import { filasAPaneles } from '../../data/excel/mapeo';
-import { contextoDeCalidad, resumenAvisos } from '../../domain/calidad';
+import { resumenAvisos } from '../../domain/calidad';
 import { filtrarPorTexto, reordenarDepartamento, siguienteOrden } from '../../domain/paneles';
 import { urlDirectaEfectiva } from '../../domain/panelUrls';
 import { ESTADOS, type EstadoPanel, type Panel, type PanelInput } from '../../domain/types';
@@ -67,9 +67,6 @@ export function AdminPage() {
     return filtrarPorTexto(lista, consulta);
   }, [paneles, filtroDepartamento, filtroEstado, consulta]);
 
-  // Los avisos necesitan el area de trabajo y si el departamento esta descrito:
-  // sin esto, "falta area de trabajo" y "departamento huerfano" saldrian siempre.
-  const contextoCalidad = useMemo(() => contextoDeCalidad(departamentos), [departamentos]);
   const avisos = useMemo(() => resumenAvisos(paneles, departamentos), [paneles, departamentos]);
 
   /*
@@ -422,7 +419,7 @@ export function AdminPage() {
                           <Monitor size={13} strokeWidth={1.75} />
                         </Button>
                         <a
-                          href={urlDirectaEfectiva(panel, contextoCalidad(panel).workspaceDelArea)}
+                          href={urlDirectaEfectiva(panel)}
                           target="_blank"
                           rel="noreferrer"
                           className={estilos.enlaceIcono}

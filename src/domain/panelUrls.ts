@@ -1,5 +1,4 @@
 import { TENANT_ID } from '../config/tenant.config';
-import { WORKSPACES_POR_INFORME } from '../config/workspaces.config';
 import type { Panel } from './types';
 
 export interface DatosUrlEmbed {
@@ -62,78 +61,52 @@ export function esUrlEmbed(url: string | undefined | null): boolean {
 
 export interface OpcionesUrlDirecta {
   pageName?: string;
-  workspaceId?: string;
   /** Tenant. Si falta, se usa el de tenant.config.ts. */
   ctid?: string;
 }
 
 /**
- * URL de apertura en app.powerbi.com.
+ * URL de apertura en app.powerbi.com, via el resolutor /Redirect?action=OpenReport,
+ * que localiza el informe por su id y redirige al area de trabajo real.
  *
- * Con area de trabajo se enlaza directo a /groups/{ws}/reports/{id}/{pagina},
- * que es la forma que genera "Copiar vinculo" en Power BI.
+ * NO vale /reports/{id}/{pagina} a secas: esa ruta no existe en el servicio y
+ * devuelve error. El resolutor es un salto mas, y es el precio de no tener que
+ * mantener a mano el area de trabajo de cada informe.
  *
- * Sin area de trabajo NO vale /reports/{id}/{pagina}: esa ruta no existe en el
- * servicio y devuelve error. Hay que pasar por el resolutor
- * /Redirect?action=OpenReport, que localiza el informe por su id y redirige al
- * area de trabajo real. Es un salto mas, pero abre.
+ * Antes habia una segunda forma, /groups/{ws}/reports/{id}, para cuando se
+ * conocia el area de trabajo. Se quito: el area de trabajo no da acceso a nada
+ * (eso lo decide Power BI), solo ahorraba este salto, y a cambio pedia mantener
+ * un GUID por departamento que nadie rellenaba.
  */
 export function construirUrlDirecta(reportId: string, opciones: OpcionesUrlDirecta = {}): string {
   if (!reportId) return '';
-  const { pageName, workspaceId } = opciones;
   const tenant = opciones.ctid ?? TENANT_ID;
-
-  if (workspaceId) {
-    const base = `https://app.powerbi.com/groups/${workspaceId}/reports/${reportId}`;
-    const conPagina = pageName ? `${base}/${pageName}` : base;
-    return tenant ? `${conPagina}?ctid=${tenant}` : conPagina;
-  }
 
   const parametros = new URLSearchParams({ action: 'OpenReport', reportObjectId: reportId });
   if (tenant) parametros.set('ctid', tenant);
-  if (pageName) parametros.set('reportPage', pageName);
+  if (opciones.pageName) parametros.set('reportPage', opciones.pageName);
   return `https://app.powerbi.com/Redirect?${parametros.toString()}`;
 }
 
-export function workspaceDeInforme(reportId: string): string | undefined {
-  return WORKSPACES_POR_INFORME[reportId];
-}
-
-/**
- * Enlace al informe dentro del portal de Power BI.
- *
- * El area de trabajo es la del departamento (un departamento, un area);
- * WORKSPACES_POR_INFORME queda como excepcion para el informe que viva fuera.
- * Prioridad: override manual > excepcion por informe > area del departamento.
- */
-export function urlDirectaEfectiva(panel: Panel, workspaceDelArea?: string): string {
+/** Enlace al informe dentro del portal de Power BI. El override manual manda. */
+export function urlDirectaEfectiva(panel: Panel): string {
   const manual = panel.urlDirecta?.trim();
   if (manual && !esUrlEmbed(manual)) return manual;
-  return construirUrlDirecta(panel.reportId, {
-    pageName: panel.pageName,
-    workspaceId: workspaceDeInforme(panel.reportId) ?? workspaceDelArea,
-    ctid: panel.ctid,
-  });
+  return construirUrlDirecta(panel.reportId, { pageName: panel.pageName, ctid: panel.ctid });
 }
 
 /**
- * true si al informe le falta el workspaceId: el enlace funciona igual, pero
- * pasando por el resolutor en vez de ir directo.
+ * URL para el <iframe> del visor.
+ *
+ * Lo normal es que la lista ya traiga la URL de incrustacion copiada de Power
+ * BI y se use tal cual. Lo de abajo es el respaldo para un alta manual sin
+ * URL: sin groupId, porque ya no se guarda el area de trabajo.
  */
-export function faltaAreaDeTrabajo(panel: Panel, workspaceDelArea?: string): boolean {
-  const manual = panel.urlDirecta?.trim();
-  if (manual && !esUrlEmbed(manual)) return false;
-  return !(workspaceDeInforme(panel.reportId) ?? workspaceDelArea);
-}
-
-/** URL para el <iframe> de la vista de panel. */
 export function urlIframe(panel: Panel): string {
   if (panel.urlPanel?.trim()) return panel.urlPanel.trim();
-  const ws = workspaceDeInforme(panel.reportId);
   const params = new URLSearchParams({ reportId: panel.reportId, autoAuth: 'true' });
   if (panel.ctid) params.set('ctid', panel.ctid);
   if (panel.pageName) params.set('pageName', panel.pageName);
-  if (ws) params.set('groupId', ws);
   params.set('navContentPaneEnabled', 'false');
   params.set('filterPaneEnabled', 'false');
   return `https://app.powerbi.com/reportEmbed?${params.toString()}`;

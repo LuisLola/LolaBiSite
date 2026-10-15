@@ -18,9 +18,6 @@ import { SelectorGrupo, SelectorPersona } from '../../ui/Selectores';
 import { cx } from '../../ui/cx';
 import estilos from './AccesosPage.module.css';
 
-/** GUID de área de trabajo de Power BI. Cualquier otra cosa no abre. */
-const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 /**
  * Quién ve qué. Una pregunta por departamento y su consecuencia debajo.
  *
@@ -221,9 +218,6 @@ function TarjetaArea({ departamento, ajustes, guardar }: TarjetaAreaProps) {
     if (seguro) guardarCampo({ grupo: undefined });
   };
 
-  const workspaceId = departamento.workspaceId ?? '';
-  const workspaceInvalido = workspaceId.length > 0 && !GUID.test(workspaceId);
-
   return (
     <Card className={estilos.tarjeta}>
       <div className={estilos.encabezado}>
@@ -387,29 +381,6 @@ function TarjetaArea({ departamento, ajustes, guardar }: TarjetaAreaProps) {
                   if (valor !== (departamento.horaActualizacion ?? '')) {
                     guardarCampo({ horaActualizacion: valor });
                   }
-                }}
-              />
-            )}
-          </Campo>
-
-          <Campo
-            etiqueta="Área de trabajo de Power BI"
-            ayuda={
-              workspaceInvalido
-                ? undefined
-                : 'El identificador que sale tras /groups/ al abrir el área en Power BI. Solo afecta al botón «Abrir en Power BI».'
-            }
-            error={workspaceInvalido ? 'Eso no es un identificador de área: son 36 caracteres con guiones.' : undefined}
-          >
-            {(id) => (
-              <Input
-                id={id}
-                defaultValue={workspaceId}
-                error={workspaceInvalido}
-                placeholder="00000000-0000-0000-0000-000000000000"
-                onBlur={(evento) => {
-                  const valor = evento.target.value.trim();
-                  if (valor !== workspaceId) guardarCampo({ workspaceId: valor });
                 }}
               />
             )}

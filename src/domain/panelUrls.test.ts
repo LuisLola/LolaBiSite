@@ -68,13 +68,7 @@ describe('esUrlEmbed', () => {
 });
 
 describe('construirUrlDirecta', () => {
-  it('usa /groups cuando se conoce el área de trabajo, con el tenant', () => {
-    expect(construirUrlDirecta('rep', { pageName: 'pag', workspaceId: 'ws', ctid: 'ten' })).toBe(
-      'https://app.powerbi.com/groups/ws/reports/rep/pag?ctid=ten',
-    );
-  });
-
-  it('sin área de trabajo pasa por el resolutor, no por /reports/', () => {
+  it('siempre pasa por el resolutor, nunca por /reports/', () => {
     const url = construirUrlDirecta('rep', { pageName: 'pag', ctid: 'ten' });
     expect(url).toBe(
       'https://app.powerbi.com/Redirect?action=OpenReport&reportObjectId=rep&ctid=ten&reportPage=pag',
@@ -87,9 +81,6 @@ describe('construirUrlDirecta', () => {
   });
 
   it('aguanta que falte la página', () => {
-    expect(construirUrlDirecta('rep', { workspaceId: 'ws', ctid: 'ten' })).toBe(
-      'https://app.powerbi.com/groups/ws/reports/rep?ctid=ten',
-    );
     expect(construirUrlDirecta('rep', { ctid: 'ten' })).not.toContain('reportPage');
   });
 

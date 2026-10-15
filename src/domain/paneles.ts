@@ -1,6 +1,5 @@
-import { NOMBRES_INFORME } from '../config/workspaces.config';
+import { NOMBRES_INFORME } from '../config/informes.config';
 import type { GrupoInforme, Panel } from './types';
-import { workspaceDeInforme } from './panelUrls';
 
 /** destacado desc, luego orden asc, luego nombre. */
 export function ordenarPaneles(paneles: readonly Panel[]): Panel[] {
@@ -66,8 +65,6 @@ export function agruparPorInforme(paneles: readonly Panel[]): GrupoInforme[] {
     // Basta con que una de las paginas del informe traiga la pregunta escrita.
     const pregunta = grupo.map((p) => p.pregunta?.trim()).find(Boolean);
     if (pregunta) informe.pregunta = pregunta;
-    const ws = workspaceDeInforme(reportId);
-    if (ws) informe.workspaceId = ws;
     return informe;
   });
 }

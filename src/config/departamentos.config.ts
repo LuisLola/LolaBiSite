@@ -15,11 +15,6 @@ export interface DepartamentoConfig {
   responsable?: string;
   horaActualizacion?: string;
   /**
-   * Área de trabajo de Power BI del departamento. Un departamento, un área.
-   * Se rellena desde Administración → Accesos.
-   */
-  workspaceId?: string;
-  /**
    * Grupo de SharePoint que da acceso al área. La pertenencia a
    * este grupo es lo único que decide qué ve cada persona.
    *

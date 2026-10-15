@@ -1,5 +1,5 @@
 import type { AvisoCalidad, Departamento, Panel } from './types';
-import { esUrlEmbed, faltaAreaDeTrabajo } from './panelUrls';
+import { esUrlEmbed } from './panelUrls';
 import { DEPARTAMENTOS_CONFIG } from '../config/departamentos.config';
 
 /** Valores de "Área de Trabajo" que no son áreas de trabajo de Power BI. */
@@ -11,8 +11,6 @@ const AREAS_SOSPECHOSAS = [/integrantes/i, /^\s*luis\b/i, /^\s*$/];
  * panel que nadie lee.
  */
 export interface OpcionesCalidad {
-  /** Área de trabajo del departamento (lista "Departamentos BI"). */
-  workspaceDelArea?: string;
   /** Si el departamento existe en la config o en la lista de áreas. */
   departamentoConocido?: boolean;
 }
@@ -39,16 +37,6 @@ export function avisosDePanel(panel: Panel, opciones: OpcionesCalidad = {}): Avi
       tipo: 'url-no-parseable',
       gravedad: 'alta',
       mensaje: 'No se ha podido extraer el reportId de la URL del panel.',
-    });
-  }
-
-  if (faltaAreaDeTrabajo(panel, opciones.workspaceDelArea)) {
-    avisos.push({
-      tipo: 'falta-area-de-trabajo',
-      gravedad: 'baja',
-      mensaje:
-        'Sin área de trabajo. No afecta al enlace normal (que usa la URL de la lista), ' +
-        'solo a «Abrir en Power BI»: rellena WorkspaceId del área en Administración → Accesos.',
     });
   }
 
@@ -107,9 +95,7 @@ export function contextoDeCalidad(
   return (panel) => {
     const departamento = porNombre.get(panel.departamento);
     if (!departamento) return {};
-    const opciones: OpcionesCalidad = { departamentoConocido: !departamento.huerfano };
-    if (departamento.workspaceId) opciones.workspaceDelArea = departamento.workspaceId;
-    return opciones;
+    return { departamentoConocido: !departamento.huerfano };
   };
 }
 
@@ -151,7 +137,7 @@ export function resumenAvisos(
 
 /**
  * Lo que le falta a un area para funcionar del todo: el grupo de SharePoint que
- * da el acceso y el area de trabajo de Power BI donde viven sus informes.
+ * da el acceso.
  */
 export function avisosDeDepartamento(departamento: Departamento): AvisoCalidad[] {
   const avisos: AvisoCalidad[] = [];
@@ -169,15 +155,6 @@ export function avisosDeDepartamento(departamento: Departamento): AvisoCalidad[]
       mensaje:
         `El área se empareja con "${departamento.grupo.nombre}" por el nombre. Filtra, pero se ` +
         'rompe si alguien renombra el grupo: vuelve a elegirlo para atarlo por su id.',
-    });
-  }
-
-  if (!departamento.workspaceId) {
-    avisos.push({
-      tipo: 'falta-area-de-trabajo',
-      gravedad: 'baja',
-      mensaje:
-        'Sin área de trabajo de Power BI. No afecta al enlace normal, solo a «Abrir en Power BI».',
     });
   }
 

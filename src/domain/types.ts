@@ -63,8 +63,6 @@ export interface Departamento {
   responsable?: string;
   /** Grupo de SharePoint del sitio del portal que da acceso al area. */
   grupo?: GrupoSP;
-  /** Area de trabajo de Power BI del departamento. */
-  workspaceId?: string;
   horaActualizacion?: string;
   /** true si el departamento no esta en departamentos.config.ts. */
   huerfano: boolean;
@@ -84,7 +82,6 @@ export interface GrupoInforme {
   /** La pregunta que responde, si alguna de sus paginas la trae escrita. */
   pregunta?: string;
   paneles: Panel[];
-  workspaceId?: string;
 }
 
 export type TipoAvisoCalidad =
@@ -93,7 +90,6 @@ export type TipoAvisoCalidad =
   | 'sin-hora'
   | 'departamento-huerfano'
   | 'departamento-sin-grupo'
-  | 'falta-area-de-trabajo'
   | 'area-trabajo-sucia'
   | 'url-no-parseable';
 

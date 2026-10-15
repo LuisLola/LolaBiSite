@@ -48,9 +48,6 @@ export function derivarDepartamentos(
     const equipo = editado?.grupo ?? config.grupo;
     if (equipo) departamento.grupo = equipo;
 
-    const workspaceId = editado?.workspaceId ?? config.workspaceId;
-    if (workspaceId) departamento.workspaceId = workspaceId;
-
     const hora =
       editado?.horaActualizacion ??
       config.horaActualizacion ??

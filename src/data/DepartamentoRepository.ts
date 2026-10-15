@@ -13,7 +13,6 @@ export interface AjustesDepartamento {
   descripcion?: string;
   responsable?: string;
   horaActualizacion?: string;
-  workspaceId?: string;
   grupo?: GrupoSP;
 }
 
