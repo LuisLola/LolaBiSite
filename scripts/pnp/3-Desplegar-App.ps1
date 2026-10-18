@@ -94,8 +94,9 @@ if ($pendientes.Count -eq 0) {
       Write-Host "  Apruebalo a mano en: $UrlAdmin/_layouts/15/online/AdminHome.aspx#/webApiPermissionManagement" -ForegroundColor Yellow
     }
   }
-  Write-Host "  Sin estos permisos el portal funciona en consulta, pero nadie" -ForegroundColor DarkGray
-  Write-Host "  aparece en ningun equipo de Teams y el filtrado por area no aplica." -ForegroundColor DarkGray
+  Write-Host "  Sin Dataverse/user_impersonation el portal sale VACIO cuando el web part" -ForegroundColor DarkGray
+  Write-Host "  tiene origenDatos = dataverse. Sin Graph/User.Read.All solo falla el" -ForegroundColor DarkGray
+  Write-Host "  buscador de personas; el resto va." -ForegroundColor DarkGray
 }
 
 # --- 3. Pagina del portal ----------------------------------------------------
