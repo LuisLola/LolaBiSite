@@ -1,5 +1,6 @@
-import { useCallback, useRef } from 'react';
-import { useIdentidad } from '../data/ServiciosProvider';
+import { useCallback } from 'react';
+import { useRef } from 'react';
+import { useAreas, useIdentidad } from '../data/ServiciosProvider';
 import type { GrupoSP } from '../domain/acceso';
 import { Buscable, type OpcionBuscable } from './Buscable';
 
@@ -154,6 +155,54 @@ export function SelectorGrupoNombre({
       alQuitar={() => alCambiar('')}
       marcadorBusqueda="Nombre del grupo…"
       vacio="Ningún grupo coincide."
+    />
+  );
+}
+
+export interface SelectorAreaProps {
+  id?: string;
+  /** El NOMBRE del area. Es lo que guarda Panel.area. */
+  valor: string;
+  alCambiar: (nombre: string) => void;
+  invalido?: boolean;
+}
+
+/**
+ * Elegir un area del organigrama (tabla dig_area).
+ *
+ * Nunca texto libre: el area tiene que existir, porque al guardar se traduce a
+ * su enlace en Dataverse. Si no existe, el repositorio lo rechaza con un error
+ * claro, pero es mejor no dejar escribirla.
+ *
+ * El subtitulo es el departamento del que cuelga: hay 45 areas y varias se
+ * llaman parecido ("Comercial" de Retail y "Comerciales" de Multimarca).
+ */
+export function SelectorArea({ id, valor, alCambiar, invalido }: SelectorAreaProps) {
+  const getAreas = useAreas();
+
+  const buscar = useCallback(
+    async (consulta: string): Promise<OpcionBuscable[]> => {
+      if (!getAreas) return [];
+      const texto = consulta.trim().toLowerCase();
+      const areas = await getAreas();
+      return areas
+        .filter((a) => !texto || a.nombre.toLowerCase().indexOf(texto) >= 0)
+        .map((a) => ({ clave: a.nombre, titulo: a.nombre, subtitulo: a.departamento }));
+    },
+    [getAreas],
+  );
+
+  return (
+    <Buscable
+      id={id}
+      valor={valor}
+      marcador="Elige el área"
+      claveElegida={valor}
+      buscar={buscar}
+      alElegir={(opcion) => alCambiar(opcion.clave)}
+      marcadorBusqueda="Nombre del área…"
+      vacio="Ningún área coincide."
+      invalido={invalido ?? false}
     />
   );
 }

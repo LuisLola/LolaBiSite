@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
+import { useAreas } from '../../data/ServiciosProvider';
 import { DEPARTAMENTOS_CONFIG } from '../../config/departamentos.config';
 import { esUrlEmbed, parsearUrlPanel } from '../../domain/panelUrls';
 import { ESTADOS, type EstadoPanel, type Panel, type PanelInput } from '../../domain/types';
 import { Button } from '../../ui/Button';
 import { Campo, Casilla, Input, Select, Textarea } from '../../ui/Campos';
-import { SelectorGrupoNombre } from '../../ui/Selectores';
+import { SelectorArea, SelectorGrupoNombre } from '../../ui/Selectores';
 import { Modal } from '../../ui/Modal';
 import estilos from './PanelFormModal.module.css';
 
@@ -23,6 +24,7 @@ type Borrador = {
   urlPanel: string;
   urlDirecta: string;
   departamento: string;
+  area: string;
   pregunta: string;
   descripcion: string;
   grupoAcceso: string;
@@ -38,6 +40,7 @@ function borradorDe(panel: Panel | undefined, departamentoPorDefecto: string): B
     urlPanel: panel?.urlPanel ?? '',
     urlDirecta: panel?.urlDirecta ?? '',
     departamento: panel?.departamento ?? departamentoPorDefecto,
+    area: panel?.area ?? '',
     pregunta: panel?.pregunta ?? '',
     descripcion: panel?.descripcion ?? '',
     grupoAcceso: panel?.grupoAcceso ?? '',
@@ -50,10 +53,15 @@ function borradorDe(panel: Panel | undefined, departamentoPorDefecto: string): B
 
 type Errores = Partial<Record<keyof Borrador, string>>;
 
-function validar(borrador: Borrador): Errores {
+function validar(borrador: Borrador, porArea: boolean): Errores {
   const errores: Errores = {};
   if (!borrador.nombre.trim()) errores.nombre = 'El nombre es obligatorio.';
-  if (!borrador.departamento.trim()) errores.departamento = 'El departamento es obligatorio.';
+  // Con areas, el departamento sale de ellas y no se pide.
+  if (porArea) {
+    if (!borrador.area.trim()) errores.area = 'El área es obligatoria.';
+  } else if (!borrador.departamento.trim()) {
+    errores.departamento = 'El departamento es obligatorio.';
+  }
 
   if (borrador.urlPanel.trim() && !parsearUrlPanel(borrador.urlPanel)) {
     errores.urlPanel = 'No se reconoce ningún reportId en esa URL.';
@@ -75,6 +83,13 @@ export function PanelFormModal({
   alGuardar,
   alCerrar,
 }: PanelFormModalProps) {
+  /*
+   * Con origen Dataverse el informe cuelga de un area del organigrama y el
+   * departamento se deduce de ella; con la lista de SharePoint no hay areas y
+   * se sigue pidiendo el departamento. Lo distingue tener getAreas o no.
+   */
+  const porArea = useAreas() !== undefined;
+
   const opcionesDepartamento = useMemo(() => {
     const todos = new Set([...departamentos, ...Object.keys(DEPARTAMENTOS_CONFIG)]);
     return [...todos].filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
@@ -85,7 +100,7 @@ export function PanelFormModal({
   );
   const [tocado, setTocado] = useState(false);
 
-  const errores = validar(borrador);
+  const errores = validar(borrador, porArea);
   const hayErrores = Object.keys(errores).length > 0;
   const derivado = parsearUrlPanel(borrador.urlPanel);
 
@@ -100,6 +115,7 @@ export function PanelFormModal({
       urlPanel: borrador.urlPanel.trim(),
       urlDirecta: borrador.urlDirecta.trim(),
       departamento: borrador.departamento.trim(),
+      area: borrador.area.trim(),
       pregunta: borrador.pregunta.trim(),
       descripcion: borrador.descripcion.trim(),
       grupoAcceso: borrador.grupoAcceso.trim(),
@@ -151,23 +167,40 @@ export function PanelFormModal({
           </Campo>
         </div>
 
-        <Campo etiqueta="Departamento" error={error('departamento')}>
-          {(id) => (
-            <Select
-              id={id}
-              value={borrador.departamento}
-              error={Boolean(error('departamento'))}
-              onChange={(evento) => cambiar('departamento', evento.target.value)}
-            >
-              <option value="">— Elige un departamento —</option>
-              {opcionesDepartamento.map((departamento) => (
-                <option key={departamento} value={departamento}>
-                  {departamento}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Campo>
+        {porArea ? (
+          <Campo
+            etiqueta="Área"
+            ayuda="El área del organigrama. El departamento sale de ella."
+            error={error('area')}
+          >
+            {(id) => (
+              <SelectorArea
+                id={id}
+                valor={borrador.area}
+                alCambiar={(valor) => cambiar('area', valor)}
+                invalido={Boolean(error('area'))}
+              />
+            )}
+          </Campo>
+        ) : (
+          <Campo etiqueta="Departamento" error={error('departamento')}>
+            {(id) => (
+              <Select
+                id={id}
+                value={borrador.departamento}
+                error={Boolean(error('departamento'))}
+                onChange={(evento) => cambiar('departamento', evento.target.value)}
+              >
+                <option value="">— Elige un departamento —</option>
+                {opcionesDepartamento.map((departamento) => (
+                  <option key={departamento} value={departamento}>
+                    {departamento}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Campo>
+        )}
 
         <Campo
           etiqueta="Equipo que lo ve"

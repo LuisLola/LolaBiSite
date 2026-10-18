@@ -122,6 +122,9 @@ export function AdminPage() {
         urlPanel: panel.urlPanel,
         urlDirecta: panel.urlDirecta ?? '',
         departamento: panel.departamento,
+        // Con origen Dataverse es el area, no el departamento, lo que se
+        // guarda: sin esto la copia naceria sin enlace y el POST fallaria.
+        area: panel.area ?? '',
         pregunta: panel.pregunta ?? '',
         descripcion: panel.descripcion ?? '',
         grupoAcceso: panel.grupoAcceso ?? '',

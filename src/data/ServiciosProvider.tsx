@@ -36,6 +36,12 @@ export function useRepositorio(): PanelRepository {
   return useServicios().paneles;
 }
 
+/** Las areas del organigrama, o undefined si el origen no las tiene. */
+export function useAreas(): PanelRepository['getAreas'] {
+  const repositorio = useServicios().paneles;
+  return repositorio.getAreas ? repositorio.getAreas.bind(repositorio) : undefined;
+}
+
 export function useRepositorioDepartamentos(): DepartamentoRepository {
   return useServicios().departamentos;
 }

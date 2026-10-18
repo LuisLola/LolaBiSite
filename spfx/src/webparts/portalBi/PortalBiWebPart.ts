@@ -156,6 +156,17 @@ export default class PortalBiWebPart extends BaseClientSideWebPart<IPortalBiWebP
               groupName: strings.GrupoBasico,
               groupFields: [
                 PropertyPaneTextField('titulo', { label: strings.EtiquetaTitulo }),
+                PropertyPaneChoiceGroup('origenDatos', {
+                  label: strings.EtiquetaOrigen,
+                  options: [
+                    { key: 'dataverse', text: strings.OrigenDataverse },
+                    { key: 'sharepoint', text: strings.OrigenSharePoint },
+                  ],
+                }),
+                PropertyPaneTextField('urlDataverse', {
+                  label: strings.EtiquetaUrlDataverse,
+                  description: strings.AyudaUrlDataverse,
+                }),
                 PropertyPaneChoiceGroup('modo', {
                   label: strings.EtiquetaModo,
                   options: [
@@ -167,7 +178,10 @@ export default class PortalBiWebPart extends BaseClientSideWebPart<IPortalBiWebP
                   label: strings.EtiquetaTextoBoton,
                   description: strings.AyudaModo,
                 }),
-                PropertyPaneTextField('nombreLista', { label: strings.EtiquetaLista }),
+                PropertyPaneTextField('nombreLista', {
+                  label: strings.EtiquetaLista,
+                  disabled: this.properties.origenDatos === 'dataverse',
+                }),
                 PropertyPaneTextField('nombreListaDepartamentos', {
                   label: strings.EtiquetaListaAreas,
                 }),
