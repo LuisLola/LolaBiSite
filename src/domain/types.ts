@@ -15,6 +15,12 @@ export interface Panel {
   nombre: string;
   /** Texto libre e informativo. Nunca clave. Hoy viene sucio del export. */
   areaTrabajo: string;
+  /**
+   * Area del organigrama (tabla dig_area). Solo la trae el origen Dataverse:
+   * la lista de SharePoint no tiene este nivel. El departamento se deduce de
+   * ella, asi que un panel con area siempre trae tambien departamento.
+   */
+  area?: string;
   /** URL de incrustacion (reportEmbed...autoAuth=true). Solo para <iframe>. */
   urlPanel: string;
   /** Derivado de urlPanel al importar. */

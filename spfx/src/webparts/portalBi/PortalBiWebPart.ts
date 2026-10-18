@@ -12,8 +12,13 @@ import * as ReactDom from 'react-dom';
 import * as strings from 'PortalBiWebPartStrings';
 
 import { PortalBI } from '../../compartido/app/PortalBI';
-import { URL_PAGINA_PORTAL, URL_SITIO_PORTAL } from '../../compartido/config/tenant.config';
+import {
+  URL_DATAVERSE,
+  URL_PAGINA_PORTAL,
+  URL_SITIO_PORTAL,
+} from '../../compartido/config/tenant.config';
 import type { ServiciosPortal } from '../../compartido/data/ServiciosProvider';
+import { DataversePanelRepository } from '../../compartido/data/dataverse/DataversePanelRepository';
 import { IdentidadSharePoint } from '../../compartido/data/sharepoint/IdentidadSharePoint';
 import { MarcaRepository } from '../../compartido/data/sharepoint/MarcaRepository';
 import { SharePointDepartamentoRepository } from '../../compartido/data/sharepoint/SharePointDepartamentoRepository';
@@ -22,6 +27,16 @@ import { PortalEnModal } from '../../compartido/ui/PortalEnModal';
 
 export interface IPortalBiWebPartProps {
   titulo: string;
+  /**
+   * De donde sale el catalogo de informes.
+   *
+   * 'dataverse' es lo nuevo: la tabla dig_informe, con el area del organigrama.
+   * 'sharepoint' sigue leyendo la lista de siempre, y es la via de vuelta si
+   * algo falla: se cambia esta propiedad, sin volver a desplegar.
+   */
+  origenDatos: 'sharepoint' | 'dataverse';
+  /** Entorno de Dataverse. Vacio = URL_DATAVERSE (coDEV). */
+  urlDataverse: string;
   nombreLista: string;
   nombreListaDepartamentos: string;
   /** Sitio donde viven las listas. Vacio = URL_SITIO_PORTAL. */
@@ -65,12 +80,23 @@ export default class PortalBiWebPart extends BaseClientSideWebPart<IPortalBiWebP
    */
   private obtenerServicios(): ServiciosPortal {
     const { nombreLista, nombreListaDepartamentos, grupoAdministradores, urlSitio } = this.properties;
-    const clave = [nombreLista, nombreListaDepartamentos, grupoAdministradores, urlSitio].join('|');
+    const { origenDatos, urlDataverse } = this.properties;
+    const clave = [
+      nombreLista,
+      nombreListaDepartamentos,
+      grupoAdministradores,
+      urlSitio,
+      origenDatos,
+      urlDataverse,
+    ].join('|');
     if (this.servicios && this.claveServicios === clave) return this.servicios;
 
     const sitio = urlSitio || URL_SITIO_PORTAL;
     this.servicios = {
-      paneles: new SharePointPanelRepository(this.context, nombreLista || undefined, sitio),
+      paneles:
+        origenDatos === 'dataverse'
+          ? new DataversePanelRepository(this.context, urlDataverse || URL_DATAVERSE)
+          : new SharePointPanelRepository(this.context, nombreLista || undefined, sitio),
       departamentos: new SharePointDepartamentoRepository(
         this.context,
         nombreListaDepartamentos || undefined,

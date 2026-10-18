@@ -48,7 +48,8 @@ export function AdminPage() {
   const { departamentoPorDefecto } = useConfiguracion();
   const { data: paneles = [], isPending } = usePaneles();
   const { departamentos } = useDepartamentos();
-  const { crear, actualizar, retirar, reemplazarTodo, restablecer, admiteImportar } = useMutacionesPanel();
+  const { crear, actualizar, retirar, reemplazarTodo, restablecer, admiteImportar, admiteEscritura } =
+    useMutacionesPanel();
   const { abrirPanel } = useVisorPanel();
 
   const [consulta, setConsulta] = useState('');
@@ -161,8 +162,11 @@ export function AdminPage() {
         <div>
           <h1 className={estilos.titulo}>Los informes del portal</h1>
           <p className={estilos.subtitulo}>
-            Una fila por pantalla de Power BI, en cualquier estado. Lo que escribas aquí se ve en el
-            portal al momento. Origen actual: <strong>{repositorio.nombre}</strong>.
+            Una fila por pantalla de Power BI, en cualquier estado. Origen actual:{' '}
+            <strong>{repositorio.nombre}</strong>.
+            {admiteEscritura
+              ? ' Lo que escribas aquí se ve en el portal al momento.'
+              : ' Desde aquí solo se consulta: el catálogo se edita en la app de Informes.'}
           </p>
         </div>
         <div className={estilos.accionesCabecera}>
@@ -177,7 +181,7 @@ export function AdminPage() {
               evento.target.value = '';
             }}
           />
-          {admiteImportar ? (
+          {admiteEscritura && admiteImportar ? (
             <Button variante="secundario" onClick={() => entradaFichero.current?.click()}>
               <Upload size={14} strokeWidth={1.75} />
               Importar Excel
@@ -187,7 +191,7 @@ export function AdminPage() {
             <Download size={14} strokeWidth={1.75} />
             Exportar a Excel
           </Button>
-          {repositorio.restablecer ? (
+          {admiteEscritura && repositorio.restablecer ? (
             <Button
               variante="fantasma"
               onClick={() => {
@@ -205,10 +209,12 @@ export function AdminPage() {
             <Users size={16} strokeWidth={1.75} />
             Quién ve qué
           </BotonEnlace>
-          <Button variante="primario" onClick={() => setCreando(true)}>
-            <Plus size={16} strokeWidth={1.75} />
-            Añadir un informe
-          </Button>
+          {admiteEscritura ? (
+            <Button variante="primario" onClick={() => setCreando(true)}>
+              <Plus size={16} strokeWidth={1.75} />
+              Añadir un informe
+            </Button>
+          ) : null}
         </div>
       </header>
 
@@ -308,6 +314,7 @@ export function AdminPage() {
                     <Td estrecha>
                       <Input
                         enLinea
+                        disabled={!admiteEscritura}
                         type="number"
                         step={10}
                         min={0}
@@ -325,6 +332,7 @@ export function AdminPage() {
                       <span className={estilos.nombreCelda}>
                         <Input
                           enLinea
+                          disabled={!admiteEscritura}
                           className={estilos.nombreTexto}
                           aria-label={`Nombre de ${panel.nombre}`}
                           defaultValue={panel.nombre}
@@ -345,6 +353,7 @@ export function AdminPage() {
                     <Td>
                       <Select
                         enLinea
+                        disabled={!admiteEscritura}
                         className={estilos.celdaDepartamento}
                         aria-label={`Departamento de ${panel.nombre}`}
                         value={panel.departamento}
@@ -364,6 +373,7 @@ export function AdminPage() {
                     <Td className={estilos.celdaTexto}>
                       <Input
                         enLinea
+                        disabled={!admiteEscritura}
                         aria-label={`Descripción de ${panel.nombre}`}
                         placeholder="Sin descripción"
                         defaultValue={panel.descripcion ?? ''}
@@ -377,6 +387,7 @@ export function AdminPage() {
                     <Td estrecha>
                       <Select
                         enLinea
+                        disabled={!admiteEscritura}
                         className={estilos.celdaEstado}
                         aria-label={`Estado de ${panel.nombre}`}
                         value={panel.estado}
@@ -396,18 +407,22 @@ export function AdminPage() {
                     </Td>
                     <Td estrecha className={estilos.celdaAcciones}>
                       <span className={estilos.acciones}>
-                        <Button pequeno soloIcono variante="fantasma" title="Subir" onClick={() => mover(panel, -1)}>
-                          <ArrowUp size={13} strokeWidth={1.75} />
-                        </Button>
-                        <Button pequeno soloIcono variante="fantasma" title="Bajar" onClick={() => mover(panel, 1)}>
-                          <ArrowDown size={13} strokeWidth={1.75} />
-                        </Button>
-                        <Button pequeno soloIcono variante="fantasma" title="Editar" onClick={() => setEditando(panel)}>
-                          <Pencil size={13} strokeWidth={1.75} />
-                        </Button>
-                        <Button pequeno soloIcono variante="fantasma" title="Duplicar" onClick={() => duplicar(panel)}>
-                          <Copy size={13} strokeWidth={1.75} />
-                        </Button>
+                        {admiteEscritura ? (
+                          <>
+                            <Button pequeno soloIcono variante="fantasma" title="Subir" onClick={() => mover(panel, -1)}>
+                              <ArrowUp size={13} strokeWidth={1.75} />
+                            </Button>
+                            <Button pequeno soloIcono variante="fantasma" title="Bajar" onClick={() => mover(panel, 1)}>
+                              <ArrowDown size={13} strokeWidth={1.75} />
+                            </Button>
+                            <Button pequeno soloIcono variante="fantasma" title="Editar" onClick={() => setEditando(panel)}>
+                              <Pencil size={13} strokeWidth={1.75} />
+                            </Button>
+                            <Button pequeno soloIcono variante="fantasma" title="Duplicar" onClick={() => duplicar(panel)}>
+                              <Copy size={13} strokeWidth={1.75} />
+                            </Button>
+                          </>
+                        ) : null}
                         <Button
                           pequeno
                           soloIcono
@@ -428,19 +443,21 @@ export function AdminPage() {
                         >
                           <ExternalLink size={13} strokeWidth={1.75} />
                         </a>
-                        <Button
-                          pequeno
-                          soloIcono
-                          variante="fantasma"
-                          title="Retirar (borrado lógico)"
-                          disabled={panel.estado === 'Retirado'}
-                          onClick={() => {
-                            retirar.mutate(panel.id);
-                            setMensaje({ texto: `«${panel.nombre}» pasa a Retirado. No se borra ninguna fila.` });
-                          }}
-                        >
-                          <Trash2 size={13} strokeWidth={1.75} />
-                        </Button>
+                        {admiteEscritura ? (
+                          <Button
+                            pequeno
+                            soloIcono
+                            variante="fantasma"
+                            title="Retirar (borrado lógico)"
+                            disabled={panel.estado === 'Retirado'}
+                            onClick={() => {
+                              retirar.mutate(panel.id);
+                              setMensaje({ texto: `«${panel.nombre}» pasa a Retirado. No se borra ninguna fila.` });
+                            }}
+                          >
+                            <Trash2 size={13} strokeWidth={1.75} />
+                          </Button>
+                        ) : null}
                       </span>
                     </Td>
                   </tr>

@@ -63,6 +63,7 @@ function texto(valor: unknown): string {
  */
 export class SharePointPanelRepository implements PanelRepository {
   readonly nombre = 'Lista de SharePoint';
+  readonly admiteEscritura = true;
 
   private readonly sp: SPFI;
   private readonly lista: string;

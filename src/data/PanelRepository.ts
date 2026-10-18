@@ -14,6 +14,12 @@ export interface PanelRepository {
 
   /** Etiqueta para la interfaz ("Excel local", "Lista de SharePoint"). */
   readonly nombre: string;
+  /**
+   * false cuando el catalogo se mantiene fuera del portal (Dataverse, que se
+   * edita en su propia app). Administracion esconde entonces sus botones de
+   * escritura en vez de ofrecerlos y fallar al pulsarlos.
+   */
+  readonly admiteEscritura: boolean;
   /** Fase 1: sustituye el conjunto entero (importar Excel). Opcional. */
   reemplazarTodo?(paneles: readonly Panel[]): Promise<Panel[]>;
   /** Fase 1: descarta los cambios locales y vuelve al fichero. Opcional. */

@@ -37,6 +37,15 @@ export const URL_SITIO_MARCA = 'https://lolacasademunt.sharepoint.com';
 export const NOMBRE_LISTA_MARCA = 'Marca LC';
 
 /**
+ * Entorno de Dataverse donde vive el catálogo de informes (tabla dig_informe).
+ *
+ * Hoy apunta a coDEV, que es un entorno de tipo Developer: solo entra su
+ * propietario. Al pasar a producción cambia esta URL, que es también una
+ * propiedad del web part para no tener que recompilar.
+ */
+export const URL_DATAVERSE = 'https://orgf0181714.crm4.dynamics.com';
+
+/**
  * Grupo de SharePoint cuyos miembros entran en Administración.
  * Se puede cambiar desde las propiedades del web part.
  */

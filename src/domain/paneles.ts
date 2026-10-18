@@ -84,7 +84,7 @@ export function filtrarPorTexto(paneles: readonly Panel[], consulta: string): Pa
   if (terminos.length === 0) return [...paneles];
   return paneles.filter((panel) => {
     const heno = normalizar(
-      [panel.nombre, panel.descripcion, panel.departamento, panel.areaTrabajo]
+      [panel.nombre, panel.descripcion, panel.departamento, panel.area, panel.areaTrabajo]
         .filter(Boolean)
         .join(' '),
     );

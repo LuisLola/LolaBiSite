@@ -91,6 +91,7 @@ export function useMutacionesPanel() {
       reemplazarTodo,
       restablecer,
       admiteImportar: Boolean(repositorio.reemplazarTodo),
+      admiteEscritura: repositorio.admiteEscritura,
     };
   }, [repositorio, ejecutar, escribiendo]);
 }

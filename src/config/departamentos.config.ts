@@ -39,6 +39,40 @@ export interface DepartamentoConfig {
  * DEPARTAMENTO_NEUTRO hasta que alguien lo describa.
  */
 export const DEPARTAMENTOS_CONFIG: Record<string, DepartamentoConfig> = {
+  /*
+   * Los de arriba son los departamentos del organigrama (tabla dig_departamento),
+   * que es de donde salen con el origen Dataverse. Vienen en mayusculas porque
+   * asi estan escritos ahi.
+   */
+  MULTIMARCA: {
+    iniciales: 'MM',
+    color: 'var(--azul)',
+    colorTexto: 'var(--primario-texto)',
+    descripcion:
+      'Canal mayorista y multimarca: servicio de temporada, ranking de producto y plan de servicio B2B.',
+    horaActualizacion: '08:30',
+  },
+  'RETAIL GENERAL': {
+    iniciales: 'RG',
+    color: 'var(--primario)',
+    colorTexto: 'var(--primario-texto)',
+    descripcion:
+      'Venta en tienda propia: desempeño diario, ranking por temporada y comparativa entre temporadas.',
+    horaActualizacion: '08:15',
+  },
+  'OPERACIONES Y SISTEMAS': {
+    iniciales: 'OS',
+    color: 'var(--acento)',
+    colorTexto: 'var(--texto)',
+    descripcion: 'Almacén y transporte: análisis de transportes y previsión de entradas y salidas.',
+    horaActualizacion: '07:45',
+  },
+
+  /*
+   * Los de abajo son los de la lista de SharePoint. Siguen aqui porque el web
+   * part puede volver a ese origen con una propiedad; el dia que se retire la
+   * lista, se borran.
+   */
   'Retail-Online': {
     iniciales: 'RO',
     color: 'var(--primario)',

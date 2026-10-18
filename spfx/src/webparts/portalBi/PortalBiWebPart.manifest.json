@@ -19,6 +19,8 @@
       "officeFabricIconFontName": "BIDashboard",
       "properties": {
         "titulo": "Portal BI",
+        "origenDatos": "dataverse",
+        "urlDataverse": "https://orgf0181714.crm4.dynamics.com",
         "modo": "inline",
         "textoBoton": "Paneles BI",
         "nombreLista": "Paneles PowerBi LolaCasademunt",

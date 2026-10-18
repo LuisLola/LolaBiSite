@@ -14,6 +14,7 @@ import semilla from '../paneles.json';
  */
 export class ExcelPanelRepository implements PanelRepository {
   readonly nombre = 'Excel local';
+  readonly admiteEscritura = true;
 
   private paneles: Panel[] | null = null;
   private cargando: Promise<Panel[]> | null = null;

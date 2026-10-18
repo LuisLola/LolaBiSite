@@ -73,6 +73,7 @@ export function completarPanel(parcial: Partial<Panel> & { nombre: string }, ind
 
   const ctid = parcial.ctid ?? datosUrl?.ctid;
   if (ctid) panel.ctid = ctid;
+  if (parcial.area?.trim()) panel.area = parcial.area.trim();
   if (parcial.urlDirecta?.trim()) panel.urlDirecta = parcial.urlDirecta.trim();
   if (parcial.pregunta?.trim()) panel.pregunta = parcial.pregunta.trim();
   if (parcial.descripcion?.trim()) panel.descripcion = parcial.descripcion.trim();

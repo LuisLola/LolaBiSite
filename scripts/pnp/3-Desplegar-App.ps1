@@ -48,12 +48,15 @@ Write-Host "   subido: $($app.Title)"
 Publish-PnPApp -Identity $app.Id -Scope Tenant -SkipFeatureDeployment -Connection $catalogo | Out-Null
 Write-Host "   publicado en el catalogo de tenant"
 
-# --- 2. Permisos de Graph ----------------------------------------------------
-# Los declara spfx/config/package-solution.json. Ya solo queda User.Read.All,
-# para el selector de personas (el responsable de un area): quien ve que lo
-# deciden los grupos del sitio y eso no pasa por Graph.
+# --- 2. Permisos de API ------------------------------------------------------
+# Los declara spfx/config/package-solution.json. Son dos:
 #
-# Sin aprobarlo, el portal funciona entero salvo ese buscador, que sale vacio.
+#   Microsoft Graph / User.Read.All   el selector de personas. Sin el, el portal
+#                                     va entero salvo ese buscador.
+#   Dataverse / user_impersonation    leer la tabla dig_informe. Sin el, el
+#                                     portal sale VACIO con origen dataverse.
+#
+# Quien ve que lo deciden los grupos del sitio y eso no pasa por Graph.
 # GroupMember.Read.All ya no se pide: si estaba aprobado de antes, revocalo a
 # mano en Centro de administracion de SharePoint -> Acceso a API.
 $admin = Conectar $UrlAdmin
@@ -62,10 +65,9 @@ $admin = Conectar $UrlAdmin
 # pide la solucion no pueden divergir.
 $declarados = @(
   (Get-Content $solucion -Raw | ForEach-Object { $_ -replace '(?m)^\s*//.*$', '' } | ConvertFrom-Json).solution.webApiPermissionRequests |
-    Where-Object { $_.resource -eq 'Microsoft Graph' } |
-    ForEach-Object { $_.scope }
+    ForEach-Object { "$($_.resource)/$($_.scope)" }
 )
-Write-Host "   scopes declarados: $($declarados -join ', ')"
+Write-Host "   permisos declarados: $($declarados -join ', ')"
 
 # El cmdlet es PLURAL. El singular no existe y solo da "no se reconoce".
 # IMPORTANTE: se filtran los scopes de ESTA solucion. La lista de pendientes del
@@ -73,14 +75,14 @@ Write-Host "   scopes declarados: $($declarados -join ', ')"
 # permisos que nadie ha pedido.
 $pendientes = @(
   Get-PnPTenantServicePrincipalPermissionRequests -Connection $admin |
-    Where-Object { $_.Resource -eq 'Microsoft Graph' -and $declarados -contains $_.Scope }
+    Where-Object { $declarados -contains "$($_.Resource)/$($_.Scope)" }
 )
 
 if ($pendientes.Count -eq 0) {
   Write-Host "= sin peticiones pendientes (o ya concedidas)"
 } else {
   foreach ($peticion in $pendientes) {
-    Write-Host "+ aprobando $($peticion.Scope)"
+    Write-Host "+ aprobando $($peticion.Resource) / $($peticion.Scope)"
     try {
       Approve-PnPTenantServicePrincipalPermissionRequest -RequestId $peticion.Id -Force -Connection $admin | Out-Null
     } catch {
