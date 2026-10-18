@@ -2,9 +2,6 @@ import type { AvisoCalidad, Departamento, Panel } from './types';
 import { esUrlEmbed } from './panelUrls';
 import { DEPARTAMENTOS_CONFIG } from '../config/departamentos.config';
 
-/** Valores de "Área de Trabajo" que no son áreas de trabajo de Power BI. */
-const AREAS_SOSPECHOSAS = [/integrantes/i, /^\s*luis\b/i, /^\s*$/];
-
 /**
  * Contexto del departamento del panel. Sin esto, dos avisos salen siempre y no
  * hay forma de resolverlos, y un panel de calidad permanentemente en rojo es un
@@ -69,14 +66,6 @@ export function avisosDePanel(panel: Panel, opciones: OpcionesCalidad = {}): Avi
       tipo: 'sin-hora',
       gravedad: 'baja',
       mensaje: 'Sin hora de actualización declarada.',
-    });
-  }
-
-  if (AREAS_SOSPECHOSAS.some((re) => re.test(panel.areaTrabajo ?? ''))) {
-    avisos.push({
-      tipo: 'area-trabajo-sucia',
-      gravedad: 'baja',
-      mensaje: `"Área de Trabajo" contiene "${panel.areaTrabajo}", que es una persona o un grupo, no un área de trabajo. Dato a limpiar.`,
     });
   }
 

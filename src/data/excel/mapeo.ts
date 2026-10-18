@@ -61,7 +61,6 @@ export function completarPanel(parcial: Partial<Panel> & { nombre: string }, ind
   const panel: Panel = {
     id: parcial.id ?? idDePanel(parcial.nombre, urlPanel, reportId, pageName),
     nombre: parcial.nombre.trim(),
-    areaTrabajo: parcial.areaTrabajo?.trim() ?? '',
     urlPanel,
     reportId,
     pageName,
@@ -113,7 +112,6 @@ export function filasAPaneles(filas: readonly FilaExcel[]): ResultadoImportacion
       completarPanel(
         {
           nombre: nombre || '(sin título)',
-          areaTrabajo: aTexto(valores.areaTrabajo),
           urlPanel,
           urlDirecta: aTexto(valores.urlDirecta),
           departamento: aTexto(valores.departamento),

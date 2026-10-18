@@ -2,7 +2,6 @@ import type { EstadoPanel } from '../../domain/types';
 
 export type CampoPanel =
   | 'nombre'
-  | 'areaTrabajo'
   | 'urlPanel'
   | 'urlDirecta'
   | 'departamento'
@@ -31,12 +30,6 @@ export interface DefinicionColumna {
  */
 export const COLUMNAS: readonly DefinicionColumna[] = [
   { campo: 'nombre', cabecera: 'Título', interno: 'Title', alias: ['titulo', 'nombre', 'informe', 'panel'] },
-  {
-    campo: 'areaTrabajo',
-    cabecera: 'Area de Trabajo',
-    interno: 'Area_x0020_de_x0020_Trabajo',
-    alias: ['area de trabajo', 'workspace', 'areatrabajo'],
-  },
   {
     campo: 'urlPanel',
     cabecera: 'Url Panel',

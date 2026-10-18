@@ -15,7 +15,6 @@ import type { Panel } from './types';
 function panel(extra: Partial<Panel> & { nombre: string }): Panel {
   return {
     id: extra.nombre,
-    areaTrabajo: '',
     urlPanel: '',
     reportId: 'r1',
     pageName: 'p1',
@@ -92,14 +91,14 @@ describe('agruparPorInforme', () => {
 describe('filtrarPorTexto', () => {
   const paneles = [
     panel({ nombre: 'LC - Previsión Entradas', departamento: 'Logistica', descripcion: 'Almacén' }),
-    panel({ nombre: 'Plan de Servicio B2B', departamento: 'Multimarca', areaTrabajo: 'Luis Díaz' }),
+    panel({ nombre: 'Plan de Servicio B2B', departamento: 'Multimarca', area: 'Customer Service' }),
   ];
 
   it('busca sin acentos y sin distinguir mayúsculas', () => {
     expect(filtrarPorTexto(paneles, 'prevision').map((p) => p.nombre)).toEqual([
       'LC - Previsión Entradas',
     ]);
-    expect(filtrarPorTexto(paneles, 'LUIS').map((p) => p.nombre)).toEqual(['Plan de Servicio B2B']);
+    expect(filtrarPorTexto(paneles, 'CUSTOMER').map((p) => p.nombre)).toEqual(['Plan de Servicio B2B']);
   });
 
   it('exige todos los términos', () => {

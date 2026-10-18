@@ -97,7 +97,7 @@ describe('panelesAFilas', () => {
     const { paneles } = filasAPaneles([FILA_EXPORT]);
     const filas = panelesAFilas(paneles);
     expect(Object.keys(filas[0] ?? {})).toEqual(
-      expect.arrayContaining(['Título', 'Area de Trabajo', 'Url Panel', 'Departamento', 'Estado', 'Orden']),
+      expect.arrayContaining(['Título', 'Url Panel', 'Departamento', 'Estado', 'Orden']),
     );
     expect(filas[0]?.['Destacado']).toBe('No');
   });

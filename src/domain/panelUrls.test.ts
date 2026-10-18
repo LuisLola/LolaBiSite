@@ -17,7 +17,6 @@ function panelDePrueba(extra: Partial<Panel> = {}): Panel {
   return {
     id: 'p1',
     nombre: 'LC - Desempeño de ventas',
-    areaTrabajo: 'Integrantes de la Operaciones',
     urlPanel: URL_EMBED,
     reportId: '5f662917-4305-4545-bd15-7a9d55c155a5',
     pageName: '94444b40d96605bad7e4',

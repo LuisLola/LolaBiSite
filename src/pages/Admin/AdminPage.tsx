@@ -119,7 +119,6 @@ export function AdminPage() {
     try {
       await crear.mutateAsync({
         nombre: `${panel.nombre} (copia)`,
-        areaTrabajo: panel.areaTrabajo,
         urlPanel: panel.urlPanel,
         urlDirecta: panel.urlDirecta ?? '',
         departamento: panel.departamento,

@@ -20,7 +20,6 @@ export interface PanelFormModalProps {
 
 type Borrador = {
   nombre: string;
-  areaTrabajo: string;
   urlPanel: string;
   urlDirecta: string;
   departamento: string;
@@ -36,7 +35,6 @@ type Borrador = {
 function borradorDe(panel: Panel | undefined, departamentoPorDefecto: string): Borrador {
   return {
     nombre: panel?.nombre ?? '',
-    areaTrabajo: panel?.areaTrabajo ?? '',
     urlPanel: panel?.urlPanel ?? '',
     urlDirecta: panel?.urlDirecta ?? '',
     departamento: panel?.departamento ?? departamentoPorDefecto,
@@ -99,7 +97,6 @@ export function PanelFormModal({
     if (hayErrores) return;
     alGuardar({
       nombre: borrador.nombre.trim(),
-      areaTrabajo: borrador.areaTrabajo.trim(),
       urlPanel: borrador.urlPanel.trim(),
       urlDirecta: borrador.urlDirecta.trim(),
       departamento: borrador.departamento.trim(),
@@ -269,19 +266,6 @@ export function PanelFormModal({
             )}
           </Campo>
         </div>
-
-        <Campo
-          etiqueta="Área de trabajo (texto del export)"
-          ayuda="Viene sucio del export original y no lo usa nadie. El área que sí cuenta se pone en «Quién ve qué»."
-        >
-          {(id) => (
-            <Input
-              id={id}
-              value={borrador.areaTrabajo}
-              onChange={(evento) => cambiar('areaTrabajo', evento.target.value)}
-            />
-          )}
-        </Campo>
 
         <Campo etiqueta="Hora de actualización" ayuda="La que se enseña como «Datos hasta las…».">
           {(id) => (

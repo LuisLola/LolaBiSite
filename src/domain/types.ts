@@ -13,8 +13,6 @@ export interface Panel {
   /** Id de la lista de SharePoint, o id generado en fase 1. */
   id: string;
   nombre: string;
-  /** Texto libre e informativo. Nunca clave. Hoy viene sucio del export. */
-  areaTrabajo: string;
   /**
    * Area del organigrama (tabla dig_area). Solo la trae el origen Dataverse:
    * la lista de SharePoint no tiene este nivel. El departamento se deduce de
@@ -96,7 +94,6 @@ export type TipoAvisoCalidad =
   | 'sin-hora'
   | 'departamento-huerfano'
   | 'departamento-sin-grupo'
-  | 'area-trabajo-sucia'
   | 'url-no-parseable';
 
 export interface AvisoCalidad {
