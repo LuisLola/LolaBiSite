@@ -57,23 +57,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.avisoAcceso {
-  display: flex;
-  align-items: center;
-  gap: var(--espacio-3);
-  padding: var(--espacio-3) var(--espacio-4);
-  background: var(--fila-total);
-  border: 1px solid var(--borde-total);
-  border-radius: var(--radio-tarjeta);
-  font: var(--body-small);
-  color: var(--texto-secundario);
-}
-
-.avisoAccion {
-  margin-left: auto;
-  flex: none;
-}
-
 .nombrePanel {
   /* Era un <a>: ahora abre el informe en el modal del portal. */
   border: 0;
@@ -89,11 +72,6 @@
 .nombrePanel:hover {
   color: var(--primario);
   text-decoration: underline;
-}
-
-.nombrePanelSinAcceso {
-  font-weight: 400;
-  color: var(--texto-terciario);
 }
 
 .paraQue {

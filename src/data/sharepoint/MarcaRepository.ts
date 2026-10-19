@@ -45,11 +45,6 @@ function tokenDeColumna(interno: string): string {
   return interno.replace(/_x002d_/gi, '-');
 }
 
-/** "primario-texto" -> "primario_x002d_texto" */
-export function columnaDeToken(token: string): string {
-  return token.replace(/-/g, '_x002d_');
-}
-
 interface FilaTema {
   Id: number;
   Title: string;

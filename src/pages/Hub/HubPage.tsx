@@ -73,7 +73,7 @@ export function HubPage() {
         </button>
 
         <p className={estilos.nota}>
-          O elige una de las preguntas de abajo. Todo se abre en Power BI y te pedirá tu cuenta de Microsoft
+          O elige una de las preguntas de abajo. Los informes se abren aquí mismo, sin salir del portal
           del trabajo: es normal.
         </p>
       </section>

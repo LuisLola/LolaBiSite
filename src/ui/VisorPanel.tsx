@@ -8,9 +8,8 @@
  *
  * La ruta /panel/:id sigue existiendo: es el enlace que se pega en un correo.
  */
-import { ArrowUpRight } from 'lucide-react';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { urlDirectaEfectiva, urlIframe } from '../domain/panelUrls';
+import { urlIframe } from '../domain/panelUrls';
 import type { Panel } from '../domain/types';
 import { useRecientes } from '../hooks/useRecientes';
 import { Modal } from './Modal';
@@ -46,27 +45,12 @@ export function VisorPanelProvider({ children }: { children: ReactNode }) {
           subtitulo={panel.descripcion ?? panel.departamento}
           ancho="pantalla"
           alCerrar={() => setPanel(null)}
-          pie={
-            /*
-             * La salida de emergencia. La incrustacion pide inicio de sesion de
-             * Microsoft y a veces el marco sale en blanco: sin este enlace, el
-             * informe se vuelve inalcanzable desde el portal.
-             */
-            <>
-              <span className={estilos.nota}>
-                Si el marco sale en blanco, es que la incrustación pide iniciar sesión.
-              </span>
-              <a
-                className={estilos.enlace}
-                href={urlDirectaEfectiva(panel)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Abrir en Power BI
-                <ArrowUpRight size={14} strokeWidth={1.75} />
-              </a>
-            </>
-          }
+          /*
+           * Sin pie y sin enlace a Power BI: los informes se ven aqui dentro y
+           * solo aqui. Si el marco sale en blanco es que falta iniciar sesion
+           * de Microsoft, y eso lo pide el propio iframe; mandar a la gente a
+           * Power BI no lo arregla, solo la saca del portal.
+           */
         >
           <iframe className={estilos.marco} title={panel.nombre} src={urlIframe(panel)} allowFullScreen />
         </Modal>

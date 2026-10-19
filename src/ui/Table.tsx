@@ -73,4 +73,3 @@ export function FilaVacia({ children, colSpan }: { children: ReactNode; colSpan:
   );
 }
 
-export const estilosTabla = estilos;

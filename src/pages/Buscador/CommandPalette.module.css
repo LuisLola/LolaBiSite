@@ -53,10 +53,6 @@
   background: var(--fila-total);
 }
 
-.opcionSinAcceso {
-  color: var(--texto-terciario);
-}
-
 .nombre {
   font: var(--body-small-bold);
   overflow: hidden;
@@ -75,11 +71,6 @@
 .textos {
   min-width: 0;
   flex: 1;
-}
-
-.derecha {
-  margin-left: auto;
-  flex: none;
 }
 
 .vacio {

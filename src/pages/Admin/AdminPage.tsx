@@ -4,7 +4,6 @@ import {
   ArrowUp,
   Copy,
   Download,
-  ExternalLink,
   Monitor,
   Pencil,
   Plus,
@@ -21,7 +20,6 @@ import { descargarExcel, filasDeFichero } from '../../data/excel/libroExcel';
 import { filasAPaneles } from '../../data/excel/mapeo';
 import { resumenAvisos } from '../../domain/calidad';
 import { filtrarPorTexto, reordenarDepartamento, siguienteOrden } from '../../domain/paneles';
-import { urlDirectaEfectiva } from '../../domain/panelUrls';
 import { ESTADOS, type EstadoPanel, type Panel, type PanelInput } from '../../domain/types';
 import { useDepartamentos, useMutacionesPanel, usePaneles } from '../../hooks/usePaneles';
 import { Badge } from '../../ui/Badge';
@@ -435,16 +433,6 @@ export function AdminPage() {
                         >
                           <Monitor size={13} strokeWidth={1.75} />
                         </Button>
-                        <a
-                          href={urlDirectaEfectiva(panel)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className={estilos.enlaceIcono}
-                          title="Abrir en Power BI"
-                          aria-label={`Abrir ${panel.nombre} en Power BI`}
-                        >
-                          <ExternalLink size={13} strokeWidth={1.75} />
-                        </a>
                         {admiteEscritura ? (
                           <Button
                             pequeno

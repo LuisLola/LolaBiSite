@@ -35,18 +35,21 @@
  */
 .pantalla {
   position: absolute;
-  inset: 3vh 3vw;
+  /* 2vh 2vw y no 3: un informe de Power BI ya letterboxea por dentro, asi que
+     cada pixel que se le quite al modal se nota doble. */
+  inset: 2vh 2vw;
   width: auto;
   max-width: none;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding: var(--espacio-4);
+  padding: var(--espacio-3);
 }
 
 .pantalla .cabecera {
   flex: none;
-  margin-bottom: var(--espacio-3);
+  margin-bottom: var(--espacio-2);
+  padding-bottom: var(--espacio-2);
 }
 
 /* El envoltorio del contenido. Solo hace algo dentro de .pantalla. */

@@ -3,8 +3,8 @@ import { crearMutacion, useEstadoPaneles } from '../data/estadoPaneles';
 import { useAjustesDepartamento } from '../data/estadoDepartamentos';
 import { useRepositorio } from '../data/ServiciosProvider';
 import { derivarDepartamentos } from '../domain/departamentos';
-import { agruparPorInforme, ordenarPaneles, soloActivos } from '../domain/paneles';
-import type { Departamento, GrupoInforme, Panel, PanelInput } from '../domain/types';
+import { ordenarPaneles, soloActivos } from '../domain/paneles';
+import type { Departamento, Panel, PanelInput } from '../domain/types';
 
 /** Todos los paneles, en cualquier estado. */
 export function usePaneles(): { data: Panel[]; isPending: boolean; error: Error | null } {
@@ -29,20 +29,6 @@ export function usePanelesActivos(): { paneles: Panel[]; cargando: boolean } {
   const { data, isPending } = usePaneles();
   const paneles = useMemo(() => ordenarPaneles(soloActivos(data)), [data]);
   return { paneles, cargando: isPending };
-}
-
-export function usePanelesDeDepartamento(nombreDepartamento: string | undefined): {
-  paneles: Panel[];
-  informes: GrupoInforme[];
-  cargando: boolean;
-} {
-  const { paneles, cargando } = usePanelesActivos();
-  const delDepartamento = useMemo(
-    () => (nombreDepartamento ? paneles.filter((p) => p.departamento === nombreDepartamento) : []),
-    [paneles, nombreDepartamento],
-  );
-  const informes = useMemo(() => agruparPorInforme(delDepartamento), [delDepartamento]);
-  return { paneles: delDepartamento, informes, cargando };
 }
 
 export function usePanel(id: string | undefined): { panel: Panel | undefined; cargando: boolean } {

@@ -121,4 +121,3 @@ export function FilaCampos({ children }: { children: ReactNode }) {
   return <div className={estilos.enLinea}>{children}</div>;
 }
 
-export const estilosCampos = estilos;

@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TENANT_ID } from '../config/tenant.config';
-import {
-  construirUrlDirecta,
-  esUrlEmbed,
-  parsearUrlPanel,
-  urlDirectaEfectiva,
-} from './panelUrls';
+import { esUrlEmbed, parsearUrlPanel, urlIframe } from './panelUrls';
 import type { Panel } from './types';
 
 const URL_EMBED =
@@ -66,47 +60,31 @@ describe('esUrlEmbed', () => {
   });
 });
 
-describe('construirUrlDirecta', () => {
-  it('siempre pasa por el resolutor, nunca por /reports/', () => {
-    const url = construirUrlDirecta('rep', { pageName: 'pag', ctid: 'ten' });
-    expect(url).toBe(
-      'https://app.powerbi.com/Redirect?action=OpenReport&reportObjectId=rep&ctid=ten&reportPage=pag',
-    );
-    expect(url).not.toMatch(/app\.powerbi\.com\/reports\//);
+/*
+ * urlIframe es lo unico que construye una URL desde que los informes se ven
+ * solo dentro del portal. Si se rompe, el visor sale en blanco.
+ */
+describe('urlIframe', () => {
+  it('usa la URL de la lista tal cual cuando la hay', () => {
+    expect(urlIframe(panelDePrueba())).toBe(URL_EMBED);
   });
 
-  it('completa el tenant con el de configuración si no viene en la URL', () => {
-    expect(construirUrlDirecta('rep')).toContain(`ctid=${TENANT_ID}`);
+  it('recorta los espacios de una URL pegada a mano', () => {
+    expect(urlIframe(panelDePrueba({ urlPanel: `  ${URL_EMBED}  ` }))).toBe(URL_EMBED);
   });
 
-  it('aguanta que falte la página', () => {
-    expect(construirUrlDirecta('rep', { ctid: 'ten' })).not.toContain('reportPage');
+  it('sin URL la construye desde el reportId, sin paneles de Power BI', () => {
+    const url = urlIframe(panelDePrueba({ urlPanel: '' }));
+    expect(url).toContain('reportEmbed?');
+    expect(url).toContain('reportId=5f662917-4305-4545-bd15-7a9d55c155a5');
+    expect(url).toContain('pageName=94444b40d96605bad7e4');
+    expect(url).toContain('autoAuth=true');
+    expect(url).toContain('navContentPaneEnabled=false');
+    expect(url).toContain('filterPaneEnabled=false');
   });
 
-  it('sin reportId no inventa una URL', () => {
-    expect(construirUrlDirecta('')).toBe('');
-  });
-});
-
-describe('urlDirectaEfectiva', () => {
-  it('deriva un enlace que abre, con informe, página y tenant', () => {
-    expect(urlDirectaEfectiva(panelDePrueba())).toBe(
-      'https://app.powerbi.com/Redirect?action=OpenReport' +
-        '&reportObjectId=5f662917-4305-4545-bd15-7a9d55c155a5' +
-        '&ctid=52dfd00a-ad1b-4688-8b88-c8cb5c7b1a70' +
-        '&reportPage=94444b40d96605bad7e4',
-    );
-  });
-
-  it('respeta el override manual si es un enlace de verdad', () => {
-    const panel = panelDePrueba({ urlDirecta: 'https://app.powerbi.com/groups/w/reports/r/p' });
-    expect(urlDirectaEfectiva(panel)).toBe('https://app.powerbi.com/groups/w/reports/r/p');
-  });
-
-  it('ignora un override que sea una URL de incrustación', () => {
-    const panel = panelDePrueba({ urlDirecta: URL_EMBED });
-    expect(urlDirectaEfectiva(panel)).toContain('action=OpenReport');
-    expect(urlDirectaEfectiva(panel)).not.toContain('autoAuth');
-    expect(urlDirectaEfectiva(panel)).not.toContain('reportEmbed');
+  it('no mete el ctid si el panel no lo trae', () => {
+    const url = urlIframe(panelDePrueba({ urlPanel: '', ctid: undefined }));
+    expect(url).not.toContain('ctid=');
   });
 });

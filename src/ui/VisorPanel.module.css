@@ -1,27 +1,10 @@
+/*
+ * Sin borde ni radio: el informe va a sangre dentro del modal. El marco de
+ * Power BI ya trae el suyo, y dos marcos concentricos solo comen ancho.
+ */
 .marco {
   display: block;
   width: 100%;
-  border: 1px solid var(--borde-tarjeta);
-  border-radius: var(--radio-tarjeta);
+  border: 0;
   background: var(--tarjeta);
-}
-
-/* El pie del modal alinea a la derecha; esto empuja el enlace al otro extremo. */
-.nota {
-  margin-right: auto;
-  font: var(--body-small);
-  color: var(--texto-terciario);
-}
-
-.enlace {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--espacio-2);
-  font: var(--body-bold);
-  color: var(--primario);
-  text-decoration: none;
-}
-
-.enlace:hover {
-  text-decoration: underline;
 }

@@ -1,8 +1,8 @@
-import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { slugDepartamento } from '../../config/departamentos.config';
-import { urlDirectaEfectiva, urlIframe } from '../../domain/panelUrls';
+import { urlIframe } from '../../domain/panelUrls';
 import { useAcceso } from '../../hooks/useAcceso';
 import { usePanel } from '../../hooks/usePaneles';
 import { useRecientes } from '../../hooks/useRecientes';
@@ -57,16 +57,12 @@ export function PanelViewPage() {
         </div>
         <div className={estilos.acciones}>
           {panel.estado === 'Activo' ? null : <Badge tono="pruebas">{panel.estado}</Badge>}
-          <BotonEnlace a={urlDirectaEfectiva(panel)} externo variante="primario" pequeno>
-            Abrir en Power BI
-            <ArrowUpRight size={13} strokeWidth={1.75} />
-          </BotonEnlace>
         </div>
       </header>
 
       <p className={estilos.nota}>
-        La incrustación pide inicio de sesión de Microsoft: si el marco sale en blanco, abre el
-        panel en Power BI con el botón de arriba.
+        Si el marco sale en blanco, la incrustación está pidiendo iniciar sesión con tu cuenta de
+        Microsoft del trabajo.
       </p>
       <div className={estilos.marco}>
         <iframe className={estilos.iframe} title={panel.nombre} src={urlIframe(panel)} allowFullScreen />

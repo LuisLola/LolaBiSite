@@ -1,4 +1,3 @@
-import { TENANT_ID } from '../config/tenant.config';
 import type { Panel } from './types';
 
 export interface DatosUrlEmbed {
@@ -57,42 +56,6 @@ export function esUrlEmbed(url: string | undefined | null): boolean {
   if (!url) return false;
   const texto = url.toLowerCase();
   return texto.includes('reportembed') || texto.includes('autoauth=true');
-}
-
-export interface OpcionesUrlDirecta {
-  pageName?: string;
-  /** Tenant. Si falta, se usa el de tenant.config.ts. */
-  ctid?: string;
-}
-
-/**
- * URL de apertura en app.powerbi.com, via el resolutor /Redirect?action=OpenReport,
- * que localiza el informe por su id y redirige al area de trabajo real.
- *
- * NO vale /reports/{id}/{pagina} a secas: esa ruta no existe en el servicio y
- * devuelve error. El resolutor es un salto mas, y es el precio de no tener que
- * mantener a mano el area de trabajo de cada informe.
- *
- * Antes habia una segunda forma, /groups/{ws}/reports/{id}, para cuando se
- * conocia el area de trabajo. Se quito: el area de trabajo no da acceso a nada
- * (eso lo decide Power BI), solo ahorraba este salto, y a cambio pedia mantener
- * un GUID por departamento que nadie rellenaba.
- */
-export function construirUrlDirecta(reportId: string, opciones: OpcionesUrlDirecta = {}): string {
-  if (!reportId) return '';
-  const tenant = opciones.ctid ?? TENANT_ID;
-
-  const parametros = new URLSearchParams({ action: 'OpenReport', reportObjectId: reportId });
-  if (tenant) parametros.set('ctid', tenant);
-  if (opciones.pageName) parametros.set('reportPage', opciones.pageName);
-  return `https://app.powerbi.com/Redirect?${parametros.toString()}`;
-}
-
-/** Enlace al informe dentro del portal de Power BI. El override manual manda. */
-export function urlDirectaEfectiva(panel: Panel): string {
-  const manual = panel.urlDirecta?.trim();
-  if (manual && !esUrlEmbed(manual)) return manual;
-  return construirUrlDirecta(panel.reportId, { pageName: panel.pageName, ctid: panel.ctid });
 }
 
 /**

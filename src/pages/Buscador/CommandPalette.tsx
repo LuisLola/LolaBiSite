@@ -119,7 +119,7 @@ export function CommandPalette({ alCerrar }: { alCerrar: () => void }) {
 
         <div className={estilos.pie}>
           <span>↑ ↓ para moverte</span>
-          <span>Enter abre en Power BI</span>
+          <span>Enter abre el informe</span>
           <span>Esc cierra</span>
         </div>
       </div>

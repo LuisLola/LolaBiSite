@@ -174,32 +174,39 @@ export function DepartamentoPage() {
           </ul>
         </Card>
 
-        <Card variante="doc">
-          <CardCabecera>
-            <CardTitulo>Documentos del área</CardTitulo>
-          </CardCabecera>
-          <ul className={estilos.listaAyuda}>
-            <li>
-              <span className={estilos.vinieta}>·</span>
-              Responsable del área: {departamento.responsable ?? 'sin asignar'}.
-            </li>
-            <li>
-              <span className={estilos.vinieta}>·</span>
-              Grupo de SharePoint: {departamento.grupo?.nombre ?? 'sin asignar'}.
-            </li>
-          </ul>
-          {/*
-            Sin glosario configurado no se pinta el boton. Antes apuntaba a
-            #/glosario, que no es ninguna ruta: te devolvia a la portada sin
-            decir nada, que es peor que no ofrecerlo.
-          */}
-          {urlGlosario ? (
-            <BotonEnlace a={urlGlosario} externo variante="secundario" pequeno className={estilos.accionDocumentos}>
-              Abrir glosario
-              <ArrowUpRight size={13} strokeWidth={1.75} />
-            </BotonEnlace>
-          ) : null}
-        </Card>
+{/*
+          La ficha solo sale si tiene algo que decir. Antes se llamaba
+          "Documentos del área", no enseñaba ningún documento y repetía
+          "sin asignar" dos veces: una tarjeta que no dice nada ocupa el mismo
+          sitio que una que sí, y enseña a no mirar esa esquina.
+        */}
+        {departamento.responsable || departamento.grupo || urlGlosario ? (
+          <Card variante="doc">
+            <CardCabecera>
+              <CardTitulo>Ficha del área</CardTitulo>
+            </CardCabecera>
+            <ul className={estilos.listaAyuda}>
+              {departamento.responsable ? (
+                <li>
+                  <span className={estilos.vinieta}>·</span>
+                  Responsable: {departamento.responsable}.
+                </li>
+              ) : null}
+              {departamento.grupo ? (
+                <li>
+                  <span className={estilos.vinieta}>·</span>
+                  Lo ve el grupo {departamento.grupo.nombre}.
+                </li>
+              ) : null}
+            </ul>
+            {urlGlosario ? (
+              <BotonEnlace a={urlGlosario} externo variante="secundario" pequeno className={estilos.accionDocumentos}>
+                Abrir glosario
+                <ArrowUpRight size={13} strokeWidth={1.75} />
+              </BotonEnlace>
+            ) : null}
+          </Card>
+        ) : null}
       </div>
     </div>
   );
