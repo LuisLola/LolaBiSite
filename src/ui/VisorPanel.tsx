@@ -5,8 +5,6 @@
  * administracion) escribia su propio <a target="_blank">. Cinco sitios, cinco
  * formas de salir del portal. Ahora todos llaman a abrirPanel() y el modal es
  * uno solo.
- *
- * La ruta /panel/:id sigue existiendo: es el enlace que se pega en un correo.
  */
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { urlIframe } from '../domain/panelUrls';

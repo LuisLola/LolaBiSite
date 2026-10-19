@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { esUrlEmbed, parsearUrlPanel, urlIframe } from './panelUrls';
+import { parsearUrlPanel, urlIframe } from './panelUrls';
 import type { Panel } from './types';
 
 const URL_EMBED =
@@ -50,13 +50,6 @@ describe('parsearUrlPanel', () => {
     expect(parsearUrlPanel('')).toBeNull();
     expect(parsearUrlPanel(undefined)).toBeNull();
     expect(parsearUrlPanel('https://intranet/algo')).toBeNull();
-  });
-});
-
-describe('esUrlEmbed', () => {
-  it('reconoce las URL que no deben usarse como enlace', () => {
-    expect(esUrlEmbed(URL_EMBED)).toBe(true);
-    expect(esUrlEmbed('https://app.powerbi.com/reports/abc/def')).toBe(false);
   });
 });
 

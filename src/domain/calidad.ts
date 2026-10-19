@@ -1,5 +1,4 @@
 import type { AvisoCalidad, Departamento, Panel } from './types';
-import { esUrlEmbed } from './panelUrls';
 import { DEPARTAMENTOS_CONFIG } from '../config/departamentos.config';
 
 /**
@@ -18,16 +17,6 @@ export interface OpcionesCalidad {
  */
 export function avisosDePanel(panel: Panel, opciones: OpcionesCalidad = {}): AvisoCalidad[] {
   const avisos: AvisoCalidad[] = [];
-
-  if (esUrlEmbed(panel.urlDirecta)) {
-    avisos.push({
-      tipo: 'url-embed-como-enlace',
-      gravedad: 'media',
-      mensaje:
-        'El campo UrlDirecta lleva una URL de incrustación. Ahí se espera el enlace al ' +
-        'portal de Power BI; la de incrustación ya se coge de Url Panel.',
-    });
-  }
 
   if (!panel.reportId) {
     avisos.push({

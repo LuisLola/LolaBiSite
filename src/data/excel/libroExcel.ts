@@ -32,7 +32,7 @@ export async function descargarExcel(paneles: readonly Panel[], nombreFichero?: 
   const filas = panelesAFilas(paneles);
   const hoja = XLSX.utils.json_to_sheet(filas, { header: CABECERAS_EXPORT });
   hoja['!cols'] = CABECERAS_EXPORT.map((cabecera) => {
-    if (cabecera === 'Url Panel' || cabecera === 'UrlDirecta') return { wch: 60 };
+    if (cabecera === 'Url Panel') return { wch: 60 };
     if (cabecera === 'Título' || cabecera === 'Descripcion') return { wch: 40 };
     return { wch: 20 };
   });

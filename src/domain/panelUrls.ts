@@ -51,13 +51,6 @@ export function parsearUrlPanel(url: string | undefined | null): DatosUrlEmbed |
   return null;
 }
 
-/** true si la URL es de incrustacion: no debe usarse nunca como enlace. */
-export function esUrlEmbed(url: string | undefined | null): boolean {
-  if (!url) return false;
-  const texto = url.toLowerCase();
-  return texto.includes('reportembed') || texto.includes('autoauth=true');
-}
-
 /**
  * URL para el <iframe> del visor.
  *

@@ -5,7 +5,6 @@ import { AccesosPage } from '../pages/Admin/AccesosPage';
 import { AdminPage } from '../pages/Admin/AdminPage';
 import { DepartamentoPage } from '../pages/Departamento/DepartamentoPage';
 import { HubPage } from '../pages/Hub/HubPage';
-import { PanelViewPage } from '../pages/Panel/PanelViewPage';
 import { useConfiguracion } from './configuracion';
 
 export function Rutas() {
@@ -23,7 +22,6 @@ export function Rutas() {
         <Route path="/admin" element={admin ? <AdminPage /> : <Navigate to="/" replace />} />
         <Route path="/admin/accesos" element={admin ? <AccesosPage /> : <Navigate to="/" replace />} />
       </Route>
-      <Route path="/panel/:id" element={<PanelViewPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

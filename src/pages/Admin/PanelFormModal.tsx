@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useAreas } from '../../data/ServiciosProvider';
 import { DEPARTAMENTOS_CONFIG } from '../../config/departamentos.config';
-import { esUrlEmbed, parsearUrlPanel } from '../../domain/panelUrls';
+import { parsearUrlPanel } from '../../domain/panelUrls';
 import { ESTADOS, type EstadoPanel, type Panel, type PanelInput } from '../../domain/types';
 import { Button } from '../../ui/Button';
 import { Campo, Casilla, Input, Select, Textarea } from '../../ui/Campos';
@@ -22,7 +22,6 @@ export interface PanelFormModalProps {
 type Borrador = {
   nombre: string;
   urlPanel: string;
-  urlDirecta: string;
   departamento: string;
   area: string;
   pregunta: string;
@@ -38,7 +37,6 @@ function borradorDe(panel: Panel | undefined, departamentoPorDefecto: string): B
   return {
     nombre: panel?.nombre ?? '',
     urlPanel: panel?.urlPanel ?? '',
-    urlDirecta: panel?.urlDirecta ?? '',
     departamento: panel?.departamento ?? departamentoPorDefecto,
     area: panel?.area ?? '',
     pregunta: panel?.pregunta ?? '',
@@ -65,9 +63,6 @@ function validar(borrador: Borrador, porArea: boolean): Errores {
 
   if (borrador.urlPanel.trim() && !parsearUrlPanel(borrador.urlPanel)) {
     errores.urlPanel = 'No se reconoce ningún reportId en esa URL.';
-  }
-  if (borrador.urlDirecta.trim() && esUrlEmbed(borrador.urlDirecta)) {
-    errores.urlDirecta = 'Es una URL de incrustación: no sirve como enlace de apertura.';
   }
   if (borrador.orden.trim() && !Number.isFinite(Number(borrador.orden))) {
     errores.orden = 'El orden tiene que ser un número.';
@@ -113,7 +108,6 @@ export function PanelFormModal({
     alGuardar({
       nombre: borrador.nombre.trim(),
       urlPanel: borrador.urlPanel.trim(),
-      urlDirecta: borrador.urlDirecta.trim(),
       departamento: borrador.departamento.trim(),
       area: borrador.area.trim(),
       pregunta: borrador.pregunta.trim(),
@@ -247,25 +241,6 @@ export function PanelFormModal({
             <span className={estilos.derivadoEtiqueta}>ctid</span>
             <span className={estilos.derivadoValor}>{derivado?.ctid ?? '—'}</span>
           </span>
-        </div>
-
-        <div className={estilos.anchoCompleto}>
-          <Campo
-            etiqueta="URL de apertura (opcional)"
-            error={error('urlDirecta')}
-            ayuda="Déjala vacía y se deriva sola del informe y del área de trabajo."
-          >
-            {(id) => (
-              <Input
-                id={id}
-                url
-                value={borrador.urlDirecta}
-                error={Boolean(error('urlDirecta'))}
-                onChange={(evento) => cambiar('urlDirecta', evento.target.value)}
-                placeholder="https://app.powerbi.com/groups/…/reports/…/…"
-              />
-            )}
-          </Campo>
         </div>
 
         <div className={estilos.anchoCompleto}>

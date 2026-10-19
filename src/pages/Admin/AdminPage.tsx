@@ -118,7 +118,6 @@ export function AdminPage() {
       await crear.mutateAsync({
         nombre: `${panel.nombre} (copia)`,
         urlPanel: panel.urlPanel,
-        urlDirecta: panel.urlDirecta ?? '',
         departamento: panel.departamento,
         // Con origen Dataverse es el area, no el departamento, lo que se
         // guarda: sin esto la copia naceria sin enlace y el POST fallaria.

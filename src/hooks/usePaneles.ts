@@ -31,12 +31,6 @@ export function usePanelesActivos(): { paneles: Panel[]; cargando: boolean } {
   return { paneles, cargando: isPending };
 }
 
-export function usePanel(id: string | undefined): { panel: Panel | undefined; cargando: boolean } {
-  const { data, isPending } = usePaneles();
-  const panel = useMemo(() => (id ? data.find((p) => p.id === id) : undefined), [data, id]);
-  return { panel, cargando: isPending };
-}
-
 export function useMutacionesPanel() {
   const repositorio = useRepositorio();
   const { ejecutar, escribiendo } = useEstadoPaneles();

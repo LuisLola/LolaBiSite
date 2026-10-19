@@ -122,7 +122,6 @@ export class SharePointPanelRepository implements PanelRepository {
         id: String(elemento.Id),
         nombre: texto(elemento[CAMPOS.nombre]) || '(sin titulo)',
         urlPanel: textoDeHipervinculo(elemento[CAMPOS.urlPanel]),
-        urlDirecta: textoDeHipervinculo(elemento[CAMPOS.urlDirecta]),
         departamento: texto(elemento[CAMPOS.departamento]),
         pregunta: texto(elemento[CAMPOS.pregunta]),
         descripcion: texto(elemento[CAMPOS.descripcion]),
@@ -143,9 +142,6 @@ export class SharePointPanelRepository implements PanelRepository {
     if (cambios.nombre !== undefined) elemento[CAMPOS.nombre] = cambios.nombre;
     if (cambios.urlPanel !== undefined) {
       elemento[CAMPOS.urlPanel] = { Url: cambios.urlPanel, Description: cambios.nombre ?? 'Panel' };
-    }
-    if (cambios.urlDirecta !== undefined) {
-      elemento[CAMPOS.urlDirecta] = { Url: cambios.urlDirecta, Description: cambios.nombre ?? 'Abrir' };
     }
     if (cambios.departamento !== undefined) elemento[CAMPOS.departamento] = cambios.departamento;
     if (cambios.pregunta !== undefined) elemento[CAMPOS.pregunta] = cambios.pregunta;

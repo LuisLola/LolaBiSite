@@ -3,7 +3,6 @@ import type { EstadoPanel } from '../../domain/types';
 export type CampoPanel =
   | 'nombre'
   | 'urlPanel'
-  | 'urlDirecta'
   | 'departamento'
   | 'pregunta'
   | 'descripcion'
@@ -36,7 +35,6 @@ export const COLUMNAS: readonly DefinicionColumna[] = [
     interno: 'Url_x0020_Panel',
     alias: ['url panel', 'url', 'urlpanel', 'url de incrustacion', 'embed'],
   },
-  { campo: 'urlDirecta', cabecera: 'UrlDirecta', interno: 'UrlDirecta', alias: ['url directa', 'enlace', 'url de apertura'] },
   { campo: 'departamento', cabecera: 'Departamento', interno: 'Departamento', alias: ['area', 'dpto'] },
   /*
    * La pregunta que responde el informe, en las palabras de quien la hace:

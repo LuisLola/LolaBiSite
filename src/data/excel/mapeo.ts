@@ -51,7 +51,7 @@ function valoresDeFila(fila: FilaExcel): { valores: Partial<Record<CampoPanel, u
  */
 export function completarPanel(parcial: Partial<Panel> & { nombre: string }, indice = 0): Panel {
   const urlPanel = parcial.urlPanel ?? '';
-  const datosUrl = parsearUrlPanel(urlPanel) ?? parsearUrlPanel(parcial.urlDirecta);
+  const datosUrl = parsearUrlPanel(urlPanel);
   const departamento = parcial.departamento?.trim() ?? '';
   const configDepartamento = DEPARTAMENTOS_CONFIG[departamento];
 
@@ -73,7 +73,6 @@ export function completarPanel(parcial: Partial<Panel> & { nombre: string }, ind
   const ctid = parcial.ctid ?? datosUrl?.ctid;
   if (ctid) panel.ctid = ctid;
   if (parcial.area?.trim()) panel.area = parcial.area.trim();
-  if (parcial.urlDirecta?.trim()) panel.urlDirecta = parcial.urlDirecta.trim();
   if (parcial.pregunta?.trim()) panel.pregunta = parcial.pregunta.trim();
   if (parcial.descripcion?.trim()) panel.descripcion = parcial.descripcion.trim();
 
@@ -113,7 +112,6 @@ export function filasAPaneles(filas: readonly FilaExcel[]): ResultadoImportacion
         {
           nombre: nombre || '(sin título)',
           urlPanel,
-          urlDirecta: aTexto(valores.urlDirecta),
           departamento: aTexto(valores.departamento),
           pregunta: aTexto(valores.pregunta),
           descripcion: aTexto(valores.descripcion),

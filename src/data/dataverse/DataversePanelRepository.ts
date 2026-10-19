@@ -49,7 +49,6 @@ const SELECT = [
   'dig_pregunta',
   'dig_descripcion',
   'dig_urlpanel',
-  'dig_urldirecta',
   'dig_orden',
   'dig_destacado',
   'dig_estado',
@@ -78,7 +77,6 @@ interface InformeDv {
   dig_pregunta?: string;
   dig_descripcion?: string;
   dig_urlpanel?: string;
-  dig_urldirecta?: string;
   dig_orden?: number;
   dig_destacado?: boolean;
   dig_estado?: number;
@@ -174,7 +172,6 @@ export class DataversePanelRepository implements PanelRepository {
     if (cambios.pregunta !== undefined) e['dig_pregunta'] = cambios.pregunta;
     if (cambios.descripcion !== undefined) e['dig_descripcion'] = cambios.descripcion;
     if (cambios.urlPanel !== undefined) e['dig_urlpanel'] = cambios.urlPanel;
-    if (cambios.urlDirecta !== undefined) e['dig_urldirecta'] = cambios.urlDirecta;
     if (cambios.orden !== undefined) e['dig_orden'] = cambios.orden;
     if (cambios.destacado !== undefined) e['dig_destacado'] = cambios.destacado;
     if (cambios.estado !== undefined) e['dig_estado'] = VALOR_ESTADO[cambios.estado];
@@ -262,7 +259,6 @@ export class DataversePanelRepository implements PanelRepository {
         departamento: fila.dig_Area?.dig_Departamento?.dig_nombredepartamento ?? '',
         area,
         urlPanel: fila.dig_urlpanel ?? '',
-        urlDirecta: fila.dig_urldirecta ?? '',
         pregunta: fila.dig_pregunta ?? '',
         descripcion: fila.dig_descripcion ?? '',
         grupoAcceso: fila.dig_grupoacceso ?? '',

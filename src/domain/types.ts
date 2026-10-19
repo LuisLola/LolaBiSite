@@ -27,8 +27,6 @@ export interface Panel {
   pageName: string;
   /** Tenant, derivado de urlPanel. Normalmente el de config. */
   ctid?: string;
-  /** Override manual de la URL de apertura. Vacio = se deriva. */
-  urlDirecta?: string;
   departamento: string;
   /**
    * La pregunta que responde el informe, escrita como la haria un empleado:
@@ -89,7 +87,6 @@ export interface GrupoInforme {
 }
 
 export type TipoAvisoCalidad =
-  | 'url-embed-como-enlace'
   | 'sin-descripcion'
   | 'sin-hora'
   | 'departamento-huerfano'
