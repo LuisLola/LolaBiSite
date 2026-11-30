@@ -261,10 +261,25 @@ function Asegurar-Grupo {
     Write-Host "   + grupo '$Titulo'"
   }
 
-  # Set-PnPGroupPermissions es acumulativo y no falla si ya lo tiene.
+  # EL NOMBRE DEL NIVEL DE PERMISO ESTA TRADUCIDO.
+  #
+  # El sitio se crea con LCID 3082 (es-ES), asi que sus niveles se llaman
+  # 'Editar' y 'Lectura', no 'Edit' y 'Read'. Pasar el nombre en ingles no da
+  # error al crear el grupo: lo crea y luego falla con "Role definition 'Edit'
+  # not found", dejando el grupo SIN NINGUN permiso. El sintoma aparece mucho
+  # despues, cuando alguien de BI-Administradores no puede guardar.
+  #
+  # RoleTypeKind no esta traducido, asi que se busca por el y se usa el nombre
+  # que tenga el sitio, sea cual sea su idioma.
+  $tipo = if ($Permiso -eq 'Edit') { 'Editor' } elseif ($Permiso -eq 'Read') { 'Reader' } else { $Permiso }
   try {
-    Set-PnPGroupPermissions -Identity $Titulo -AddRole $Permiso -Connection $Conexion -ErrorAction Stop | Out-Null
-    Write-Host "   = '$Titulo' con permiso '$Permiso'"
+    $definicion = Get-PnPRoleDefinition -Connection $Conexion -ErrorAction Stop |
+      Where-Object { $_.RoleTypeKind.ToString() -eq $tipo } | Select-Object -First 1
+    $nombreRol = if ($definicion) { $definicion.Name } else { $Permiso }
+
+    # Set-PnPGroupPermissions es acumulativo y no falla si ya lo tiene.
+    Set-PnPGroupPermissions -Identity $Titulo -AddRole $nombreRol -Connection $Conexion -ErrorAction Stop | Out-Null
+    Write-Host "   = '$Titulo' con permiso '$nombreRol'"
   } catch {
     Write-Warning "No se ha podido dar '$Permiso' a '$Titulo': $($_.Exception.Message)"
   }
