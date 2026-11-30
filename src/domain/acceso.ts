@@ -121,3 +121,25 @@ export function puedeVerPanel(
   if (panel.grupoAcceso?.trim()) return perteneceAGrupo(usuario, panel.grupoAcceso);
   return puedeVerDepartamento(usuario, departamento);
 }
+
+/**
+ * El nombre del grupo que le toca a un departamento: "OPERACIONES Y SISTEMAS"
+ * -> "BI-OperacionesSistemas".
+ *
+ * Lo decide una regla y no la persona que lo crea, para que los grupos no
+ * acaben llamandose de cinco formas distintas segun quien los fuera creando.
+ * Se caen las palabras de enlace, que no dicen nada en un nombre de grupo.
+ */
+const ENLACES = new Set(['y', 'e', 'de', 'del', 'la', 'el', 'los', 'las']);
+
+export function nombreDeGrupo(departamento: string): string {
+  const palabras = departamento
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .split(/[^a-zA-Z0-9]+/)
+    .filter(Boolean)
+    .filter((palabra) => !ENLACES.has(palabra.toLowerCase()))
+    .map((palabra) => palabra[0]!.toUpperCase() + palabra.slice(1).toLowerCase());
+
+  return 'BI-' + palabras.join('');
+}

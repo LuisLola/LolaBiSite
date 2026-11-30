@@ -40,8 +40,6 @@ export interface Panel {
   destacado: boolean;
   orden: number;
   estado: EstadoPanel;
-  /** Hora de refresco declarada, texto libre ("08:15"). */
-  horaActualizacion?: string;
   creado?: string;
   modificado?: string;
 }
@@ -65,7 +63,6 @@ export interface Departamento {
   responsable?: string;
   /** Grupo de SharePoint del sitio del portal que da acceso al area. */
   grupo?: GrupoSP;
-  horaActualizacion?: string;
   /** true si el departamento no esta en departamentos.config.ts. */
   huerfano: boolean;
   /** Paneles activos. */
@@ -88,7 +85,6 @@ export interface GrupoInforme {
 
 export type TipoAvisoCalidad =
   | 'sin-descripcion'
-  | 'sin-hora'
   | 'departamento-huerfano'
   | 'departamento-sin-grupo'
   | 'url-no-parseable';

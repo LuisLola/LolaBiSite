@@ -27,7 +27,6 @@ type Borrador = {
   pregunta: string;
   descripcion: string;
   grupoAcceso: string;
-  horaActualizacion: string;
   orden: string;
   estado: EstadoPanel;
   destacado: boolean;
@@ -42,7 +41,6 @@ function borradorDe(panel: Panel | undefined, departamentoPorDefecto: string): B
     pregunta: panel?.pregunta ?? '',
     descripcion: panel?.descripcion ?? '',
     grupoAcceso: panel?.grupoAcceso ?? '',
-    horaActualizacion: panel?.horaActualizacion ?? '',
     orden: panel ? String(panel.orden) : '',
     estado: panel?.estado ?? 'Activo',
     destacado: panel?.destacado ?? false,
@@ -110,7 +108,6 @@ export function PanelFormModal({
 
   const errores = validar(borrador, porArea);
   const hayErrores = Object.keys(errores).length > 0;
-  const derivado = parsearUrlPanel(borrador.urlPanel);
 
   const cambiar = <C extends keyof Borrador>(campo: C, valor: Borrador[C]) =>
     setBorrador((previo) => ({ ...previo, [campo]: valor }));
@@ -126,7 +123,6 @@ export function PanelFormModal({
       pregunta: borrador.pregunta.trim(),
       descripcion: borrador.descripcion.trim(),
       grupoAcceso: borrador.grupoAcceso.trim(),
-      horaActualizacion: borrador.horaActualizacion.trim(),
       orden: borrador.orden.trim() ? Number(borrador.orden) : 0,
       estado: borrador.estado,
       destacado: borrador.destacado,
@@ -146,10 +142,6 @@ export function PanelFormModal({
       alCerrar={alCerrar}
       pie={
         <>
-          <span className={estilos.avisoPie}>
-            El enlace de apertura se deriva del informe y del área de trabajo; la URL de
-            incrustación solo se usa dentro del visor.
-          </span>
           <Button variante="fantasma" onClick={alCerrar}>
             Cancelar
           </Button>
@@ -209,18 +201,49 @@ export function PanelFormModal({
           </Campo>
         )}
 
-        <Campo
-          etiqueta="Equipo que lo ve"
-          ayuda="Vacío = el del departamento. Solo para restringir esta pantalla a menos gente."
-        >
-          {(id) => (
-            <SelectorGrupoNombre
-              id={id}
-              valor={borrador.grupoAcceso}
-              alCambiar={(valor) => cambiar('grupoAcceso', valor)}
+        {/*
+          El acceso se explicaba con "vacio = el del departamento", que obliga a
+          saber que un campo vacio significa algo. Aqui se elige entre dos
+          frases y la segunda abre el selector; vacio sigue siendo heredar, pero
+          eso ya no hay que deducirlo.
+        */}
+        <fieldset className={estilos.acceso}>
+          <legend className={estilos.accesoTitulo}>¿Quién puede verlo?</legend>
+
+          <label className={estilos.opcionAcceso}>
+            <input
+              type="radio"
+              name="acceso-informe"
+              checked={!borrador.grupoAcceso}
+              onChange={() => cambiar('grupoAcceso', '')}
             />
-          )}
-        </Campo>
+            <span>
+              <strong>Todo su departamento.</strong> Lo normal: lo ve quien ya ve los demás
+              informes del área.
+            </span>
+          </label>
+
+          <label className={estilos.opcionAcceso}>
+            <input
+              type="radio"
+              name="acceso-informe"
+              checked={Boolean(borrador.grupoAcceso)}
+              // Elegir esta opcion no guarda nada por si sola: hasta que no hay
+              // grupo elegido no hay nada que guardar. Manda el desplegable.
+              onChange={() => undefined}
+            />
+            <span>
+              <strong>Solo un grupo concreto.</strong> Para lo que no debe ver todo el
+              departamento: márgenes, costes, nóminas.
+            </span>
+          </label>
+
+          <SelectorGrupoNombre
+            valor={borrador.grupoAcceso}
+            alCambiar={(valor) => cambiar('grupoAcceso', valor)}
+            marcador="Elige el grupo"
+          />
+        </fieldset>
 
         <div className={estilos.anchoCompleto}>
           <Campo
@@ -239,21 +262,6 @@ export function PanelFormModal({
               />
             )}
           </Campo>
-        </div>
-
-        <div className={estilos.derivado}>
-          <span className={estilos.derivadoBloque}>
-            <span className={estilos.derivadoEtiqueta}>reportId</span>
-            <span className={estilos.derivadoValor}>{derivado?.reportId ?? '—'}</span>
-          </span>
-          <span className={estilos.derivadoBloque}>
-            <span className={estilos.derivadoEtiqueta}>pageName</span>
-            <span className={estilos.derivadoValor}>{derivado?.pageName || '—'}</span>
-          </span>
-          <span className={estilos.derivadoBloque}>
-            <span className={estilos.derivadoEtiqueta}>ctid</span>
-            <span className={estilos.derivadoValor}>{derivado?.ctid ?? '—'}</span>
-          </span>
         </div>
 
         <div className={estilos.anchoCompleto}>
@@ -287,17 +295,6 @@ export function PanelFormModal({
             )}
           </Campo>
         </div>
-
-        <Campo etiqueta="Hora de actualización" ayuda="La que se enseña como «Datos hasta las…».">
-          {(id) => (
-            <Input
-              id={id}
-              type="time"
-              value={borrador.horaActualizacion}
-              onChange={(evento) => cambiar('horaActualizacion', evento.target.value)}
-            />
-          )}
-        </Campo>
 
         <Campo etiqueta="Orden" ayuda="Más bajo, más arriba en su departamento." error={error('orden')}>
           {(id) => (

@@ -132,6 +132,7 @@ if ($ConfigurarPagina) {
   try { $pagina = Get-PnPPage -Identity 'Home' -Connection $portal -ErrorAction Stop } catch {}
   if (-not $pagina) {
     Add-PnPPage -Name 'Home' -LayoutType Home -Connection $portal | Out-Null
+    $pagina = Get-PnPPage -Identity 'Home' -Connection $portal
   }
 
   # Ancho completo si la deja; si no, una columna normal.
@@ -139,6 +140,19 @@ if ($ConfigurarPagina) {
     Add-PnPPageSection -Page 'Home' -SectionTemplate OneColumnFullWidth -Connection $portal -ErrorAction Stop | Out-Null
   } catch {
     Add-PnPPageSection -Page 'Home' -SectionTemplate OneColumn -Connection $portal | Out-Null
+  }
+
+  # PRIMERO SE QUITA EL QUE HAYA.
+  #
+  # Add-PnPPageWebPart ANADE, no actualiza: re-ejecutar el script dejaba dos
+  # Portal BI en la misma pagina, cada uno con sus propiedades. El de arriba
+  # seguia apuntando a donde apuntara antes, asi que la pagina se veia "bien"
+  # con la configuracion vieja y el cambio parecia no haber surtido efecto.
+  foreach ($control in @($pagina.Controls)) {
+    if ($control.Title -eq 'Portal BI') {
+      Remove-PnPPageComponent -Page 'Home' -InstanceId $control.InstanceId -Force -Connection $portal
+      Write-Host "   - quitado el Portal BI anterior ($($control.InstanceId))"
+    }
   }
 
   # -Component empareja por titulo, asi que la app tiene que estar publicada ya.

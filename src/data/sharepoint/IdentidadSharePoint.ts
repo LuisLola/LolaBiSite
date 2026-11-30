@@ -16,6 +16,7 @@ import { spfi, SPFx, type SPFI } from '@pnp/sp';
 import '@pnp/sp/webs';
 import '@pnp/sp/site-groups/web';
 import '@pnp/sp/site-users/web';
+import '@pnp/sp/security';
 
 import { GRUPO_ADMINISTRADORES, URL_SITIO_PORTAL } from '../../config/tenant.config';
 import {
@@ -88,6 +89,9 @@ interface UsuarioSitio {
  */
 const TIPO_PERSONA = 1;
 
+/** RoleTypeKind del nivel de lectura. No esta traducido; el nombre si. */
+const TIPO_LECTURA = 2;
+
 function aGrupo(grupo: GrupoSitio): GrupoSP {
   const resultado: GrupoSP = { id: String(grupo.Id), nombre: grupo.Title };
   if (grupo.Description) resultado.descripcion = grupo.Description;
@@ -147,6 +151,34 @@ export class IdentidadSharePoint implements ProveedorIdentidad {
       .filter((grupo) => !texto || (grupo.Title ?? '').toLowerCase().indexOf(texto) >= 0)
       .map(aGrupo)
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  }
+
+  /**
+   * Crea el grupo del sitio y le da LECTURA, en un solo paso.
+   *
+   * Sin el permiso, el grupo existe pero no sirve de nada: el portal lo
+   * ofreceria en el desplegable y quien estuviera dentro seguiria sin entrar
+   * al sitio. Por eso las dos cosas van juntas o no va ninguna.
+   *
+   * El nivel se busca por su TIPO (Reader), no por su nombre: el sitio esta en
+   * espanol y ahi se llama "Leer".
+   */
+  async crearGrupo(nombre: string, descripcion?: string): Promise<GrupoSP> {
+    // PnPjs v4 devuelve ya el grupo, no un {data}: `creado.data.Id` no existe.
+    const creado = await this.sp.web.siteGroups.add({
+      Title: nombre,
+      Description: descripcion ?? '',
+    });
+    const id = creado.Id;
+
+    const definiciones: Array<{ Id: number; RoleTypeKind: number }> =
+      await this.sp.web.roleDefinitions.select('Id', 'RoleTypeKind')();
+    const lectura = definiciones.find((definicion) => definicion.RoleTypeKind === TIPO_LECTURA);
+    if (lectura) await this.sp.web.roleAssignments.add(id, lectura.Id);
+
+    const grupo: GrupoSP = { id: String(id), nombre };
+    if (descripcion) grupo.descripcion = descripcion;
+    return grupo;
   }
 
   async getMiembros(grupoId: string): Promise<MiembroGrupo[]> {

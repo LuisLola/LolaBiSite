@@ -1,4 +1,3 @@
-import { DEPARTAMENTOS_CONFIG } from '../../config/departamentos.config';
 import { parsearUrlPanel } from '../../domain/panelUrls';
 import type { Panel, PanelInput } from '../../domain/types';
 import { COLUMNAS, aBooleano, aEstado, aNumero, aTexto, campoDeCabecera, type CampoPanel } from './columnas';
@@ -53,7 +52,6 @@ export function completarPanel(parcial: Partial<Panel> & { nombre: string }, ind
   const urlPanel = parcial.urlPanel ?? '';
   const datosUrl = parsearUrlPanel(urlPanel);
   const departamento = parcial.departamento?.trim() ?? '';
-  const configDepartamento = DEPARTAMENTOS_CONFIG[departamento];
 
   const reportId = parcial.reportId ?? datosUrl?.reportId ?? '';
   const pageName = parcial.pageName ?? datosUrl?.pageName ?? '';
@@ -80,9 +78,6 @@ export function completarPanel(parcial: Partial<Panel> & { nombre: string }, ind
   // equipo del departamento.
   const grupo = parcial.grupoAcceso?.trim();
   if (grupo) panel.grupoAcceso = grupo;
-
-  const hora = parcial.horaActualizacion?.trim() || configDepartamento?.horaActualizacion;
-  if (hora) panel.horaActualizacion = hora;
 
   if (parcial.creado) panel.creado = parcial.creado;
   if (parcial.modificado) panel.modificado = parcial.modificado;
@@ -119,7 +114,6 @@ export function filasAPaneles(filas: readonly FilaExcel[]): ResultadoImportacion
           destacado: aBooleano(valores.destacado),
           orden: valores.orden === undefined || aTexto(valores.orden) === '' ? undefined : aNumero(valores.orden),
           estado: valores.estado === undefined || aTexto(valores.estado) === '' ? 'Activo' : aEstado(valores.estado),
-          horaActualizacion: aTexto(valores.horaActualizacion),
         },
         indice,
       ),

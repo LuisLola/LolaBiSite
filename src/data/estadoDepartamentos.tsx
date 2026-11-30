@@ -12,7 +12,7 @@ interface EstadoAjustes {
 
 const Contexto = createContext<EstadoAjustes | null>(null);
 
-/** Ajustes de departamento (equipo, área de trabajo, cara) cargados una vez. */
+/** Ajustes de departamento (grupo de acceso, cara) cargados una vez. */
 export function AjustesDepartamentoProvider({ children }: { children: ReactNode }) {
   const repositorio = useRepositorioDepartamentos();
   const [ajustes, setAjustes] = useState<AjustesDepartamento[]>([]);

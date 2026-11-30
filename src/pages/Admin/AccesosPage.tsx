@@ -1,11 +1,16 @@
-import { AlertTriangle, ExternalLink, Eye, RotateCcw } from 'lucide-react';
+import { AlertTriangle, ExternalLink, Eye, Plus, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { URL_SITIO_PORTAL } from '../../config/tenant.config';
 import type { AjustesDepartamento } from '../../data/DepartamentoRepository';
 import { useConfiguracion } from '../../app/configuracion';
 import { useAjustesDepartamento } from '../../data/estadoDepartamentos';
 import { useIdentidad } from '../../data/ServiciosProvider';
-import { esElMismoGrupo, type GrupoSP, type MiembroGrupo } from '../../domain/acceso';
+import {
+  esElMismoGrupo,
+  nombreDeGrupo,
+  type GrupoSP,
+  type MiembroGrupo,
+} from '../../domain/acceso';
 import { agruparPorInforme } from '../../domain/paneles';
 import type { Departamento, GrupoInforme } from '../../domain/types';
 import { useDepartamentos, useMutacionesPanel, usePaneles } from '../../hooks/usePaneles';
@@ -13,7 +18,7 @@ import { AreaAvatar } from '../../ui/AreaAvatar';
 import { Badge } from '../../ui/Badge';
 import { BotonEnlace, Button } from '../../ui/Button';
 import { useTema } from '../../tema/TemaProvider';
-import { Campo, Input, Select } from '../../ui/Campos';
+import { Campo, Select } from '../../ui/Campos';
 import { Card } from '../../ui/Card';
 import { SelectorGrupo, SelectorGrupoNombre, SelectorPersona } from '../../ui/Selectores';
 import { cx } from '../../ui/cx';
@@ -233,6 +238,8 @@ function TarjetaArea({ departamento, ajustes, informes, guardar }: TarjetaAreaPr
   const identidad = useIdentidad();
   const [miembros, setMiembros] = useState<MiembroGrupo[] | null>(null);
   const [verLista, setVerLista] = useState(false);
+  const [creando, setCreando] = useState(false);
+  const [falloAlCrear, setFalloAlCrear] = useState('');
   const grupo = departamento.grupo;
   const grupoId = grupo?.id ?? '';
 
@@ -304,6 +311,47 @@ function TarjetaArea({ departamento, ajustes, informes, guardar }: TarjetaAreaPr
 
         <div className={estilos.equipo}>
           <span className={estilos.etiquetaEquipo}>Grupo de SharePoint</span>
+
+          {/*
+            Sin esto habia que salir a los permisos del sitio, crear el grupo
+            con el nombre correcto, volver y elegirlo. Cuatro pasos y un nombre
+            que adivinar, para la unica cosa que hay que hacer en esta pantalla.
+          */}
+          {abierto ? (
+            <div className={estilos.crear}>
+              <Button
+                variante="secundario"
+                pequeno
+                disabled={creando}
+                onClick={() => {
+                  setFalloAlCrear('');
+                  setCreando(true);
+                  const nombre = nombreDeGrupo(departamento.nombre);
+                  void identidad
+                    .crearGrupo?.(nombre, `Ve los informes de ${departamento.nombre} en el Portal BI.`)
+                    .then((grupo) => guardarCampo({ grupo }))
+                    .catch((error: unknown) => {
+                      const detalle = error instanceof Error ? error.message : String(error);
+                      setFalloAlCrear(
+                        detalle.indexOf('403') >= 0 || /denied|permission/i.test(detalle)
+                          ? 'SharePoint no te deja crear grupos: hace falta ser propietario del sitio, ' +
+                            'no basta con Edición. Pídeselo a quien administre el sitio.'
+                          : `No se ha podido crear: ${detalle}`,
+                      );
+                    })
+                    .finally(() => setCreando(false));
+                }}
+              >
+                <Plus size={15} strokeWidth={1.75} />
+                {creando ? 'Creando…' : `Crear «${nombreDeGrupo(departamento.nombre)}»`}
+              </Button>
+              <span className={estilos.crearNota}>
+                Lo crea vacío y con permiso de lectura, y lo deja elegido. Luego metes a la gente.
+              </span>
+            </div>
+          ) : null}
+
+          {falloAlCrear ? <p className={estilos.avisoLinea}>{falloAlCrear}</p> : null}
           <SelectorGrupo
             grupo={grupo}
             alCambiar={(elegido) => guardarCampo({ grupo: elegido })}
@@ -380,30 +428,6 @@ function TarjetaArea({ departamento, ajustes, informes, guardar }: TarjetaAreaPr
       <details className={estilos.detalles}>
         <summary className={estilos.detallesTitulo}>Más ajustes de este departamento</summary>
         <div className={estilos.detallesCuerpo}>
-          {/*
-            La hora vive aqui, una vez por departamento, y no en cada una de
-            sus pantallas: es la misma para todas y repetirla nueve veces solo
-            daba nueve sitios donde equivocarse.
-          */}
-          <Campo
-            etiqueta="Hora de actualización"
-            ayuda="Es el «Datos hasta las…» que se lee en la portada. Se declara a mano: Power BI no nos la dice."
-          >
-            {(id) => (
-              <Input
-                id={id}
-                type="time"
-                defaultValue={departamento.horaActualizacion ?? ''}
-                onBlur={(evento) => {
-                  const valor = evento.target.value;
-                  if (valor !== (departamento.horaActualizacion ?? '')) {
-                    guardarCampo({ horaActualizacion: valor });
-                  }
-                }}
-              />
-            )}
-          </Campo>
-
           <Campo etiqueta="Responsable del área" ayuda="A quién preguntar por estos informes.">
             {(id) => (
               <SelectorPersona

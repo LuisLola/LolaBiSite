@@ -23,7 +23,6 @@ describe('mapeo de columnas', () => {
     expect(campoDeCabecera('Título')).toBe('nombre');
     expect(campoDeCabecera('Title')).toBe('nombre');
     expect(campoDeCabecera('Url_x0020_Panel')).toBe('urlPanel');
-    expect(campoDeCabecera('HoraActualizacion')).toBe('horaActualizacion');
   });
 
   it('ignora el ruido del export', () => {
@@ -87,7 +86,6 @@ describe('filasAPaneles', () => {
   it('no se rompe si faltan descripción y hora', () => {
     const { paneles } = filasAPaneles([{ 'Título': 'Suelto', Departamento: 'Nuevo' }]);
     expect(paneles[0]?.descripcion).toBeUndefined();
-    expect(paneles[0]?.horaActualizacion).toBeUndefined();
     expect(paneles[0]?.reportId).toBe('');
   });
 });

@@ -8,6 +8,9 @@ const CLAVE = 'portal-bi:usuario-simulado:v2';
  * numérico en texto, Title y descripción, sin correo. Los nombres coinciden con
  * los de departamentos.config.ts para que la simulación case.
  */
+/** Los que se van creando desde Administracion durante la sesion. */
+const CREADOS: GrupoSP[] = [];
+
 const EQUIPOS: Record<string, GrupoSP> = {
   retail: {
     id: '11',
@@ -115,9 +118,17 @@ export class IdentidadSimulada implements ProveedorIdentidad {
     return USUARIOS.find((u) => u.id === this.idActual) ?? USUARIOS[0]!;
   }
 
+  /** En local no hay sitio donde crearlo: se queda en memoria hasta recargar. */
+  async crearGrupo(nombre: string, descripcion?: string): Promise<GrupoSP> {
+    const grupo: GrupoSP = { id: String(100 + CREADOS.length), nombre };
+    if (descripcion) grupo.descripcion = descripcion;
+    CREADOS.push(grupo);
+    return grupo;
+  }
+
   async buscarGrupos(consulta: string): Promise<GrupoSP[]> {
     const texto = consulta.trim().toLowerCase();
-    const todos = Object.values(EQUIPOS);
+    const todos = [...Object.values(EQUIPOS), ...CREADOS];
     if (!texto) return todos;
     return todos.filter(
       (grupo) =>

@@ -1,4 +1,4 @@
-import { Info, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useConfiguracion } from '../../app/configuracion';
@@ -56,14 +56,6 @@ export function HubPage() {
 
   return (
     <div className={estilos.pagina}>
-      <div className={estilos.banda}>
-        <Info className={estilos.bandaIcono} size={28} strokeWidth={1.75} aria-hidden="true" />
-        <p className={estilos.bandaTexto}>
-          <strong>Estás en el portal de informes.</strong> Pregunta lo que quieras saber y te llevamos al
-          informe que lo responde. Los datos se actualizan solos cada mañana.
-        </p>
-      </div>
-
       <section className={estilos.entrada}>
         <h1 className={estilos.titular}>¿Qué quieres mirar?</h1>
 
@@ -71,21 +63,12 @@ export function HubPage() {
           <Search className={estilos.buscadorIcono} size={26} strokeWidth={1.75} aria-hidden="true" />
           ventas, almacén, transportes, temporada…
         </button>
-
-        <p className={estilos.nota}>
-          O elige una de las preguntas de abajo. Los informes se abren aquí mismo, sin salir del portal
-          del trabajo: es normal.
-        </p>
       </section>
 
       <section className={estilos.seccion}>
         <div className={estilos.seccionCabecera}>
-          <h2 className={estilos.seccionTitulo}>Las preguntas que más se hacen aquí</h2>
-          <p className={estilos.seccionNota}>
-            {cargando
-              ? 'Buscando lo que puedes ver…'
-              : 'Cada una abre el informe que la responde. Solo salen las de tus grupos.'}
-          </p>
+          <h2 className={estilos.seccionTitulo}>Informes</h2>
+          {cargando ? <p className={estilos.seccionNota}>Buscando lo que puedes ver…</p> : null}
         </div>
 
         <div className={estilos.rejilla}>

@@ -52,7 +52,6 @@ const SELECT = [
   'dig_orden',
   'dig_destacado',
   'dig_estado',
-  'dig_horaactualizacion',
   'dig_grupoacceso',
 ].join(',');
 
@@ -80,7 +79,6 @@ interface InformeDv {
   dig_orden?: number;
   dig_destacado?: boolean;
   dig_estado?: number;
-  dig_horaactualizacion?: string;
   dig_grupoacceso?: string;
   dig_Area?: AreaDv;
   createdon?: string;
@@ -175,7 +173,6 @@ export class DataversePanelRepository implements PanelRepository {
     if (cambios.orden !== undefined) e['dig_orden'] = cambios.orden;
     if (cambios.destacado !== undefined) e['dig_destacado'] = cambios.destacado;
     if (cambios.estado !== undefined) e['dig_estado'] = VALOR_ESTADO[cambios.estado];
-    if (cambios.horaActualizacion !== undefined) e['dig_horaactualizacion'] = cambios.horaActualizacion;
     if (cambios.grupoAcceso !== undefined) e['dig_grupoacceso'] = cambios.grupoAcceso;
 
     if (cambios.area !== undefined) {
@@ -265,7 +262,6 @@ export class DataversePanelRepository implements PanelRepository {
         destacado: fila.dig_destacado === true,
         orden: typeof fila.dig_orden === 'number' ? fila.dig_orden : undefined,
         estado: ESTADOS[fila.dig_estado ?? 776820000] ?? 'Activo',
-        horaActualizacion: fila.dig_horaactualizacion ?? '',
         creado: fila.createdon,
         modificado: fila.modifiedon,
       },

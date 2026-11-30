@@ -10,7 +10,7 @@ export type CampoPanel =
   | 'destacado'
   | 'orden'
   | 'estado'
-  | 'horaActualizacion';
+;
 
 export interface DefinicionColumna {
   campo: CampoPanel;
@@ -48,12 +48,6 @@ export const COLUMNAS: readonly DefinicionColumna[] = [
   { campo: 'destacado', cabecera: 'Destacado', interno: 'Destacado', alias: ['favorito'] },
   { campo: 'orden', cabecera: 'Orden', interno: 'Orden', alias: ['posicion'] },
   { campo: 'estado', cabecera: 'Estado', interno: 'Estado', alias: ['situacion'] },
-  {
-    campo: 'horaActualizacion',
-    cabecera: 'HoraActualizacion',
-    interno: 'HoraActualizacion',
-    alias: ['hora de actualizacion', 'hora actualizacion', 'actualizado'],
-  },
 ];
 
 /** Columnas de ruido del export de SharePoint: se ignoran siempre. */

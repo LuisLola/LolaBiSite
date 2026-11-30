@@ -77,9 +77,6 @@ export function DepartamentoPage() {
               {paneles.length} {paneles.length === 1 ? 'panel' : 'paneles'} en {informes.length}{' '}
               {informes.length === 1 ? 'informe' : 'informes'}
             </span>
-            <span className={estilos.metaValor}>
-              {departamento.horaActualizacion ? `Actualiza ${departamento.horaActualizacion}` : 'Hora sin declarar'}
-            </span>
             {departamento.grupo ? <Badge>{departamento.grupo.nombre}</Badge> : null}
           </div>
         </div>
@@ -130,11 +127,6 @@ export function DepartamentoPage() {
                           <Td>
                             <span className={panel.descripcion ? estilos.paraQue : estilos.sinDato}>
                               {panel.descripcion ?? 'Sin descripción'}
-                            </span>
-                          </Td>
-                          <Td numerico>
-                            <span className={panel.horaActualizacion ? undefined : estilos.sinDato}>
-                              {panel.horaActualizacion ?? departamento.horaActualizacion ?? '—'}
                             </span>
                           </Td>
                         </tr>

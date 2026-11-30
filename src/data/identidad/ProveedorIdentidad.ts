@@ -22,6 +22,15 @@ export interface ProveedorIdentidad {
    */
   buscarPersonas(consulta: string): Promise<Persona[]>;
 
+  /**
+   * Administracion: crear un grupo del sitio con permiso de lectura.
+   *
+   * Opcional: solo lo trae el proveedor que puede hacerlo. Crear un grupo
+   * exige ManagePermissions sobre el sitio, que NO lo da el nivel de Edicion:
+   * quien solo edita recibe un 403 y el error lo dice con esas palabras.
+   */
+  crearGrupo?(nombre: string, descripcion?: string): Promise<GrupoSP>;
+
   /** Fase 1: lista de usuarios de prueba. Vacio o ausente en produccion. */
   usuariosDePrueba?(): UsuarioActual[];
   /** Fase 1: cambiar de usuario de prueba. */

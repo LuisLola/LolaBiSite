@@ -129,7 +129,6 @@ export class SharePointPanelRepository implements PanelRepository {
         destacado: elemento[CAMPOS.destacado] === true,
         orden: typeof orden === 'number' ? orden : undefined,
         estado: (texto(elemento[CAMPOS.estado]) || 'Activo') as Panel['estado'],
-        horaActualizacion: texto(elemento[CAMPOS.horaActualizacion]),
         creado: elemento.Created,
         modificado: elemento.Modified,
       },
@@ -150,9 +149,6 @@ export class SharePointPanelRepository implements PanelRepository {
     if (cambios.destacado !== undefined) elemento[CAMPOS.destacado] = cambios.destacado;
     if (cambios.orden !== undefined) elemento[CAMPOS.orden] = cambios.orden;
     if (cambios.estado !== undefined) elemento[CAMPOS.estado] = cambios.estado;
-    if (cambios.horaActualizacion !== undefined) {
-      elemento[CAMPOS.horaActualizacion] = cambios.horaActualizacion;
-    }
     return elemento;
   }
 }

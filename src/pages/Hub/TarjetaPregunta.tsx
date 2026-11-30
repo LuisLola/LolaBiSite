@@ -2,6 +2,7 @@ import { ArrowRight, Plus } from 'lucide-react';
 import { useState, type CSSProperties } from 'react';
 import type { Departamento, GrupoInforme } from '../../domain/types';
 import { Modal } from '../../ui/Modal';
+import { urlDeSolicitud } from '../../domain/solicitudes';
 import { useVisorPanel } from '../../ui/VisorPanel';
 import estilos from './TarjetaPregunta.module.css';
 
@@ -23,7 +24,6 @@ export function TarjetaPregunta({ informe, departamento }: TarjetaPreguntaProps)
   const primero = informe.paneles[0];
   if (!primero) return null;
 
-  const hora = departamento?.horaActualizacion ?? primero.horaActualizacion;
   const descripcion = informe.paneles.map((p) => p.descripcion?.trim()).find(Boolean);
 
   return (
@@ -52,7 +52,6 @@ export function TarjetaPregunta({ informe, departamento }: TarjetaPreguntaProps)
       {descripcion ? <p className={estilos.descripcion}>{descripcion}</p> : null}
 
       <div className={estilos.pie}>
-        <span className={estilos.hora}>{hora ? `Datos hasta las ${hora}` : 'Hora sin declarar'}</span>
         <span className={estilos.flecha} aria-hidden="true">
           <ArrowRight size={26} strokeWidth={2} />
         </span>
@@ -70,6 +69,7 @@ export function TarjetaPregunta({ informe, departamento }: TarjetaPreguntaProps)
  */
 export function TarjetaSolicitud({ url, contacto }: { url: string; contacto: string }) {
   const [abierta, setAbierta] = useState(false);
+  const enlace = urlDeSolicitud(url);
 
   return (
     <>
@@ -88,11 +88,11 @@ export function TarjetaSolicitud({ url, contacto }: { url: string; contacto: str
       {abierta ? (
         <Modal
           titulo="Pedir un informe o avisar de un dato"
-          subtitulo={`Se abre la app de gestión de proyectos. Lo recoge ${contacto}.`}
+          subtitulo={`Se abre el alta de una solicitud. La recoge ${contacto}.`}
           ancho="pantalla"
           alCerrar={() => setAbierta(false)}
         >
-          <iframe className={estilos.marco} src={url} title="Gestión de proyectos" />
+          <iframe className={estilos.marco} src={enlace} title="Gestión de proyectos" />
         </Modal>
       ) : null}
     </>

@@ -13,7 +13,6 @@ export interface DepartamentoConfig {
   colorTexto: string;
   descripcion?: string;
   responsable?: string;
-  horaActualizacion?: string;
   /**
    * Grupo de SharePoint que da acceso al área. La pertenencia a
    * este grupo es lo único que decide qué ve cada persona.
@@ -34,7 +33,7 @@ export interface DepartamentoConfig {
 /**
  * Valores de arranque de cada departamento. Los departamentos NO son una tabla:
  * se derivan de los valores distintos de la columna "Departamento". Esto solo
- * les pone cara y los ata a su equipo y a su área de trabajo.
+ * les pone cara y los ata a su grupo de acceso.
  *
  * Lo que se edite en Administración → Accesos manda sobre esto.
  *
@@ -53,7 +52,6 @@ export const DEPARTAMENTOS_CONFIG: Record<string, DepartamentoConfig> = {
     colorTexto: 'var(--primario-texto)',
     descripcion:
       'Canal mayorista y multimarca: servicio de temporada, ranking de producto y plan de servicio B2B.',
-    horaActualizacion: '08:30',
   },
   'RETAIL GENERAL': {
     iniciales: 'RG',
@@ -61,14 +59,12 @@ export const DEPARTAMENTOS_CONFIG: Record<string, DepartamentoConfig> = {
     colorTexto: 'var(--primario-texto)',
     descripcion:
       'Venta en tienda propia: desempeño diario, ranking por temporada y comparativa entre temporadas.',
-    horaActualizacion: '08:15',
   },
   'OPERACIONES Y SISTEMAS': {
     iniciales: 'OS',
     color: 'var(--acento)',
     colorTexto: 'var(--texto)',
     descripcion: 'Almacén y transporte: análisis de transportes y previsión de entradas y salidas.',
-    horaActualizacion: '07:45',
   },
 
   /*
@@ -83,7 +79,6 @@ export const DEPARTAMENTOS_CONFIG: Record<string, DepartamentoConfig> = {
     descripcion:
       'Venta en tienda propia y canal online: desempeño diario, ranking por temporada y comparativa entre temporadas.',
     responsable: 'Dirección de Operaciones',
-    horaActualizacion: '08:15',
   },
   Multimarca: {
     iniciales: 'MM',
@@ -95,7 +90,6 @@ export const DEPARTAMENTOS_CONFIG: Record<string, DepartamentoConfig> = {
     descripcion:
       'Canal mayorista y multimarca: servicio de temporada, ranking de producto y plan de servicio B2B.',
     responsable: 'Dirección Comercial',
-    horaActualizacion: '08:30',
   },
   Logistica: {
     iniciales: 'LG',
@@ -104,7 +98,6 @@ export const DEPARTAMENTOS_CONFIG: Record<string, DepartamentoConfig> = {
     descripcion:
       'Almacén y transporte: análisis de transportes y previsión de entradas y salidas de almacén.',
     responsable: 'Dirección de Logística',
-    horaActualizacion: '07:45',
   },
 };
 

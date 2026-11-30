@@ -7,7 +7,7 @@
     // IsValidAppPackage: False y no aparecia como aplicacion.
     "name": "portal-bi-client-side-solution",
     "id": "06fba074-d2b5-4340-b2ad-f7d51b577c8d",
-    "version": "0.7.0.0",
+    "version": "0.8.0.0",
     "includeClientSideAssets": true,
     "skipFeatureDeployment": true,
     "isDomainIsolated": false,
@@ -17,10 +17,14 @@
 
       // El servicio del catalogo. ES EL PERMISO QUE IMPORTA: con el origen
       // 'api' (el de por defecto) el portal no habla con Dataverse, habla con
-      // este servicio. El "resource" tiene que ser EXACTAMENTE el nombre de la
-      // app registration que lo expone, y el scope uno de los que esa app
-      // declara en "Exponer una API".
-      { "resource": "PDIG-Dashboard-Api", "scope": "Catalogo.ReadWrite" }
+      // este servicio.
+      //
+      // El "resource" va como APP ID URI, no como nombre. Con el nombre
+      // ("PDIG-Dashboard-Api") la pantalla de Acceso a API resuelve la app pero
+      // rechaza la solicitud con "El permiso solicitado no es valido", y hay
+      // que crear la concesion a mano contra el principal de extensibilidad de
+      // SharePoint. El scope es uno de los que la app declara en "Exponer una API".
+      { "resource": "api://85a3616f-382d-41a6-a06a-31cb1b004389", "scope": "Catalogo.ReadWrite" }
     ],
     "developer": {
       "name": "Lola Casademunt",

@@ -71,7 +71,7 @@ export function CommandPalette({ alCerrar }: { alCerrar: () => void }) {
         <div className={estilos.cabecera}>
           <Buscador
             ref={entrada}
-            etiquetaAccesible="Buscar por nombre, descripción, departamento o área de trabajo"
+            etiquetaAccesible="Buscar por nombre, descripción, departamento o área"
             placeholder="Buscar por nombre, descripción, departamento o área…"
             value={consulta}
             onChange={(evento) => setConsulta(evento.target.value)}

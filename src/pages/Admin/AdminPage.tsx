@@ -149,7 +149,6 @@ export function AdminPage() {
         pregunta: panel.pregunta ?? '',
         descripcion: panel.descripcion ?? '',
         grupoAcceso: panel.grupoAcceso ?? '',
-        horaActualizacion: panel.horaActualizacion ?? '',
         destacado: false,
         orden: siguienteOrden(paneles, panel.departamento),
         estado: 'En pruebas',

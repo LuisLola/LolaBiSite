@@ -4,28 +4,6 @@
   gap: var(--espacio-7);
 }
 
-/*
- * Lo primero que se lee. No es decoracion: es la frase que le dice a alguien
- * que nunca ha entrado aqui donde esta y que va a encontrar.
- */
-.banda {
-  display: flex;
-  align-items: center;
-  gap: var(--espacio-5);
-  padding: var(--espacio-5) var(--espacio-6);
-  border-radius: var(--radio-expresivo);
-  background: var(--primario-suave);
-  color: var(--texto-sobre-suave);
-}
-
-.bandaIcono {
-  flex: none;
-}
-
-.bandaTexto {
-  font: var(--body-large);
-}
-
 .entrada {
   display: flex;
   flex-direction: column;
@@ -60,13 +38,6 @@
 
 .buscadorIcono {
   flex: none;
-}
-
-.nota {
-  max-width: 62ch;
-  font: var(--body-large);
-  color: var(--texto-secundario);
-  text-wrap: pretty;
 }
 
 .seccion {

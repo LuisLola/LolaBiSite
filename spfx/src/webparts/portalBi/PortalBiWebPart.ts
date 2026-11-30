@@ -1,4 +1,4 @@
-import { Version } from '@microsoft/sp-core-library';
+import { DisplayMode, Version } from '@microsoft/sp-core-library';
 import { SPComponentLoader } from '@microsoft/sp-loader';
 import {
   IPropertyPaneConfiguration,
@@ -13,6 +13,7 @@ import * as strings from 'PortalBiWebPartStrings';
 
 import { PortalBI } from '../../compartido/app/PortalBI';
 import {
+  PARAMETRO_SIN_CROMO,
   URL_DATAVERSE,
   URL_PAGINA_PORTAL,
   URL_SITIO_PORTAL,
@@ -145,7 +146,41 @@ export default class PortalBiWebPart extends BaseClientSideWebPart<IPortalBiWebP
     return new ApiPanelRepository(this.context, urlApi.trim(), appIdApi.trim());
   }
 
+  /**
+   * La pagina del portal se ve SIN el cromo de SharePoint.
+   *
+   * `env=WebView` quita la cabecera de suite y la navegacion del sitio. El
+   * enlace que se reparte ya lo lleva, pero quien llega por favoritos, por el
+   * historial o desde el propio SharePoint cae en la pagina con el cromo
+   * puesto, que es justo lo que no queremos que vea nadie. Asi que si falta, se
+   * pone y se recarga.
+   *
+   * Tres guardas, y ninguna sobra:
+   *  - solo en modo lectura: en edicion hace falta el cromo para poder editar;
+   *  - solo en modo 'inline': en modo boton el web part vive en OTRA pagina, y
+   *    ahi quitarle el cromo seria estropear la pagina de otro;
+   *  - solo si el parametro no esta ya, porque si no es un bucle de recargas.
+   *
+   * `replace` y no `href`: no deja una entrada en el historial, asi que el
+   * boton de atras del navegador sigue llevando a donde el usuario venia.
+   */
+  private quitarCromoDeSharePoint(): boolean {
+    if (this.displayMode !== DisplayMode.Read) return false;
+    if (this.properties.modo === 'boton') return false;
+
+    const [clave, valor] = PARAMETRO_SIN_CROMO.split('=');
+    const url = new URL(window.location.href);
+    if (url.searchParams.get(clave) === valor) return false;
+
+    url.searchParams.set(clave, valor);
+    window.location.replace(url.toString());
+    return true;
+  }
+
   public render(): void {
+    // Si hay que recargar, no se monta nada: la pagina se va a reemplazar.
+    if (this.quitarCromoDeSharePoint()) return;
+
     // Modo boton: no se monta el portal aqui, se abre su propia pagina en un
     // iframe. Ver el comentario de cabecera de PortalEnModal.
     if (this.properties.modo === 'boton') {

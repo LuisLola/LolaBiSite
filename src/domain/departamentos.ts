@@ -48,12 +48,6 @@ export function derivarDepartamentos(
     const equipo = editado?.grupo ?? config.grupo;
     if (equipo) departamento.grupo = equipo;
 
-    const hora =
-      editado?.horaActualizacion ??
-      config.horaActualizacion ??
-      activos.find((p) => p.horaActualizacion)?.horaActualizacion;
-    if (hora) departamento.horaActualizacion = hora;
-
     return departamento;
   });
 

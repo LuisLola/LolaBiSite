@@ -53,14 +53,8 @@
 .pie {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--espacio-4);
-}
-
-.hora {
-  font: var(--body-normal);
-  color: var(--texto-secundario);
-  font-variant-numeric: tabular-nums;
 }
 
 .flecha {

@@ -50,14 +50,6 @@ export function avisosDePanel(panel: Panel, opciones: OpcionesCalidad = {}): Avi
     });
   }
 
-  if (!panel.horaActualizacion?.trim()) {
-    avisos.push({
-      tipo: 'sin-hora',
-      gravedad: 'baja',
-      mensaje: 'Sin hora de actualización declarada.',
-    });
-  }
-
   return avisos;
 }
 

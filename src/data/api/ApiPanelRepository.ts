@@ -46,7 +46,6 @@ interface InformeApi {
   destacado?: boolean;
   orden?: number | null;
   estado?: Panel['estado'];
-  horaActualizacion?: string;
   creado?: string;
   modificado?: string;
 }
@@ -68,7 +67,6 @@ type CuerpoInforme = Partial<
     | 'pregunta'
     | 'descripcion'
     | 'grupoAcceso'
-    | 'horaActualizacion'
     | 'orden'
     | 'destacado'
     | 'estado'
@@ -232,7 +230,6 @@ function aPanel(informe: InformeApi, indice: number): Panel {
       destacado: informe.destacado === true,
       orden: typeof informe.orden === 'number' ? informe.orden : undefined,
       estado: informe.estado ?? 'Activo',
-      horaActualizacion: informe.horaActualizacion ?? '',
       creado: informe.creado,
       modificado: informe.modificado,
     },
@@ -255,9 +252,6 @@ function cuerpoDe(cambios: Partial<PanelInput>): CuerpoInforme {
   if (cambios.pregunta !== undefined) cuerpo.pregunta = cambios.pregunta;
   if (cambios.descripcion !== undefined) cuerpo.descripcion = cambios.descripcion;
   if (cambios.grupoAcceso !== undefined) cuerpo.grupoAcceso = cambios.grupoAcceso;
-  if (cambios.horaActualizacion !== undefined) {
-    cuerpo.horaActualizacion = cambios.horaActualizacion;
-  }
   if (cambios.orden !== undefined) cuerpo.orden = cambios.orden;
   if (cambios.destacado !== undefined) cuerpo.destacado = cambios.destacado;
   if (cambios.estado !== undefined) cuerpo.estado = cambios.estado;

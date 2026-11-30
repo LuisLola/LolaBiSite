@@ -1,5 +1,5 @@
 /*
- * Fase 2. Los ajustes de area (grupo de SharePoint, area de trabajo, cara) viven en
+ * Fase 2. Los ajustes de area (grupo de SharePoint, cara) viven en
  * una lista propia, no en codigo, para que Administracion pueda cambiarlos.
  * Excluido del build de Vite, igual que el resto de /sharepoint.
  */
@@ -21,7 +21,6 @@ const CAMPOS = {
   colorTexto: 'ColorTexto',
   descripcion: 'Descripcion',
   responsable: 'Responsable',
-  horaActualizacion: 'HoraActualizacion',
   equipoId: 'EquipoId',
   equipoNombre: 'EquipoNombre',
   equipoCorreo: 'EquipoCorreo',
@@ -92,7 +91,6 @@ export class SharePointDepartamentoRepository implements DepartamentoRepository 
     asignar('colorTexto', texto(elemento[CAMPOS.colorTexto]));
     asignar('descripcion', texto(elemento[CAMPOS.descripcion]));
     asignar('responsable', texto(elemento[CAMPOS.responsable]));
-    asignar('horaActualizacion', texto(elemento[CAMPOS.horaActualizacion]));
 
     const nombreEquipo = texto(elemento[CAMPOS.equipoNombre]);
     const idEquipo = texto(elemento[CAMPOS.equipoId]);
@@ -116,7 +114,6 @@ export class SharePointDepartamentoRepository implements DepartamentoRepository 
       [CAMPOS.colorTexto]: ajustes.colorTexto ?? '',
       [CAMPOS.descripcion]: ajustes.descripcion ?? '',
       [CAMPOS.responsable]: ajustes.responsable ?? '',
-      [CAMPOS.horaActualizacion]: ajustes.horaActualizacion ?? '',
       [CAMPOS.equipoId]: ajustes.grupo?.id ?? '',
       [CAMPOS.equipoNombre]: ajustes.grupo?.nombre ?? '',
       [CAMPOS.equipoCorreo]: ajustes.grupo?.correo ?? '',
