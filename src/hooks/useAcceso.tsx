@@ -1,6 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useIdentidad } from '../data/ServiciosProvider';
-import { perteneceAGrupo, type UsuarioActual } from '../domain/acceso';
+import {
+  puedeVerDepartamento as reglaDepartamento,
+  puedeVerPanel as reglaPanel,
+  type UsuarioActual,
+} from '../domain/acceso';
 import { agruparPorInforme } from '../domain/paneles';
 import type { Departamento, GrupoInforme, Panel } from '../domain/types';
 import { useDepartamentos, usePanelesActivos } from './usePaneles';
@@ -68,13 +72,13 @@ export interface Acceso extends EstadoUsuario {
 }
 
 /**
- * Quién ve qué. Lo decide la pertenencia al grupo de SharePoint del departamento.
+ * Quién ve qué. Lo decide la pertenencia al grupo de SharePoint del área.
  *
- * Un área sin grupo asignado se ve: no hay nada que aplicar todavía y dejarla
- * invisible haría parecer que el portal está roto. Administración lo avisa.
+ * Las reglas viven en domain/acceso.ts y están probadas allí; aquí solo se
+ * les da el departamento del panel, que es lo único que este hook sabe.
  *
- * El administrador lo ve todo, sin filtrar por grupo: es quien mantiene el
- * catálogo y necesita ver lo que hay, no solo lo suyo.
+ * Cerrado por defecto: sin grupo configurado no se ve. El administrador lo ve
+ * todo, porque es quien mantiene el catálogo.
  *
  * Esto es cosmético: el permiso de verdad lo aplica Power BI al abrir.
  */
@@ -85,30 +89,12 @@ export function useAcceso(): Acceso {
   return useMemo(() => {
     const porNombre = new Map(departamentos.map((d) => [d.nombre, d]));
     const { usuario } = estado;
-    const esAdministrador = usuario?.esAdministrador ?? false;
-
-    const puedeVerDepartamento = (departamento: Departamento): boolean => {
-      if (esAdministrador) return true;
-      if (!departamento.grupo) return true;
-      if (!usuario) return false;
-      return perteneceAGrupo(usuario, departamento.grupo);
-    };
-
-    const puedeVerPanel = (panel: Panel): boolean => {
-      if (esAdministrador) return true;
-      if (panel.grupoAcceso) {
-        return usuario ? perteneceAGrupo(usuario, panel.grupoAcceso) : false;
-      }
-      const departamento = porNombre.get(panel.departamento);
-      if (!departamento) return true;
-      return puedeVerDepartamento(departamento);
-    };
 
     return {
       ...estado,
-      esAdministrador,
-      puedeVerDepartamento,
-      puedeVerPanel,
+      esAdministrador: usuario?.esAdministrador ?? false,
+      puedeVerDepartamento: (departamento: Departamento) => reglaDepartamento(usuario, departamento),
+      puedeVerPanel: (panel: Panel) => reglaPanel(usuario, panel, porNombre.get(panel.departamento)),
     };
   }, [estado, departamentos]);
 }

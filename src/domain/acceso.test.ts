@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { esElMismoGrupo, perteneceAGrupo, type GrupoSP, type UsuarioActual } from './acceso';
+import {
+  esElMismoGrupo,
+  perteneceAGrupo,
+  puedeVerDepartamento,
+  puedeVerPanel,
+  type GrupoSP,
+  type UsuarioActual,
+} from './acceso';
 
 const GRUPO_RETAIL: GrupoSP = {
   id: '11',
@@ -48,5 +55,58 @@ describe('perteneceAGrupo', () => {
 
   it('sin equipos no pertenece a nada', () => {
     expect(perteneceAGrupo({ ...USUARIO, grupos: [] }, GRUPO_RETAIL)).toBe(false);
+  });
+});
+
+const RETAIL = { grupo: GRUPO_RETAIL };
+const LOGISTICA = { grupo: { id: '12', nombre: 'BI-Logistica' } };
+const SIN_GRUPO = {};
+const ADMIN: UsuarioActual = { ...USUARIO, esAdministrador: true };
+
+describe('puedeVerDepartamento', () => {
+  it('ve el area de su grupo', () => {
+    expect(puedeVerDepartamento(USUARIO, RETAIL)).toBe(true);
+  });
+
+  it('no ve el area de otro grupo', () => {
+    expect(puedeVerDepartamento(USUARIO, LOGISTICA)).toBe(false);
+  });
+
+  it('un area sin grupo no la ve nadie: cerrado por defecto', () => {
+    expect(puedeVerDepartamento(USUARIO, SIN_GRUPO)).toBe(false);
+    expect(puedeVerDepartamento(USUARIO, undefined)).toBe(false);
+  });
+
+  it('el administrador lo ve todo, tambien lo que no esta configurado', () => {
+    expect(puedeVerDepartamento(ADMIN, LOGISTICA)).toBe(true);
+    expect(puedeVerDepartamento(ADMIN, SIN_GRUPO)).toBe(true);
+  });
+
+  it('sin usuario no se ve nada', () => {
+    expect(puedeVerDepartamento(null, RETAIL)).toBe(false);
+  });
+});
+
+describe('puedeVerPanel', () => {
+  it('hereda el grupo de su area', () => {
+    expect(puedeVerPanel(USUARIO, {}, RETAIL)).toBe(true);
+    expect(puedeVerPanel(USUARIO, {}, LOGISTICA)).toBe(false);
+  });
+
+  it('GrupoAcceso manda sobre el area: restringe dentro de la propia area', () => {
+    expect(puedeVerPanel(USUARIO, { grupoAcceso: 'BI-Direccion' }, RETAIL)).toBe(false);
+  });
+
+  it('GrupoAcceso tambien abre a quien no esta en el area', () => {
+    expect(puedeVerPanel(USUARIO, { grupoAcceso: 'BI-RetailOnline' }, LOGISTICA)).toBe(true);
+  });
+
+  it('un informe sin area no lo ve nadie', () => {
+    expect(puedeVerPanel(USUARIO, {}, undefined)).toBe(false);
+    expect(puedeVerPanel(USUARIO, { grupoAcceso: '   ' }, undefined)).toBe(false);
+  });
+
+  it('el administrador ve tambien el informe sin area', () => {
+    expect(puedeVerPanel(ADMIN, {}, undefined)).toBe(true);
   });
 });

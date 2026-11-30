@@ -1,5 +1,9 @@
 # Despliegue en la intranet de SharePoint
 
+> Para poner el portal en manos de la empresa, empieza por
+> **[puesta-en-produccion.md](puesta-en-produccion.md)**: va en orden y dice qué
+> comprobar en cada paso. Este documento es la referencia técnica de debajo.
+
 El portal vive en su propio sitio, `/sites/PortalBI`, y lee sus datos de dos
 listas de ese sitio. Se publica como **web part de SPFx** y se puede montar de
 tres formas con el mismo paquete:
@@ -51,7 +55,7 @@ Las dos listas que crea:
 | Lista | Para qué |
 |---|---|
 | `Paneles PowerBi LolaCasademunt` | Un panel por fila. 12 columnas, contrato en `src/data/excel/columnas.ts` |
-| `Departamentos BI` | Lo que ata cada departamento con su equipo de Teams y su área de trabajo. Contrato en `src/data/sharepoint/SharePointDepartamentoRepository.ts` |
+| `Departamentos BI` | Lo que ata cada departamento con su grupo de SharePoint. Contrato en `src/data/sharepoint/SharePointDepartamentoRepository.ts` |
 
 **Los nombres internos de columna son lo que más se rompe.** SharePoint los
 congela al crear el campo y los deriva del nombre visible (un espacio pasa a
@@ -63,23 +67,37 @@ La lista de `/sites/Operaciones` **no se toca**: el script de migración solo le
 Qué hacer con ella después (dejarla, ponerla en solo lectura, dejar un enlace al
 portal nuevo) es una decisión aparte.
 
-## 2. Los equipos de Teams y los permisos de Graph
+## 2. Los grupos de SharePoint y los permisos de API
 
-El acceso lo decide la pertenencia al equipo de Teams del área. Hace falta:
+Quién ve qué lo deciden los **grupos del sitio del portal**, no equipos de Teams
+ni grupos de Microsoft 365. El portal lee `currentUser.groups` del sitio y
+compara con lo que cada área tiene guardado en `Departamentos BI`.
 
-1. **Un equipo por departamento** (Retail-Online, Multimarca, Logística) y uno
-   para el equipo de BI, que es quien entra en administración. El nombre que
-   espera el web part para ese último es `BI-Administradores`; se cambia en las
-   propiedades del web part.
-2. **Aprobar dos permisos de Graph** en el catálogo de aplicaciones:
-   `GroupMember.Read.All` y `User.Read.All`. Los declara
-   `spfx/config/package-solution.json` y los aprueba `3-Desplegar-App.ps1`.
+`1-Aprovisionar-Sitio.ps1` crea `BI-Administradores` (con permiso de Edición) y
+un grupo vacío por área: `BI-Multimarca`, `BI-RetailGeneral`,
+`BI-OperacionesSistemas`. Meter a la gente dentro se hace en Configuración del
+sitio → Permisos; el portal solo lee la pertenencia, nunca la cambia.
 
-Ninguno de los dos escribe. El portal **no** añade ni quita gente de los equipos;
-eso se hace en Teams.
+Para añadir administradores desde el propio script:
 
-**Si no se aprueban, el portal arranca, no da ningún error y no muestra ninguna
-área**, porque se queda sin grupos. Es el fallo número uno. Comprobar con:
+```powershell
+.-Aprovisionar-Sitio.ps1 -Administradores 'luisdiaz@lolacasademunt.com'
+```
+
+**Cerrado por defecto**: un área sin grupo elegido en `#/admin/accesos` no la ve
+nadie salvo los administradores. La pantalla lo marca con «Sin grupo: no lo ve
+nadie».
+
+Permisos de API que hay que aprobar en el catálogo de aplicaciones, declarados
+en `spfx/config/package-solution.json` y aprobados por `3-Desplegar-App.ps1`:
+
+| Permiso | Para qué | Si falta |
+|---|---|---|
+| `LCH-Portal-BI-Api / Catalogo.ReadWrite` | Hablar con el servicio del catálogo | **El portal no arranca** con el origen `api`, que es el de por defecto |
+| `Microsoft Graph / User.Read.All` | El selector de personas (responsable de área) | Solo falla ese buscador |
+| `Dataverse / user_impersonation` | Leer `dig_informe` con origen `dataverse` | El portal sale vacío **solo con ese origen** |
+
+Comprobar con:
 
 ```powershell
 Get-PnPTenantServicePrincipalPermissionGrants
@@ -88,7 +106,7 @@ Get-PnPTenantServicePrincipalPermissionGrants
 Y un aviso que conviene tener claro: los repositorios leen con el contexto del
 usuario, así que **todo el que use el portal necesita lectura en la lista
 completa** y puede ver todas las filas entrando a `/Lists/`. El filtrado por
-equipo es de interfaz; el permiso real sobre los datos lo aplica Power BI al
+grupo es de interfaz; el permiso real sobre los datos lo aplica Power BI al
 cargar cada panel.
 
 ## 3. El área de trabajo de cada área

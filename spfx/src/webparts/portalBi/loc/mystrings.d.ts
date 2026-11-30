@@ -3,7 +3,12 @@ declare interface IPortalBiWebPartStrings {
   GrupoBasico: string;
   EtiquetaTitulo: string;
   EtiquetaOrigen: string;
+  OrigenApi: string;
   OrigenDataverse: string;
+  EtiquetaUrlApi: string;
+  AyudaUrlApi: string;
+  EtiquetaAppIdApi: string;
+  AyudaAppIdApi: string;
   OrigenSharePoint: string;
   EtiquetaUrlDataverse: string;
   AyudaUrlDataverse: string;

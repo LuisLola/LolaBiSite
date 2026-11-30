@@ -22,5 +22,5 @@
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo"
   },
   "include": ["src"],
-  "exclude": ["src/data/sharepoint", "src/data/dataverse"]
+  "exclude": ["src/data/sharepoint", "src/data/dataverse", "src/data/api"]
 }

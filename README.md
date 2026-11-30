@@ -128,25 +128,30 @@ No lo pongas en `UrlDirecta`.
   abre directamente el formulario de alta.
 - **Buscador global**: `Ctrl/Cmd + K` en cualquier pantalla.
 
-## Permisos: un departamento, un área de trabajo, un equipo de Teams
+## Permisos: un área, un grupo de SharePoint
 
-Los tres son la misma cosa vista desde tres sitios:
+Cada departamento se ata a un **grupo del sitio del portal**, el mismo mecanismo
+con el que se gobierna el resto de la intranet:
 
 ```
-Departamento "Multimarca"
-   ├─ área de trabajo de Power BI   (workspaceId)
-   └─ equipo de Teams / grupo M365  (objectId)  ← decide quién lo ve
+Departamento "MULTIMARCA"
+   └─ grupo de SharePoint  (BI-Multimarca, por su id)  ← decide quién lo ve
 ```
 
-**Quien no está en el equipo no ve el área.** Ni atenuada, ni con un botón de
+**Quien no está en el grupo no ve el área.** Ni atenuada, ni con un botón de
 pedir acceso: no aparece. Las cifras de la portada, el buscador, la ruta
-`#/departamento/…` y la vista de panel se comportan como si no existiera. Un
-panel puede además llevar su propio `GrupoAcceso` para restringirlo a un grupo
-más estrecho que el del área.
+`#/departamento/…`, «Mis paneles» y el visor se comportan como si no existiera.
 
-Un área **sin equipo asignado la ve todo el mundo**: no hay nada que aplicar
-todavía, y esconderla haría parecer que el portal está roto. Administración lo
-avisa en rojo.
+**Cerrado por defecto.** Un área sin grupo asignado no la ve nadie salvo los
+administradores, y un informe cuyo departamento no está configurado, tampoco.
+Antes se veían, para que el portal no pareciera roto mientras no había nada
+configurado; con gente real dentro eso es una fuga: basta olvidar un grupo para
+que unos informes salgan a toda la empresa. Las reglas están en
+`src/domain/acceso.ts` (`puedeVerDepartamento`, `puedeVerPanel`) y tienen test.
+
+Un informe puede llevar además su propio **grupo**, que manda sobre el del área:
+sirve para restringirlo a menos gente (márgenes, nóminas) o para abrirlo a otra.
+Se configura en `#/admin/accesos`, dentro de cada área, en «Acceso por informe».
 
 Esto es filtrado de interfaz. **El permiso de verdad lo aplica Power BI** al
 abrir el informe.
@@ -157,25 +162,26 @@ abrir el informe.
 |---|---|---|
 | Implementación | `IdentidadSimulada` | `IdentidadSharePoint` |
 | Usuario | selector «Ver como» en la barra | `context.pageContext.user` |
-| Equipos | cuatro de mentira | `/me/memberOf` vía Microsoft Graph |
+| Grupos | tres de mentira | `currentUser.groups` del sitio del portal |
 | Administración | el usuario de prueba marcado como tal | pertenencia a `BI-Administradores` |
 
 La interfaz común es `ProveedorIdentidad` (`getUsuarioActual`, `buscarGrupos`,
 `getMiembros`). Fase 1 no hace ni una llamada de red.
 
-### Administración → Áreas y accesos
+### Administración → Quién ve qué
 
-`#/admin/accesos` ata cada departamento con su equipo de Teams y su área de
-trabajo de Power BI, y enseña quién está dentro de cada equipo. Los cambios se
-guardan en `localStorage` en fase 1 y en la lista `Departamentos BI` en fase 2.
+`#/admin/accesos` es la única pantalla de permisos. Por área: el grupo que la ve
+y cuántas personas son; dentro, el acceso informe a informe. Y dos cosas que
+siempre se preguntan: quién entra en Administración, y el tema del portal. Los
+cambios se guardan en `localStorage` en local y en la lista `Departamentos BI`
+dentro de la intranet.
 
-Hoy el emparejamiento con el equipo se hace **por nombre** (`BI-RetailOnline`),
-que funciona pero se rompe si alguien renombra el equipo. Al elegir un equipo
-real se guarda su `objectId` y deja de depender del nombre.
+El grupo se guarda por **id**, no por nombre: así un renombrado en SharePoint no
+deja el área fuera del portal. Un valor viejo guardado solo por el nombre sigue
+funcionando y la tarjeta lo marca como «enlace frágil».
 
-La pantalla **lee** la pertenencia; no añade ni quita gente de los equipos. Eso
-se hace en Teams. Si se quisiera hacer desde aquí haría falta el permiso
-`Group.ReadWrite.All`, que es bastante más gordo.
+La pantalla **lee** la pertenencia; no añade ni quita gente de los grupos. Eso se
+hace en los permisos del sitio, y hay un enlace directo en cada tarjeta.
 
 ## Sistema visual
 
@@ -209,15 +215,11 @@ en **[docs/marca.md](docs/marca.md)**.
 - **Un departamento**: aparece solo en cuanto un panel lo use. Cae en un estilo
   neutro hasta que se le den iniciales y color, en `#/admin/accesos` o, como
   valor de arranque, en `src/config/departamentos.config.ts`.
-- **Su equipo y su área de trabajo**: `#/admin/accesos`.
+- **Su grupo de acceso**: `#/admin/accesos`.
 - **Los colores corporativos**: la lista `Marca LC`. Ver [docs/marca.md](docs/marca.md).
 
 ## Pendiente
 
-- Crear los tres equipos de Teams y enlazarlos por `objectId` en `#/admin/accesos`.
-- Rellenar el área de trabajo de Power BI de cada departamento.
-- Crear en las listas las columnas nuevas y aprobar los permisos de Graph
-  (ver `docs/despliegue.md`).
-- Limpiar `Area de Trabajo` en el origen.
-- Escribir descripciones y responsables: hoy los nueve paneles no tienen ni una
-  cosa ni la otra, y se nota en la columna «Para qué sirve».
+Lo que falta para que el portal esté en manos de la empresa está en
+**[docs/puesta-en-produccion.md](docs/puesta-en-produccion.md)**, en orden y con
+quién lo hace.

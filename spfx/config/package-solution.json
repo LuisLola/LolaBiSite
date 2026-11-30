@@ -7,13 +7,20 @@
     // IsValidAppPackage: False y no aparecia como aplicacion.
     "name": "portal-bi-client-side-solution",
     "id": "06fba074-d2b5-4340-b2ad-f7d51b577c8d",
-    "version": "0.5.2.0",
+    "version": "0.7.0.0",
     "includeClientSideAssets": true,
     "skipFeatureDeployment": true,
     "isDomainIsolated": false,
     "webApiPermissionRequests": [
       { "resource": "Microsoft Graph", "scope": "User.Read.All" },
-      { "resource": "Dataverse", "scope": "user_impersonation" }
+      { "resource": "Dataverse", "scope": "user_impersonation" },
+
+      // El servicio del catalogo. ES EL PERMISO QUE IMPORTA: con el origen
+      // 'api' (el de por defecto) el portal no habla con Dataverse, habla con
+      // este servicio. El "resource" tiene que ser EXACTAMENTE el nombre de la
+      // app registration que lo expone, y el scope uno de los que esa app
+      // declara en "Exponer una API".
+      { "resource": "PDIG-Dashboard-Api", "scope": "Catalogo.ReadWrite" }
     ],
     "developer": {
       "name": "Lola Casademunt",

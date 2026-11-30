@@ -16,6 +16,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useConfiguracion } from '../../app/configuracion';
 import { useRepositorio } from '../../data/ServiciosProvider';
+import { useEstadoPaneles } from '../../data/estadoPaneles';
 import { descargarExcel, filasDeFichero } from '../../data/excel/libroExcel';
 import { filasAPaneles } from '../../data/excel/mapeo';
 import { resumenAvisos } from '../../domain/calidad';
@@ -25,6 +26,7 @@ import { useDepartamentos, useMutacionesPanel, usePaneles } from '../../hooks/us
 import { Badge } from '../../ui/Badge';
 import { BotonEnlace, Button } from '../../ui/Button';
 import { Buscador, Campo, Input, Select } from '../../ui/Campos';
+import { AvisoDeError } from '../../ui/AvisoDeCarga';
 import { Card, CardCabecera, CardTitulo } from '../../ui/Card';
 import { SectionLabel } from '../../ui/SectionLabel';
 import { FilaVacia, Table, Td, Th } from '../../ui/Table';
@@ -44,7 +46,9 @@ type CampoInline = 'nombre' | 'descripcion' | 'orden';
 export function AdminPage() {
   const repositorio = useRepositorio();
   const { departamentoPorDefecto } = useConfiguracion();
-  const { data: paneles = [], isPending } = usePaneles();
+  const { data: paneles = [], isPending, error } = usePaneles();
+  const { recargar } = useEstadoPaneles();
+  const { contactoSoporte } = useConfiguracion();
   const { departamentos } = useDepartamentos();
   const { crear, actualizar, retirar, reemplazarTodo, restablecer, admiteImportar, admiteEscritura } =
     useMutacionesPanel();
@@ -83,10 +87,30 @@ export function AdminPage() {
   }, [avisos]);
   const nombresDepartamento = useMemo(() => departamentos.map((d) => d.nombre), [departamentos]);
 
+  /*
+   * Toda escritura pasa por aqui. mutate() es dispara-y-olvida: el fallo se
+   * guardaba en el estado del proveedor y esta pantalla no lo pintaba, asi que
+   * un 403 de Dataverse o un area que no existe se veian como "Anadido X" y
+   * luego la fila no estaba. Ahora el exito se cuenta cuando ha ocurrido.
+   */
+  const avisar = <T,>(promesa: Promise<T>, exito: string, fallo: string) => {
+    void promesa.then(
+      () => setMensaje({ texto: exito }),
+      (error: unknown) => {
+        const detalle = error instanceof Error ? error.message : String(error);
+        setMensaje({ texto: `${fallo}: ${detalle}`, error: true });
+      },
+    );
+  };
+
   const editarCampo = (panel: Panel, campo: CampoInline, valor: string) => {
     const cambios: Partial<PanelInput> =
       campo === 'orden' ? { orden: Number(valor) || 0 } : { [campo]: valor };
-    actualizar.mutate({ id: panel.id, cambios });
+    avisar(
+      actualizar.mutateAsync({ id: panel.id, cambios }),
+      `Guardado «${panel.nombre}».`,
+      `No se ha podido guardar «${panel.nombre}»`,
+    );
   };
 
   /*
@@ -219,6 +243,11 @@ export function AdminPage() {
 
       {mensaje ? (
         <p className={cx(estilos.mensaje, mensaje.error && estilos.mensajeError)}>{mensaje.texto}</p>
+      ) : null}
+
+      {/* Si el origen no responde, la tabla vacia parece un catalogo vacio. */}
+      {error && paneles.length === 0 ? (
+        <AvisoDeError error={error} reintentar={() => void recargar()} contacto={contactoSoporte} />
       ) : null}
 
       {avisoPrincipal ? (
@@ -439,10 +468,13 @@ export function AdminPage() {
                             variante="fantasma"
                             title="Retirar (borrado lógico)"
                             disabled={panel.estado === 'Retirado'}
-                            onClick={() => {
-                              retirar.mutate(panel.id);
-                              setMensaje({ texto: `«${panel.nombre}» pasa a Retirado. No se borra ninguna fila.` });
-                            }}
+                            onClick={() =>
+                              avisar(
+                                retirar.mutateAsync(panel.id),
+                                `«${panel.nombre}» pasa a Retirado. No se borra ninguna fila.`,
+                                `No se ha podido retirar «${panel.nombre}»`,
+                              )
+                            }
                           >
                             <Trash2 size={13} strokeWidth={1.75} />
                           </Button>
@@ -477,9 +509,12 @@ export function AdminPage() {
             if (parametros.has('nuevo')) setParametros({}, { replace: true });
           }}
           alGuardar={(entrada) => {
-            crear.mutate(entrada);
+            avisar(
+              crear.mutateAsync(entrada),
+              `Añadido «${entrada.nombre}».`,
+              `No se ha podido añadir «${entrada.nombre}»`,
+            );
             setCreando(false);
-            setMensaje({ texto: `Añadido «${entrada.nombre}».` });
           }}
         />
       ) : null}
@@ -491,9 +526,12 @@ export function AdminPage() {
           guardando={actualizar.isPending}
           alCerrar={() => setEditando(null)}
           alGuardar={(entrada) => {
-            actualizar.mutate({ id: editando.id, cambios: entrada });
+            avisar(
+              actualizar.mutateAsync({ id: editando.id, cambios: entrada }),
+              `Guardado «${entrada.nombre}».`,
+              `No se ha podido guardar «${entrada.nombre}»`,
+            );
             setEditando(null);
-            setMensaje({ texto: `Guardado «${entrada.nombre}».` });
           }}
         />
       ) : null}

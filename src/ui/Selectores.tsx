@@ -103,6 +103,7 @@ export function SelectorGrupo({ id, grupo, alCambiar, marcador = 'Elige un grupo
         const elegido = ultimos.current.find((candidato) => (candidato.id || candidato.nombre) === opcion.clave);
         if (elegido) alCambiar(elegido);
       }}
+      alQuitar={() => alCambiar(undefined)}
       marcadorBusqueda="Nombre del grupo…"
       vacio="Ningún grupo coincide. En local solo salen los tres simulados; los de verdad son los del sitio del portal."
     />

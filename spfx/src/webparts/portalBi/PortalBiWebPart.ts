@@ -18,6 +18,7 @@ import {
   URL_SITIO_PORTAL,
 } from '../../compartido/config/tenant.config';
 import type { ServiciosPortal } from '../../compartido/data/ServiciosProvider';
+import { ApiPanelRepository } from '../../compartido/data/api/ApiPanelRepository';
 import { DataversePanelRepository } from '../../compartido/data/dataverse/DataversePanelRepository';
 import { IdentidadSharePoint } from '../../compartido/data/sharepoint/IdentidadSharePoint';
 import { MarcaRepository } from '../../compartido/data/sharepoint/MarcaRepository';
@@ -28,15 +29,22 @@ import { PortalEnModal } from '../../compartido/ui/PortalEnModal';
 export interface IPortalBiWebPartProps {
   titulo: string;
   /**
-   * De donde sale el catalogo de informes.
+   * De donde sale el catalogo de informes. Se cambia sin volver a desplegar.
    *
-   * 'dataverse' es lo nuevo: la tabla dig_informe, con el area del organigrama.
-   * 'sharepoint' sigue leyendo la lista de siempre, y es la via de vuelta si
-   * algo falla: se cambia esta propiedad, sin volver a desplegar.
+   * 'api'        el servicio lee Dataverse con su identidad de servicio. Es el
+   *              unico que vale para toda la plantilla: nadie necesita licencia
+   *              de Power Apps. Es el valor por defecto.
+   * 'dataverse'  lectura directa con el token de cada persona. Solo sirve si
+   *              TODO el que abra el portal tiene licencia de Power Apps.
+   * 'sharepoint' la lista de siempre. La via de vuelta si el servicio cae.
    */
-  origenDatos: 'sharepoint' | 'dataverse';
-  /** Entorno de Dataverse. Vacio = URL_DATAVERSE (coDEV). */
+  origenDatos: 'api' | 'sharepoint' | 'dataverse';
+  /** Entorno de Dataverse, solo para el origen 'dataverse'. */
   urlDataverse: string;
+  /** Base del servicio del catalogo, sin barra final y sin /api. */
+  urlApi: string;
+  /** App ID URI de la app registration que expone el servicio. */
+  appIdApi: string;
   nombreLista: string;
   nombreListaDepartamentos: string;
   /** Sitio donde viven las listas. Vacio = URL_SITIO_PORTAL. */
@@ -80,7 +88,7 @@ export default class PortalBiWebPart extends BaseClientSideWebPart<IPortalBiWebP
    */
   private obtenerServicios(): ServiciosPortal {
     const { nombreLista, nombreListaDepartamentos, grupoAdministradores, urlSitio } = this.properties;
-    const { origenDatos, urlDataverse } = this.properties;
+    const { origenDatos, urlDataverse, urlApi, appIdApi } = this.properties;
     const clave = [
       nombreLista,
       nombreListaDepartamentos,
@@ -88,15 +96,14 @@ export default class PortalBiWebPart extends BaseClientSideWebPart<IPortalBiWebP
       urlSitio,
       origenDatos,
       urlDataverse,
+      urlApi,
+      appIdApi,
     ].join('|');
     if (this.servicios && this.claveServicios === clave) return this.servicios;
 
     const sitio = urlSitio || URL_SITIO_PORTAL;
     this.servicios = {
-      paneles:
-        origenDatos === 'dataverse'
-          ? new DataversePanelRepository(this.context, urlDataverse || URL_DATAVERSE)
-          : new SharePointPanelRepository(this.context, nombreLista || undefined, sitio),
+      paneles: this.repositorioDePaneles(sitio),
       departamentos: new SharePointDepartamentoRepository(
         this.context,
         nombreListaDepartamentos || undefined,
@@ -106,6 +113,36 @@ export default class PortalBiWebPart extends BaseClientSideWebPart<IPortalBiWebP
     };
     this.claveServicios = clave;
     return this.servicios;
+  }
+
+  /**
+   * El unico sitio del proyecto donde se decide de donde salen los informes.
+   *
+   * El origen 'api' sin configurar NO cae en otro origen en silencio: serviria
+   * un catalogo distinto del que se cree que se esta viendo. Se lanza, y el
+   * mensaje dice que falta rellenar.
+   */
+  private repositorioDePaneles(sitio: string) {
+    const { origenDatos, urlDataverse, urlApi, appIdApi } = this.properties;
+
+    if (origenDatos === 'dataverse') {
+      return new DataversePanelRepository(this.context, urlDataverse || URL_DATAVERSE);
+    }
+    if (origenDatos === 'sharepoint') {
+      return new SharePointPanelRepository(this.context, this.properties.nombreLista || undefined, sitio);
+    }
+    if (!urlApi.trim() || !appIdApi.trim()) {
+      throw new Error(
+        'Falta configurar el servicio del catálogo: edita la página, abre las propiedades del ' +
+          'web part y rellena «URL del servicio» y «App ID URI del servicio».',
+      );
+    }
+    if (!/^https:\/\//i.test(urlApi.trim())) {
+      // Un http:// fallaria igual, pero con un error de contenido mixto en la
+      // consola que no señala a la configuracion.
+      throw new Error(`La URL del servicio tiene que empezar por https:// (tiene «${urlApi}»).`);
+    }
+    return new ApiPanelRepository(this.context, urlApi.trim(), appIdApi.trim());
   }
 
   public render(): void {
@@ -132,6 +169,7 @@ export default class PortalBiWebPart extends BaseClientSideWebPart<IPortalBiWebP
       marca: this.marca,
       titulo: this.properties.titulo || 'Portal BI',
       departamentoPorDefecto: this.properties.departamentoPorDefecto || undefined,
+      grupoAdministradores: this.properties.grupoAdministradores || undefined,
       mostrarAdministracion: this.properties.mostrarAdministracion !== false,
     });
 
@@ -159,13 +197,25 @@ export default class PortalBiWebPart extends BaseClientSideWebPart<IPortalBiWebP
                 PropertyPaneChoiceGroup('origenDatos', {
                   label: strings.EtiquetaOrigen,
                   options: [
-                    { key: 'dataverse', text: strings.OrigenDataverse },
+                    { key: 'api', text: strings.OrigenApi },
                     { key: 'sharepoint', text: strings.OrigenSharePoint },
+                    { key: 'dataverse', text: strings.OrigenDataverse },
                   ],
+                }),
+                PropertyPaneTextField('urlApi', {
+                  label: strings.EtiquetaUrlApi,
+                  description: strings.AyudaUrlApi,
+                  disabled: this.properties.origenDatos !== 'api',
+                }),
+                PropertyPaneTextField('appIdApi', {
+                  label: strings.EtiquetaAppIdApi,
+                  description: strings.AyudaAppIdApi,
+                  disabled: this.properties.origenDatos !== 'api',
                 }),
                 PropertyPaneTextField('urlDataverse', {
                   label: strings.EtiquetaUrlDataverse,
                   description: strings.AyudaUrlDataverse,
+                  disabled: this.properties.origenDatos !== 'dataverse',
                 }),
                 PropertyPaneChoiceGroup('modo', {
                   label: strings.EtiquetaModo,

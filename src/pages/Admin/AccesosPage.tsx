@@ -2,19 +2,20 @@ import { AlertTriangle, ExternalLink, Eye, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { URL_SITIO_PORTAL } from '../../config/tenant.config';
 import type { AjustesDepartamento } from '../../data/DepartamentoRepository';
+import { useConfiguracion } from '../../app/configuracion';
 import { useAjustesDepartamento } from '../../data/estadoDepartamentos';
 import { useIdentidad } from '../../data/ServiciosProvider';
-import type { MiembroGrupo } from '../../domain/acceso';
-import { avisosDeDepartamento } from '../../domain/calidad';
-import type { Departamento } from '../../domain/types';
-import { useDepartamentos } from '../../hooks/usePaneles';
+import { esElMismoGrupo, type GrupoSP, type MiembroGrupo } from '../../domain/acceso';
+import { agruparPorInforme } from '../../domain/paneles';
+import type { Departamento, GrupoInforme } from '../../domain/types';
+import { useDepartamentos, useMutacionesPanel, usePaneles } from '../../hooks/usePaneles';
 import { AreaAvatar } from '../../ui/AreaAvatar';
 import { Badge } from '../../ui/Badge';
 import { BotonEnlace, Button } from '../../ui/Button';
 import { useTema } from '../../tema/TemaProvider';
 import { Campo, Input, Select } from '../../ui/Campos';
 import { Card } from '../../ui/Card';
-import { SelectorGrupo, SelectorPersona } from '../../ui/Selectores';
+import { SelectorGrupo, SelectorGrupoNombre, SelectorPersona } from '../../ui/Selectores';
 import { cx } from '../../ui/cx';
 import estilos from './AccesosPage.module.css';
 
@@ -27,17 +28,25 @@ import estilos from './AccesosPage.module.css';
 export function AccesosPage() {
   const { departamentos, cargando } = useDepartamentos();
   const { ajustes, guardar, restablecer, admiteRestablecer } = useAjustesDepartamento();
-  const identidad = useIdentidad();
+  const { data: paneles } = usePaneles();
 
   const porNombre = useMemo(() => new Map(ajustes.map((a) => [a.nombre, a])), [ajustes]);
 
-  const conProblemas = useMemo(
-    () => departamentos.filter((departamento) => avisosDeDepartamento(departamento).length > 0),
-    [departamentos],
-  );
-
-  // Fase 1: identidad simulada. Se detecta por lo único que la distingue.
-  const esSimulada = (identidad.usuariosDePrueba?.() ?? []).length > 0;
+  /*
+   * Los informes de cada area, agrupados: el override de acceso se decide por
+   * informe, no por cada una de sus pantallas. Al guardar se escribe en todas
+   * las pantallas del informe, que es como se comporta el filtro al mirar.
+   */
+  const informesPorArea = useMemo(() => {
+    const mapa = new Map<string, GrupoInforme[]>();
+    for (const departamento of departamentos) {
+      mapa.set(
+        departamento.nombre,
+        agruparPorInforme(paneles.filter((panel) => panel.departamento === departamento.nombre)),
+      );
+    }
+    return mapa;
+  }, [departamentos, paneles]);
 
   if (cargando) {
     return (
@@ -53,8 +62,8 @@ export function AccesosPage() {
         <div>
           <h1 className={estilos.titulo}>Quién ve qué</h1>
           <p className={estilos.subtitulo}>
-            Una sola regla: si estás en el grupo de SharePoint del área, ves sus informes; si no,
-            no aparecen. Power BI sigue aplicando sus propios permisos sobre los datos.
+            Estás en el grupo del área, ves sus informes. No estás, no aparecen. Un área sin grupo
+            no la ve nadie, y un informe con grupo propio solo lo ve ese grupo.
           </p>
         </div>
         <div className={estilos.acciones}>
@@ -70,41 +79,95 @@ export function AccesosPage() {
         </div>
       </header>
 
-      {conProblemas.length > 0 ? (
-        <p className={estilos.franjaAviso}>
-          <AlertTriangle className={estilos.franjaAvisoIcono} size={20} strokeWidth={1.75} aria-hidden="true" />
-          <span className={estilos.franjaAvisoTexto}>
-            <strong>
-              {conProblemas.length === 1
-                ? '1 departamento necesita tu atención'
-                : `${conProblemas.length} departamentos necesitan tu atención`}
-              :
-            </strong>{' '}
-            {conProblemas.map((d) => d.nombre).join(', ')}.
-          </span>
-        </p>
-      ) : null}
-
-      {esSimulada ? (
-        <p className={estilos.nota}>
-          Estás en local, con grupos y personas de ejemplo. Dentro de la intranet los grupos son los
-          del sitio del portal y el directorio lo trae Microsoft 365.
-        </p>
-      ) : null}
-
       <div className={estilos.rejilla}>
         {departamentos.map((departamento) => (
           <TarjetaArea
             key={departamento.id}
             departamento={departamento}
             ajustes={porNombre.get(departamento.nombre)}
+            informes={informesPorArea.get(departamento.nombre) ?? []}
             guardar={guardar}
           />
         ))}
       </div>
 
+      <Administradores />
+
       <TemaDelPortal />
     </div>
+  );
+}
+
+/**
+ * Quién entra en Administración: los miembros del grupo de SharePoint que dice
+ * la propiedad del web part. Es la pregunta que llega cada vez que alguien
+ * intenta añadir un informe y el portal no le deja.
+ */
+function Administradores() {
+  const { grupoAdministradores } = useConfiguracion();
+  const identidad = useIdentidad();
+  const [miembros, setMiembros] = useState<MiembroGrupo[] | null>(null);
+  const [existe, setExiste] = useState(true);
+
+  useEffect(() => {
+    let vivo = true;
+    void identidad
+      .buscarGrupos(grupoAdministradores)
+      .then(async (grupos) => {
+        const grupo = grupos.find((g) => esElMismoGrupo(g, grupoAdministradores));
+        if (!vivo) return;
+        if (!grupo) {
+          setExiste(false);
+          return;
+        }
+        const lista = await identidad.getMiembros(grupo.id);
+        if (vivo) setMiembros(lista);
+      })
+      .catch(() => {
+        if (vivo) setMiembros([]);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [identidad, grupoAdministradores]);
+
+  return (
+    <Card className={estilos.tema}>
+      <div>
+        <h2 className={estilos.temaTitulo}>Quién entra en Administración</h2>
+        <p className={estilos.subtitulo}>
+          Los miembros de <strong>{grupoAdministradores}</strong>. Son los únicos que añaden y
+          editan informes, y los únicos que lo ven todo sin filtrar.
+        </p>
+      </div>
+      {!existe ? (
+        <p className={estilos.avisoLinea}>
+          <AlertTriangle className={estilos.avisoIcono} size={17} strokeWidth={1.75} aria-hidden="true" />
+          El grupo «{grupoAdministradores}» no existe en este sitio. Mientras no exista, solo entra
+          quien administre el sitio.
+        </p>
+      ) : miembros === null ? (
+        <p className={estilos.subtitulo}>Cargando…</p>
+      ) : (
+        <ul className={estilos.miembros}>
+          {miembros.map((miembro) => (
+            <li key={miembro.id} className={estilos.miembro}>
+              {miembro.nombre}
+              <span className={estilos.miembroCorreo}>{miembro.correo}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <a
+        className={estilos.ayudaGrupo}
+        href={`${URL_SITIO_PORTAL}/_layouts/15/user.aspx`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Añadir o quitar gente en los permisos del sitio
+        <ExternalLink size={13} strokeWidth={1.75} />
+      </a>
+    </Card>
   );
 }
 
@@ -123,9 +186,8 @@ function TemaDelPortal() {
       <div>
         <h2 className={estilos.temaTitulo}>Colores del portal</h2>
         <p className={estilos.subtitulo}>
-          Salen de la lista <strong>Marca LC</strong>: una fila por tema y una columna por color.
-          Cada tema rellena solo lo que cambia y hereda de <strong>Base</strong>. Lo que elijas aquí
-          lo ve todo el mundo.
+          Lo que elijas aquí lo ve todo el mundo. Los temas son filas de la lista{' '}
+          <strong>Marca LC</strong>.
         </p>
       </div>
       <div className={estilos.temaControles}>
@@ -154,13 +216,6 @@ function TemaDelPortal() {
             </Select>
           )}
         </Campo>
-        {temas.length === 1 ? (
-          <p className={estilos.nota}>
-            Solo hay un tema. Para añadir otro, crea una fila en <strong>Marca LC</strong> con su
-            nombre y rellena solo las celdas que cambien; el resto lo hereda de{' '}
-            <strong>Base</strong>.
-          </p>
-        ) : null}
         {mensaje ? <p className={estilos.nota}>{mensaje}</p> : null}
       </div>
     </Card>
@@ -170,10 +225,11 @@ function TemaDelPortal() {
 interface TarjetaAreaProps {
   departamento: Departamento;
   ajustes: AjustesDepartamento | undefined;
+  informes: GrupoInforme[];
   guardar: (ajustes: AjustesDepartamento) => Promise<void>;
 }
 
-function TarjetaArea({ departamento, ajustes, guardar }: TarjetaAreaProps) {
+function TarjetaArea({ departamento, ajustes, informes, guardar }: TarjetaAreaProps) {
   const identidad = useIdentidad();
   const [miembros, setMiembros] = useState<MiembroGrupo[] | null>(null);
   const [verLista, setVerLista] = useState(false);
@@ -209,15 +265,6 @@ function TarjetaArea({ departamento, ajustes, guardar }: TarjetaAreaProps) {
     [guardar, ajustes, departamento.nombre],
   );
 
-  const abrirATodos = () => {
-    // Pasar de un equipo a toda la empresa amplia el acceso a gente que hoy no
-    // lo tiene: no es un cambio que se deba poder hacer de un clic distraido.
-    const seguro = window.confirm(
-      `A partir de ahora los informes de ${departamento.nombre} los verá TODA la empresa, no solo ${grupo?.nombre}. ¿Seguro?`,
-    );
-    if (seguro) guardarCampo({ grupo: undefined });
-  };
-
   return (
     <Card className={estilos.tarjeta}>
       <div className={estilos.encabezado}>
@@ -235,7 +282,7 @@ function TarjetaArea({ departamento, ajustes, guardar }: TarjetaAreaProps) {
           </div>
         </div>
         {abierto ? (
-          <Badge tono="aviso">Lo ve toda la empresa</Badge>
+          <Badge tono="aviso">Sin grupo: no lo ve nadie</Badge>
         ) : soloPorNombre ? (
           <Badge tono="pruebas">Enlace frágil</Badge>
         ) : (
@@ -246,45 +293,14 @@ function TarjetaArea({ departamento, ajustes, guardar }: TarjetaAreaProps) {
       {soloPorNombre ? (
         <p className={estilos.avisoLinea}>
           <AlertTriangle className={estilos.avisoIcono} size={17} strokeWidth={1.75} aria-hidden="true" />
-          Este grupo está guardado solo por su nombre. Si alguien lo renombra en SharePoint, estos
-          informes desaparecen del portal. Vuelve a elegirlo abajo y queda atado de verdad.
+          Guardado solo por el nombre: si alguien renombra el grupo, estos informes desaparecen.
+          Vuelve a elegirlo abajo.
         </p>
       ) : null}
 
       {/* La pregunta. Es lo único que hay que entender de esta pantalla. */}
       <fieldset className={estilos.pregunta}>
         <legend className={estilos.preguntaTitulo}>¿Quién puede ver estos informes?</legend>
-
-        <div className={estilos.opciones}>
-          <label className={cx(estilos.opcion, abierto && estilos.opcionElegida)}>
-            <input
-              type="radio"
-              name={`acceso-${departamento.id}`}
-              checked={abierto}
-              onChange={abrirATodos}
-            />
-            <span>
-              <span className={estilos.opcionTitulo}>Toda la empresa</span>
-              <span className={estilos.opcionTexto}>Cualquiera que entre en la intranet.</span>
-            </span>
-          </label>
-
-          <label className={cx(estilos.opcion, !abierto && estilos.opcionElegida)}>
-            <input
-              type="radio"
-              name={`acceso-${departamento.id}`}
-              checked={!abierto}
-              // Elegir esta opción no guarda nada por sí sola: hasta que no hay
-              // un grupo elegido no hay nada que guardar. El desplegable de
-              // abajo es el que manda.
-              onChange={() => undefined}
-            />
-            <span>
-              <span className={estilos.opcionTitulo}>Solo un grupo de SharePoint</span>
-              <span className={estilos.opcionTexto}>Quien esté en el grupo los ve; el resto, no.</span>
-            </span>
-          </label>
-        </div>
 
         <div className={estilos.equipo}>
           <span className={estilos.etiquetaEquipo}>Grupo de SharePoint</span>
@@ -315,7 +331,7 @@ function TarjetaArea({ departamento, ajustes, guardar }: TarjetaAreaProps) {
         <span className={estilos.consecuenciaEtiqueta}>Lo ven ahora mismo</span>
         {abierto ? (
           <span className={estilos.consecuenciaTexto}>
-            Toda la empresa, porque no hay grupo elegido.
+            Solo los administradores, porque no hay grupo elegido.
           </span>
         ) : soloPorNombre ? (
           <span className={estilos.consecuenciaTexto}>
@@ -358,6 +374,8 @@ function TarjetaArea({ departamento, ajustes, guardar }: TarjetaAreaProps) {
         </ul>
       ) : null}
 
+      <AccesoPorInforme informes={informes} grupoArea={grupo} />
+
       {/* Cierto, necesario, y no es lo que se viene a mirar aquí. */}
       <details className={estilos.detalles}>
         <summary className={estilos.detallesTitulo}>Más ajustes de este departamento</summary>
@@ -398,6 +416,66 @@ function TarjetaArea({ departamento, ajustes, guardar }: TarjetaAreaProps) {
         </div>
       </details>
     </Card>
+  );
+}
+
+/**
+ * Excepciones por informe. El grupo del área es la regla; aquí se rompe para
+ * un informe suelto que tiene que ver menos gente (márgenes, nóminas) o más.
+ *
+ * Se guarda en TODAS las pantallas del informe: el filtro mira panel a panel,
+ * así que dejar una sin el grupo la deja a la vista de toda el área.
+ */
+function AccesoPorInforme({ informes, grupoArea }: { informes: GrupoInforme[]; grupoArea?: GrupoSP }) {
+  const { actualizar, admiteEscritura } = useMutacionesPanel();
+  if (informes.length === 0) return null;
+
+  const conGrupoPropio = informes.filter((informe) =>
+    informe.paneles.some((panel) => panel.grupoAcceso?.trim()),
+  ).length;
+
+  const aplicar = (informe: GrupoInforme, nombreGrupo: string) => {
+    for (const panel of informe.paneles) {
+      if ((panel.grupoAcceso ?? '') !== nombreGrupo) {
+        actualizar.mutate({ id: panel.id, cambios: { grupoAcceso: nombreGrupo } });
+      }
+    }
+  };
+
+  return (
+    <details className={estilos.detalles}>
+      <summary className={estilos.detallesTitulo}>
+        Acceso por informe ({conGrupoPropio} de {informes.length} con grupo propio)
+      </summary>
+      <div className={estilos.detallesCuerpo}>
+        <ul className={estilos.informes}>
+          {informes.map((informe) => {
+            const propio = informe.paneles.find((panel) => panel.grupoAcceso?.trim())?.grupoAcceso ?? '';
+            const desigual = informe.paneles.some(
+              (panel) => (panel.grupoAcceso ?? '') !== (informe.paneles[0]?.grupoAcceso ?? ''),
+            );
+            return (
+              <li key={informe.reportId || informe.titulo} className={estilos.informe}>
+                <span className={estilos.informeTitulo}>{informe.titulo}</span>
+                <SelectorGrupoNombre
+                  valor={propio}
+                  alCambiar={(nombre) => aplicar(informe, nombre)}
+                  marcador={grupoArea ? `El del área (${grupoArea.nombre})` : 'El del área'}
+                />
+                {desigual ? (
+                  <span className={estilos.informeAviso}>
+                    Sus pantallas tenían grupos distintos. Elige uno y quedan todas igual.
+                  </span>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+        {!admiteEscritura ? (
+          <p className={estilos.nota}>Este origen no admite escribir: el cambio no se guardaría.</p>
+        ) : null}
+      </div>
+    </details>
   );
 }
 

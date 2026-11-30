@@ -4,8 +4,15 @@ define([], function () {
     GrupoBasico: 'General',
     EtiquetaTitulo: 'Título',
     EtiquetaOrigen: 'De dónde salen los informes',
-    OrigenDataverse: 'Dataverse (tabla dig_informe)',
+    OrigenApi: 'Servicio del catálogo (recomendado)',
+    OrigenDataverse: 'Dataverse directo (exige licencia por persona)',
     OrigenSharePoint: 'Lista de SharePoint',
+    EtiquetaUrlApi: 'URL del servicio',
+    AyudaUrlApi: 'Sin la barra final y sin /api. Ej.: https://func-lch-bi.azurewebsites.net',
+    EtiquetaAppIdApi: 'App ID URI del servicio',
+    AyudaAppIdApi:
+      'El mismo valor que el "resource" de webApiPermissionRequests. El permiso tiene que ' +
+      'estar aprobado en Administración de SharePoint → Avanzado → Acceso a API.',
     EtiquetaUrlDataverse: 'Entorno de Dataverse',
     AyudaUrlDataverse: 'URL de la organización. Vacío = el que viene en el paquete.',
     EtiquetaLista: 'Lista de paneles',

@@ -2,9 +2,21 @@
 #
 #   .\1-Aprovisionar-Sitio.ps1
 #   .\1-Aprovisionar-Sitio.ps1 -SoloComprobar    # no crea nada, solo valida
+#   .\1-Aprovisionar-Sitio.ps1 -Administradores 'luisdiaz@lolacasademunt.com' `
+#                              -GrupoEntraAdmin '<objectId del grupo de Entra>'
+#
+# -Administradores anade esas cuentas al grupo de SharePoint BI-Administradores,
+# que es quien VE la pantalla de administracion.
+#
+# -GrupoEntraAdmin mete ademas el grupo de ENTRA dentro de ese mismo grupo de
+# SharePoint. Hacen falta los dos: SharePoint decide quien ve la pantalla, y
+# Entra quien puede GUARDAR en el catalogo, porque el servicio no puede ver un
+# grupo de SharePoint. Se pasa su objectId, no su nombre.
 
 param(
-  [switch]$SoloComprobar
+  [switch]$SoloComprobar,
+  [string[]]$Administradores = @(),
+  [string]$GrupoEntraAdmin = ''
 )
 
 . "$PSScriptRoot\PortalBI.Comun.ps1"
@@ -109,12 +121,31 @@ if (-not $SoloComprobar) {
 
   Asegurar-Grupo -Conexion $portal -Titulo $GrupoAdmin -Permiso 'Edit' `
     -Descripcion 'Entra en Administracion del Portal BI y edita el catalogo de informes.' | Out-Null
-  # El grupo de M365 va DENTRO del grupo del sitio: quien lo administre hoy
-  # sigue administrandolo, sin tener que mantener dos listas de personas.
-  Asegurar-Miembro -Conexion $portal -Grupo $GrupoAdmin -LoginName "$GrupoAdmin@lolacasademunt.com"
+  # El grupo de ENTRA va DENTRO del grupo del sitio, y se anade por su CLAIM, no
+  # por un correo: un grupo de seguridad no tiene buzon, asi que
+  # "nombre@dominio" no resuelve y el grupo se queda fuera sin que se note.
+  # c:0t.c|tenant|<objectId> es como SharePoint nombra a un grupo de Entra.
+  if ($GrupoEntraAdmin) {
+    Asegurar-Miembro -Conexion $portal -Grupo $GrupoAdmin -LoginName "c:0t.c|tenant|$GrupoEntraAdmin"
+  } else {
+    Write-Host "   ! sin -GrupoEntraAdmin el grupo de Entra no queda dentro de '$GrupoAdmin':" -ForegroundColor Yellow
+    Write-Host "     veran la pantalla de administracion, pero al guardar recibiran un 403." -ForegroundColor Yellow
+  }
+  foreach ($cuenta in $Administradores) {
+    Asegurar-Miembro -Conexion $portal -Grupo $GrupoAdmin -LoginName $cuenta
+  }
 
-  Write-Host "`n   Los grupos por area (BI-Multimarca, BI-Logistica...) se crean a mano en"
-  Write-Host "   Configuracion del sitio -> Permisos, y se eligen desde Administracion -> Quien ve que."
+  # Un grupo por area, con Read: solo leen las listas. Crearlos aqui evita el
+  # paso a mano que hasta ahora dejaba las areas sin grupo, y un area sin grupo
+  # ya no la ve nadie (domain/acceso.ts, puedeVerDepartamento).
+  foreach ($departamento in $GruposArea.Keys) {
+    Asegurar-Grupo -Conexion $portal -Titulo $GruposArea[$departamento] -Permiso 'Read' `
+      -Descripcion "Ve los informes del area $departamento en el Portal BI." | Out-Null
+  }
+
+  Write-Host "`n   Grupos de area creados y VACIOS. Quedan dos cosas, las dos a mano:"
+  Write-Host "   1) meter a la gente en cada grupo: Configuracion del sitio -> Permisos"
+  Write-Host "   2) atar area y grupo en el portal: Administracion -> Quien ve que"
 }
 
 Write-Host "`nListo. Siguiente: .\2-Migrar-Paneles.ps1 -Simular" -ForegroundColor Green

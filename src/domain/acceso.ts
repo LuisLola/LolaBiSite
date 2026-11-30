@@ -82,3 +82,42 @@ export function perteneceAGrupo(usuario: UsuarioActual, referencia: ReferenciaGr
   if (!referencia) return false;
   return usuario.grupos.some((grupo) => esElMismoGrupo(grupo, referencia));
 }
+
+/**
+ * Si el usuario ve un area.
+ *
+ * CERRADO POR DEFECTO: un area sin grupo asignado no la ve nadie que no sea
+ * administrador. Antes se veia, para que el portal no pareciera roto mientras
+ * no hubiera nada configurado; con gente real dentro eso es una fuga: basta
+ * olvidar el grupo de un area para que sus informes salgan a toda la empresa.
+ * Lo que falta por configurar se ve en Administracion -> Quien ve que, y quien
+ * no tiene acceso ve el aviso de "todavia no tienes ningun informe".
+ */
+export function puedeVerDepartamento(
+  usuario: UsuarioActual | null | undefined,
+  departamento: { grupo?: GrupoSP } | undefined,
+): boolean {
+  if (!usuario) return false;
+  if (usuario.esAdministrador) return true;
+  if (!departamento?.grupo) return false;
+  return perteneceAGrupo(usuario, departamento.grupo);
+}
+
+/**
+ * Si el usuario ve un informe.
+ *
+ * GrupoAcceso, cuando esta relleno, MANDA sobre el grupo del area: es el
+ * override para un informe mas restringido que su area (nominas, margenes).
+ * Sin el, decide el area; un informe sin area no lo ve nadie, por lo mismo que
+ * un area sin grupo.
+ */
+export function puedeVerPanel(
+  usuario: UsuarioActual | null | undefined,
+  panel: { grupoAcceso?: string },
+  departamento: { grupo?: GrupoSP } | undefined,
+): boolean {
+  if (!usuario) return false;
+  if (usuario.esAdministrador) return true;
+  if (panel.grupoAcceso?.trim()) return perteneceAGrupo(usuario, panel.grupoAcceso);
+  return puedeVerDepartamento(usuario, departamento);
+}

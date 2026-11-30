@@ -24,6 +24,9 @@ export interface DepartamentoConfig {
    * 0 paneles y 0 departamentos, sin ningun error. Los equipos reales se
    * enlazan desde Administracion -> Accesos, que escribe en la lista
    * "Departamentos BI" y manda sobre esto.
+   *
+   * Para el modo local hay grupos de arranque en
+   * src/data/local/DepartamentosLocalRepository.ts, que no viaja a la intranet.
    */
   grupo?: GrupoSP;
 }

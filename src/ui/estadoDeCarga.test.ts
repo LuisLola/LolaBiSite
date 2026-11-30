@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estadoDeCarga } from './estadoDeCarga';
+import { esFalloDePermisos, estadoDeCarga } from './estadoDeCarga';
 
 const FALLO = new Error('403 Forbidden');
 
@@ -24,5 +24,25 @@ describe('estadoDeCarga', () => {
 
   it('el fallo gana tambien mientras se reintenta', () => {
     expect(estadoDeCarga({ cargando: true, error: FALLO, total: 0 })).toBe('error');
+  });
+});
+
+describe('esFalloDePermisos', () => {
+  it('reconoce la denegacion de Dataverse', () => {
+    expect(
+      esFalloDePermisos(new Error('Dataverse ha denegado el acceso. Comprueba que tienes licencia')),
+    ).toBe(true);
+  });
+
+  it('reconoce el codigo suelto', () => {
+    expect(esFalloDePermisos(FALLO)).toBe(true);
+  });
+
+  it('una caida del origen no es falta de permisos', () => {
+    expect(esFalloDePermisos(new Error('Dataverse ha respondido 500.'))).toBe(false);
+  });
+
+  it('sin error no hay nada que clasificar', () => {
+    expect(esFalloDePermisos(null)).toBe(false);
   });
 });

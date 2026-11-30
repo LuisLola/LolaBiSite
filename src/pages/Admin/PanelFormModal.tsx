@@ -85,9 +85,22 @@ export function PanelFormModal({
    */
   const porArea = useAreas() !== undefined;
 
+  /*
+   * Sin duplicados por mayusculas ni acentos: la config trae "MULTIMARCA" (como
+   * lo escribe el organigrama) y "Multimarca" (como esta en la lista). Las dos
+   * en el desplegable son dos departamentos distintos para el portal, cada uno
+   * con su grupo que configurar, y los informes repartidos entre ambos. Gana
+   * siempre la forma que YA tiene informes.
+   */
   const opcionesDepartamento = useMemo(() => {
-    const todos = new Set([...departamentos, ...Object.keys(DEPARTAMENTOS_CONFIG)]);
-    return [...todos].filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
+    const porClave = new Map<string, string>();
+    const clave = (nombre: string) =>
+      nombre.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    for (const nombre of [...departamentos, ...Object.keys(DEPARTAMENTOS_CONFIG)]) {
+      if (!nombre) continue;
+      if (!porClave.has(clave(nombre))) porClave.set(clave(nombre), nombre);
+    }
+    return [...porClave.values()].sort((a, b) => a.localeCompare(b, 'es'));
   }, [departamentos]);
 
   const [borrador, setBorrador] = useState<Borrador>(() =>

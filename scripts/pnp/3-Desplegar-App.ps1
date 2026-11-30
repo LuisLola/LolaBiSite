@@ -7,9 +7,28 @@
 # El build va antes y a mano, porque /spfx exige Node 22 (SPFx 1.22.1, Heft):
 #   cd spfx; npm install; npm run build
 
+# -Origen decide de donde lee el portal los informes:
+#
+#   api         (por defecto) el servicio lee Dataverse con su identidad de
+#               servicio. Nadie necesita licencia de Power Apps. Exige
+#               -UrlApi y -AppIdApi.
+#   sharepoint  la lista del sitio. Via de vuelta si el servicio cae.
+#   dataverse   lectura directa con el token de cada persona: exige licencia de
+#               Power Apps a TODO el que abra el portal.
+#
+# Ver docs/puesta-en-produccion.md.
+
 param(
-  [switch]$ConfigurarPagina
+  [switch]$ConfigurarPagina,
+  [ValidateSet('api', 'sharepoint', 'dataverse')][string]$Origen = 'api',
+  [string]$UrlDataverse = '',
+  [string]$UrlApi = '',
+  [string]$AppIdApi = ''
 )
+
+if ($ConfigurarPagina -and $Origen -eq 'api' -and (-not $UrlApi -or -not $AppIdApi)) {
+  throw "Con -Origen api hacen falta -UrlApi y -AppIdApi. Sin ellos el web part queda sin configurar y el portal no arranca."
+}
 
 . "$PSScriptRoot\PortalBI.Comun.ps1"
 
@@ -53,8 +72,13 @@ Write-Host "   publicado en el catalogo de tenant"
 #
 #   Microsoft Graph / User.Read.All   el selector de personas. Sin el, el portal
 #                                     va entero salvo ese buscador.
-#   Dataverse / user_impersonation    leer la tabla dig_informe. Sin el, el
-#                                     portal sale VACIO con origen dataverse.
+#   Dataverse / user_impersonation    leer dig_informe con el token de cada
+#                                     persona. Solo hace falta con origen
+#                                     'dataverse'.
+#   <app del servicio> / Catalogo.*   llamar al servicio del catalogo. ES EL
+#                                     QUE IMPORTA con el origen 'api', que es
+#                                     el de por defecto. Si no esta aprobado,
+#                                     el portal no consigue token y lo dice.
 #
 # Quien ve que lo deciden los grupos del sitio y eso no pasa por Graph.
 # GroupMember.Read.All ya no se pide: si estaba aprobado de antes, revocalo a
@@ -126,6 +150,14 @@ if ($ConfigurarPagina) {
     urlSitio                 = $UrlPortal
     modo                     = 'inline'
     mostrarAdministracion    = $true
+    # EXPLICITO, no heredado del manifiesto: con 'dataverse' el portal lee la
+    # tabla dig_informe con el token de CADA persona, y una tabla propia de
+    # Dataverse exige licencia de Power Apps por persona. Quien no la tiene ve
+    # el portal entero en un 403. Ver docs/puesta-en-produccion.md.
+    origenDatos              = $Origen
+    urlDataverse             = $UrlDataverse
+    urlApi                   = $UrlApi
+    appIdApi                 = $AppIdApi
   } | Out-Null
 
   Set-PnPPage -Identity 'Home' -CommentsEnabled:$false -Publish -Connection $portal | Out-Null

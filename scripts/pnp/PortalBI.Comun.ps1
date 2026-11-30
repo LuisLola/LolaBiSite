@@ -41,6 +41,19 @@ $UrlListaDepartamentos = 'DepartamentosBI'
 
 $GrupoAdmin = 'BI-Administradores'
 
+# Un grupo del sitio por area del organigrama. El portal compara el titulo del
+# grupo con lo que guarda cada area en "Departamentos BI", asi que estos son los
+# nombres que luego hay que elegir en Administracion -> Quien ve que.
+#
+# La clave es el nombre del departamento TAL CUAL llega del origen: en mayusculas
+# los de Dataverse (tabla dig_departamento), capitalizados los de la lista vieja.
+# Solo sirve para el mensaje final; quien ata area y grupo es la pantalla.
+$GruposArea = [ordered]@{
+  'MULTIMARCA'             = 'BI-Multimarca'
+  'RETAIL GENERAL'         = 'BI-RetailGeneral'
+  'OPERACIONES Y SISTEMAS' = 'BI-OperacionesSistemas'
+}
+
 # --- Contrato de columnas ----------------------------------------------------
 # ORIGEN DE VERDAD: src/data/excel/columnas.ts (campo "interno") y
 # src/data/sharepoint/SharePointDepartamentoRepository.ts (const CAMPOS).

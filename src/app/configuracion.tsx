@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { GRUPO_ADMINISTRADORES } from '../config/tenant.config';
 
 export interface ConfiguracionPortal {
   /** Titulo del heroe. En SPFx llega como propiedad del web part. */
@@ -8,6 +9,12 @@ export interface ConfiguracionPortal {
   departamentoPorDefecto?: string;
   /** El web part puede ocultar /admin para los lectores. */
   mostrarAdministracion: boolean;
+  /**
+   * Grupo de SharePoint cuyos miembros entran en Administración. Se enseña en
+   * «Quién ve qué» para saber a quién pedirle que te deje entrar, sin tener
+   * que abrir los permisos del sitio.
+   */
+  grupoAdministradores: string;
   /** Etiqueta del origen de datos ("Excel local" / "Lista de SharePoint"). */
   origenDatos: string;
   urlGlosario: string;
@@ -29,6 +36,7 @@ const PREDETERMINADA: ConfiguracionPortal = {
   titulo: 'Portal de informes',
   subtitulo: 'Los paneles de Power BI de Lola Casademunt, por departamento.',
   mostrarAdministracion: true,
+  grupoAdministradores: GRUPO_ADMINISTRADORES,
   origenDatos: 'Excel local',
   // Vacia hasta que exista un glosario de verdad: un enlace que no lleva a
   // ningun sitio es peor que no tener enlace.
@@ -47,7 +55,15 @@ export function ConfiguracionProvider({
   valor: Partial<ConfiguracionPortal>;
   children: ReactNode;
 }) {
-  const configuracion = useMemo<ConfiguracionPortal>(() => ({ ...PREDETERMINADA, ...valor }), [valor]);
+  /*
+   * Las claves con undefined se descartan. El web part pasa
+   * `propiedad || undefined` para decir "no lo han rellenado", y un spread
+   * normal las copia igual, pisando el valor por defecto con undefined.
+   */
+  const configuracion = useMemo<ConfiguracionPortal>(() => {
+    const dados = Object.fromEntries(Object.entries(valor).filter(([, v]) => v !== undefined));
+    return { ...PREDETERMINADA, ...dados };
+  }, [valor]);
   return <Contexto.Provider value={configuracion}>{children}</Contexto.Provider>;
 }
 

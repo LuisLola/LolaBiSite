@@ -1,4 +1,5 @@
 import { DEPARTAMENTOS_CONFIG } from '../../config/departamentos.config';
+import type { GrupoSP } from '../../domain/acceso';
 import type { AjustesDepartamento, DepartamentoRepository } from '../DepartamentoRepository';
 
 const CLAVE = 'portal-bi:departamentos:v1';
@@ -53,12 +54,28 @@ function sinNulos(ajustes: AjustesDepartamento): AjustesDepartamento {
   return limpio as unknown as AjustesDepartamento;
 }
 
+/*
+ * Grupos de arranque, SOLO EN LOCAL. Son los mismos de IdentidadSimulada, asi
+ * que al cambiar de usuario con "Ver como" se ve el filtro funcionando.
+ *
+ * No viven en departamentos.config.ts a proposito: esa config la comparte la
+ * intranet, y un grupo inventado alli escondería el area de verdad detras de un
+ * grupo que no existe. Aqui no llega: este repositorio solo lo monta main.tsx.
+ */
+const GRUPOS_LOCALES: Record<string, GrupoSP> = {
+  'Retail-Online': { id: '11', nombre: 'BI-RetailOnline' },
+  Multimarca: { id: '12', nombre: 'BI-Multimarca' },
+  Logistica: { id: '13', nombre: 'BI-Logistica' },
+};
+
 /** Los ajustes de arranque que trae departamentos.config.ts. */
 function deLaConfiguracion(): AjustesDepartamento[] {
-  return Object.entries(DEPARTAMENTOS_CONFIG).map(([nombre, config]) => ({
-    nombre,
-    ...config,
-  }));
+  return Object.entries(DEPARTAMENTOS_CONFIG).map(([nombre, config]) => {
+    const ajustes: AjustesDepartamento = { nombre, ...config };
+    const grupo = GRUPOS_LOCALES[nombre];
+    if (grupo && !ajustes.grupo) ajustes.grupo = grupo;
+    return ajustes;
+  });
 }
 
 /**

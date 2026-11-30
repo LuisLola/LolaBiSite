@@ -9,6 +9,7 @@
 import { AlertTriangle, Inbox, RotateCcw } from 'lucide-react';
 import { Button } from './Button';
 import { Card } from './Card';
+import { esFalloDePermisos } from './estadoDeCarga';
 import estilos from './AvisoDeCarga.module.css';
 
 export interface AvisoDeCargaProps {
@@ -23,14 +24,32 @@ export interface AvisoDeCargaProps {
 }
 
 export function AvisoDeError({ error, reintentar, contacto }: AvisoDeCargaProps) {
+  /*
+   * Una denegacion no se cuenta como una caida. Decirle "no es cosa de tus
+   * permisos" a quien no tiene acceso al origen le hace reintentar en bucle y
+   * le esconde lo unico que resuelve: que le den de alta.
+   */
+  const sinPermiso = esFalloDePermisos(error);
   return (
     <Card className={estilos.aviso} role="alert">
       <AlertTriangle className={estilos.icono} size={28} strokeWidth={1.75} aria-hidden="true" />
       <div className={estilos.textos}>
-        <h2 className={estilos.titulo}>No hemos podido cargar los informes</h2>
+        <h2 className={estilos.titulo}>
+          {sinPermiso ? 'Todavía no tienes acceso al origen de los informes' : 'No hemos podido cargar los informes'}
+        </h2>
         <p className={estilos.cuerpo}>
-          No es cosa tuya ni de tus permisos: el portal no ha conseguido leer la lista. Vuelve a
-          intentarlo y, si sigue igual, avisa a {contacto}.
+          {sinPermiso ? (
+            <>
+              Tu cuenta no tiene permiso sobre el origen de datos del portal, asi que la lista ni
+              siquiera se puede leer. No se arregla reintentando: escribe a {contacto} y que te den
+              acceso al entorno.
+            </>
+          ) : (
+            <>
+              No es cosa tuya ni de tus permisos: el portal no ha conseguido leer la lista. Vuelve a
+              intentarlo y, si sigue igual, avisa a {contacto}.
+            </>
+          )}
         </p>
         {error ? (
           <details className={estilos.detalle}>
@@ -39,7 +58,7 @@ export function AvisoDeError({ error, reintentar, contacto }: AvisoDeCargaProps)
           </details>
         ) : null}
       </div>
-      {reintentar ? (
+      {reintentar && !sinPermiso ? (
         <Button variante="primario" onClick={reintentar}>
           <RotateCcw size={16} strokeWidth={1.75} />
           Volver a intentarlo

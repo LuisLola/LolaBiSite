@@ -51,7 +51,7 @@ crear nada. Útil después de cualquier cambio a mano en las listas.
 | Script | Qué hace |
 |---|---|
 | `PortalBI.Comun.ps1` | Constantes (URLs, nombres de lista) y helpers. No se ejecuta solo: los demás lo cargan con dot-source |
-| `1-Aprovisionar-Sitio.ps1` | Crea el Communication site `/sites/PortalBI`, las listas `Paneles PowerBi LolaCasademunt` y `Departamentos BI` con todas sus columnas, ajusta vistas y versionado, da permisos y siembra los 3 departamentos |
+| `1-Aprovisionar-Sitio.ps1` | Crea el Communication site `/sites/PortalBI`, las listas `Paneles PowerBi LolaCasademunt` y `Departamentos BI` con todas sus columnas, ajusta vistas y versionado, crea `BI-Administradores` y los grupos de área, y siembra los 3 departamentos. `-Administradores` añade cuentas al grupo de administración |
 | `2-Migrar-Paneles.ps1` | Copia los paneles de `/sites/Operaciones` al sitio nuevo. **No escribe nada en el origen.** Deduplica por Título + Url |
 | `3-Desplegar-App.ps1` | Sube el `.sppkg` al catálogo, aprueba los permisos de Graph y opcionalmente publica la página con el web part |
 | `4-Publicar-Marca.ps1` | Crea la lista `Marca LC` de colores corporativos y, desde esos mismos valores, genera y aplica el tema nativo de SharePoint. Ver [docs/marca.md](../../docs/marca.md) |
@@ -94,5 +94,5 @@ Get-PnPTenantServicePrincipalPermissionGrants
   pantalla de administración solo aparece en el modo local con Excel, porque el
   repositorio de SharePoint no implementa `reemplazarTodo` a propósito.
 - Todo el que tenga acceso al sitio puede leer las listas completas entrando a
-  `/Lists/`. El filtrado por equipo de Teams del portal es de interfaz; el permiso
+  `/Lists/`. El filtrado por grupo del portal es de interfaz; el permiso
   real sobre los datos lo aplica Power BI al cargar cada panel.

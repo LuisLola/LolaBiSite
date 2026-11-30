@@ -19,3 +19,15 @@ export function estadoDeCarga(entrada: {
   if (entrada.cargando) return 'cargando';
   return entrada.total === 0 ? 'vacio' : 'con-datos';
 }
+
+/**
+ * Si el fallo es una denegacion y no una caida.
+ *
+ * Importa porque las dos llevan a acciones opuestas: ante una caida se
+ * reintenta, ante una denegacion hay que pedir acceso. El origen (Dataverse,
+ * SharePoint) ya lo distingue al lanzar; aqui solo se reconoce el mensaje.
+ */
+export function esFalloDePermisos(error: Error | null | undefined): boolean {
+  if (!error) return false;
+  return /\b(401|403)\b|denegado|forbidden|unauthorized|access denied/i.test(error.message);
+}

@@ -124,7 +124,7 @@ export function avisosDeDepartamento(departamento: Departamento): AvisoCalidad[]
     avisos.push({
       tipo: 'departamento-sin-grupo',
       gravedad: 'alta',
-      mensaje: 'Sin grupo de SharePoint asignado: el área la ve todo el mundo.',
+      mensaje: 'Sin grupo de SharePoint asignado: no la ve nadie salvo los administradores.',
     });
   } else if (!departamento.grupo.id) {
     avisos.push({
