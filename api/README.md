@@ -114,6 +114,44 @@ const { valor, datoHasta } = await r.json();
 
 En Azure la URL lleva además la clave de función: `?code=<clave>`.
 
+## Desplegar a Azure
+
+```powershell
+pwsh -File infra/Azure-SgiRetail.ps1 -CheckOnly   # dice qué hay y qué falta
+pwsh -File infra/Azure-SgiRetail.ps1              # crea lo que falte y sube el código
+pwsh -File infra/Azure-SgiRetail.ps1 -SoloDesplegar
+```
+
+Idempotente. Crea (si no existen) cuenta de almacenamiento, Application Insights
+con tope de 0,1 GB/día, Function App en Flex Consumption —Python 3.12, 512 MB,
+**always-ready 0**— con identidad administrada, le da **Contributor** sobre el
+área de trabajo de Power BI y abre CORS para `localhost:5173`.
+
+Quien lo ejecute tiene que ser **Admin del área de trabajo** `PowerBI Lola ::
+Test` (hoy: `serviceaccountm365`, Luis Díaz, Ángel Aguado). El ajuste de
+inquilino «Service principals can use Power BI APIs» ya está activo; el script
+sólo lo comprueba.
+
+La clave de función no se imprime nunca:
+
+```bash
+az functionapp keys list -g rg-lch-automation -n lc-portalbi-sgiretail \
+  --query functionKeys.default -o tsv
+```
+
+### Cuánto cuesta
+
+Anclas medidas en `Lola-Seguimiento-Compras/spike/medicion/_medicion/INFORME.md`
+(25/11/2026): entre 0,000008 €/s (catálogo, 512 MB) y 0,000145 €/s (factura real
+de una Function con más memoria). Las llamadas a Power BI no tienen tarifa, y
+Flex Consumption incluye el primer millón de ejecuciones al mes.
+
+Con 3.000 llamadas al mes —1.000 al modelo a 0,45 s, 2.000 de cache a 0,05 s—
+son 600 s/mes: **entre 0,005 € y 0,09 € al mes** de Function, más la cuenta de
+almacenamiento (céntimos). Una hora seguida de consultas sin parar son 0,03 € –
+0,52 €. Lo caro sería una instancia *always-ready*: ~20 €/mes por tenerla
+encendida. Por eso va en 0.
+
 ## Identidad
 
 Por orden de preferencia, lo resuelve `shared/powerbi.py`:
