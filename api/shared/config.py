@@ -51,6 +51,13 @@ class Config:
     tenant_id: str
     client_id: str
     client_secret: str
+    #: App ID URI de la app registration que expone este API. Es la audiencia que
+    #: valida Easy Auth; aquí sólo se enseña en `/api/salud` para poder
+    #: diagnosticar. Quien corta es la presencia del principal inyectado.
+    audiencia: str = ""
+    #: Deja pasar sin identidad. SÓLO para desarrollo local, donde no hay Easy
+    #: Auth delante. Si aparece en Azure, el endpoint queda abierto a cualquiera.
+    permitir_sin_auth: bool = False
     grupo: str = GRUPO_TEST
     dataset: str = DATASET_SGIRETAIL
     #: Tope de reintentos ante 429. La API devuelve `Retry-After`; se respeta.
@@ -68,10 +75,16 @@ def cargar() -> Config:
     cliente = os.environ.get("CLIENT_ID", "").strip()
     secreto = os.environ.get("CLIENT_SECRET", "")
     sintetico = os.environ.get("SGIRETAIL_SINTETICO", "").strip().lower() in ("1", "true", "si")
+    audiencia = os.environ.get("API_AUDIENCE", "").strip()
+    sin_auth = os.environ.get("PERMITIR_SIN_AUTH", "").strip().lower() in ("1", "true", "si")
 
     avisos: list[str] = []
     por_az = not (tenant and cliente and secreto)
 
+    if sin_auth:
+        avisos.append(
+            "PERMITIR_SIN_AUTH activo: se sirve sin identidad. Sólo vale en local."
+        )
     if sintetico:
         avisos.append(
             "SGIRETAIL_SINTETICO activo: los datos son inventados, no salen del modelo"
@@ -86,6 +99,8 @@ def cargar() -> Config:
         tenant_id=tenant,
         client_id=cliente,
         client_secret=secreto,
+        audiencia=audiencia,
+        permitir_sin_auth=sin_auth,
         grupo=os.environ.get("GRUPO_POWERBI", GRUPO_TEST).strip() or GRUPO_TEST,
         dataset=os.environ.get("DATASET_SGIRETAIL", DATASET_SGIRETAIL).strip() or DATASET_SGIRETAIL,
         reintentos=_entero("REINTENTOS_429", 3),

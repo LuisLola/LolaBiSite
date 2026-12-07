@@ -26,6 +26,9 @@ Toda respuesta de datos lleva `datoHasta` (el `endTime` del último refresco
 completado) y `refrescoEnCurso`. Si el portal pinta un número, puede decir de
 cuándo es.
 
+En Azure toda llamada va con un token de Entra (ver [Quién puede llamar](#quién-puede-llamar));
+en local, con `PERMITIR_SIN_AUTH=true`, no hace falta nada:
+
 ```bash
 curl "http://localhost:7071/api/sgiretail"
 curl "http://localhost:7071/api/sgiretail/LOL_PBISGIRETAIL?top=5"
@@ -112,7 +115,9 @@ const r = await fetch(`${base}/api/sgiretail/LOL_PBISGIRETAIL?top=100`);
 const { valor, datoHasta } = await r.json();
 ```
 
-En Azure la URL lleva además la clave de función: `?code=<clave>`.
+Contra Azure, esa misma llamada necesita `Authorization: Bearer <token>` con un
+token para `api://f643ee67-…`. Desde SPFx lo da `AadHttpClient`; desde la
+terminal, `az account get-access-token`.
 
 ## Desplegar a Azure
 
@@ -132,12 +137,10 @@ Test` (hoy: `serviceaccountm365`, Luis Díaz, Ángel Aguado). El ajuste de
 inquilino «Service principals can use Power BI APIs» ya está activo; el script
 sólo lo comprueba.
 
-La clave de función no se imprime nunca:
-
-```bash
-az functionapp keys list -g rg-lch-automation -n lc-portalbi-sgiretail \
-  --query functionKeys.default -o tsv
-```
+El script también monta Easy Auth: crea la app registration, expone el ámbito
+`user_impersonation`, preautoriza la CLI de Azure —sin eso,
+`az account get-access-token` falla con `AADSTS65001: consent_required`—, exige
+asignación y da acceso a quien diga `-Autorizados`.
 
 ### Cuánto cuesta
 
@@ -165,13 +168,39 @@ Los modos 1 y 2 necesitan dos cosas del lado de Power BI, y sin ellas salen
 y el ajuste de inquilino **«Service principals can use Power BI APIs»** activo.
 `GET /api/salud` dice con cuál de los tres está leyendo y si Power BI contesta.
 
-## Seguridad
+## Quién puede llamar
 
-`auth_level=FUNCTION`: **esto sirve ventas reales**. En Azure hace falta la clave
-(`?code=`); en local, `func start` no la exige. La clave es suficiente para
-servidor-a-servidor y para desarrollo, y **no** lo es para un portal en el
-navegador: ahí iría dentro de un bundle público. Para eso, Easy Auth delante,
-como en la API de Operaciones.
+Delante hay **Easy Auth** (App Service Authentication) con la app registration
+`lc-portalbi-sgiretail-api` (`api://f643ee67-75ad-44b0-aff5-703abe2a0aed`).
+Valida el token de Entra —audiencia incluida— antes de que corra este código e
+inyecta `X-MS-CLIENT-PRINCIPAL-*`. El corte lo da `_autorizar()`: sin identidad,
+401 y no se lee nada del modelo.
+
+La aplicación **exige asignación**, así que no basta con ser del inquilino: hay
+que estar en la lista. Hoy están Luis Díaz y `serviceaccountm365`. Se añade gente
+en el parámetro `-Autorizados` del script de infraestructura, o desde
+*Aplicaciones empresariales → lc-portalbi-sgiretail-api → Usuarios y grupos*.
+
+```bash
+TOKEN=$(az account get-access-token \
+  --resource api://f643ee67-75ad-44b0-aff5-703abe2a0aed --query accessToken -o tsv)
+curl -H "Authorization: Bearer $TOKEN" "$BASE/sgiretail/LOL_PBISGIRETAIL?top=5"
+```
+
+`auth_level=ANONYMOUS` **no** quiere decir abierto: quiere decir que la puerta no
+es una *function key*. Una clave tendría que viajar dentro del bundle del portal,
+que es JavaScript público, y sería un secreto en el navegador.
+
+Easy Auth va en **`AllowAnonymous`**, no en «rechazar con 401». En modo rechazar
+devuelve 401 a todo preflight `OPTIONS`, y por especificación un preflight nunca
+lleva credenciales: el navegador bloquearía la llamada antes del GET. En
+`AllowAnonymous` sigue validando el token cuando viene; lo único que no hace es
+cortar. Corta el código.
+
+En local no hay Easy Auth: `PERMITIR_SIN_AUTH=true`. Ese ajuste en Azure dejaría
+el endpoint abierto a cualquiera, y `/api/salud` lo avisa.
+
+## Seguridad
 
 Lo que llega por la URL no entra nunca en el DAX sin pasar por la lista blanca
 que sale del propio modelo (`modelo.dax_filas` sólo recibe nombres que están en

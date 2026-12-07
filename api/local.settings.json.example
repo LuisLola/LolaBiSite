@@ -35,7 +35,18 @@
     "GRUPO_POWERBI": "ada8506c-8d95-45ab-a86b-962ad287a785",
     "DATASET_SGIRETAIL": "d60342f1-11a2-44a3-a79f-c4851b49d859",
 
-    "SGIRETAIL_SINTETICO": "false"
+    "SGIRETAIL_SINTETICO": "false",
+
+    "_comentario_auth": [
+      "En Azure quien autentica es Easy Auth, con la app registration",
+      "lc-portalbi-sgiretail-api, y el codigo exige el principal inyectado.",
+      "En local no hay Easy Auth delante: PERMITIR_SIN_AUTH deja pasar.",
+      "Si este ajuste aparece en Azure, el endpoint queda abierto a cualquiera",
+      "que sepa la URL; /api/salud lo avisa.",
+      "API_AUDIENCE solo se enseña en /api/salud, para diagnosticar."
+    ],
+    "PERMITIR_SIN_AUTH": "true",
+    "API_AUDIENCE": "api://f643ee67-75ad-44b0-aff5-703abe2a0aed"
   },
   "Host": {
     "CORS": "http://localhost:5173,http://localhost:4321",

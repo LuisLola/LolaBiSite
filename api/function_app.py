@@ -11,13 +11,28 @@ SÓLO LEE. Mismo camino que `/api/ops/compras` de la API de Operaciones:
 `ALTER`, `REFRESH` y cualquier verbo de escritura, y `shared/powerbi.py` no
 expone ningún método que escriba.
 
-LA CLAVE DE FUNCIÓN NO SOBRA
-----------------------------
-`auth_level=FUNCTION`: esto sirve **datos de ventas reales**, no una maqueta.
-Sin clave, cualquiera con la URL se lleva el modelo entero. En local `func start`
-no la exige; en Azure, sí. Si algún día lo consume el portal desde el navegador,
-la clave se queda corta —iría dentro de un bundle público— y toca poner Easy
-Auth delante, como en la API de Operaciones.
+QUIÉN PUEDE LLAMAR: EASY AUTH, NO UNA CLAVE
+--------------------------------------------
+Delante hay **Easy Auth** (App Service Authentication), que valida el token de
+Entra ID —audiencia incluida— antes de que este código exista, e inyecta las
+cabeceras `X-MS-CLIENT-PRINCIPAL-*`. El corte lo da `_autorizar()`: sin
+identidad inyectada, 401 y no se lee nada del modelo.
+
+`auth_level=ANONYMOUS` **no** significa abierto: significa que la puerta no es
+una *function key*. Una clave tendría que viajar dentro del bundle del portal,
+que es JavaScript público, y sería un secreto en el navegador. Con Easy Auth el
+token lo pone el usuario conectado y no hay nada que esconder en el cliente.
+
+Y OJO CON CÓMO SE CONFIGURA EASY AUTH
+--------------------------------------
+Va en **`AllowAnonymous`** («permitir peticiones no autenticadas»), NO en
+«rechazar con 401». En modo rechazar devuelve 401 a todo preflight `OPTIONS`, y
+por especificación un preflight nunca lleva credenciales: el navegador bloquea
+la llamada antes de intentar el GET. En `AllowAnonymous`, Easy Auth sigue
+validando el token cuando viene; lo único que no hace es cortar. Corta el código.
+
+En local no hay Easy Auth: `PERMITIR_SIN_AUTH=true` deja pasar, y `/api/salud`
+lo avisa. Ese ajuste en Azure dejaría el endpoint abierto a cualquiera.
 
 CACHE POR REFRESCO, NO POR RELOJ
 --------------------------------
@@ -27,6 +42,7 @@ TTL inventado sólo acierta por casualidad.
 """
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import os
@@ -41,7 +57,7 @@ from shared.powerbi import ClientePowerBI, PowerBIError
 
 log = logging.getLogger(__name__)
 
-app = func.FunctionApp(http_auth_level=func.AuthLevel.FUNCTION)
+app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
 
 _cfg: Config | None = None
 _cliente: ClientePowerBI | None = None
@@ -63,6 +79,44 @@ def _json(cuerpo, estado: int = 200) -> func.HttpResponse:
         mimetype="application/json",
         headers={"Cache-Control": "no-store"},
     )
+
+
+def _principal(req: func.HttpRequest) -> dict | None:
+    """La identidad que inyecta Easy Auth, o None si no vino ninguna."""
+    crudo = req.headers.get("X-MS-CLIENT-PRINCIPAL")
+    if not crudo:
+        return None
+    try:
+        return json.loads(base64.b64decode(crudo))
+    except Exception:
+        log.warning("X-MS-CLIENT-PRINCIPAL ilegible")
+        return None
+
+
+def _quien(principal: dict | None, req: func.HttpRequest) -> str:
+    """Para el log. Nunca para decidir: decidir es cosa de `_autorizar`.
+
+    Por orden de preferencia, no por el orden en que vengan los claims: un token
+    trae a la vez el `appid` del cliente —la CLI de Azure, por ejemplo— y el
+    `upn` de la persona. Interesa la persona; el cliente es el programa que usó.
+    """
+    if not principal:
+        return "sin-identidad"
+    claims = {c.get("typ"): c.get("val") for c in principal.get("claims", [])}
+    for tipo in ("preferred_username", "upn", "email", "unique_name", "appid"):
+        if claims.get(tipo):
+            return str(claims[tipo])
+    return req.headers.get("X-MS-CLIENT-PRINCIPAL-NAME", "entra")
+
+
+def _autorizar(req: func.HttpRequest, cfg: Config) -> tuple[str, func.HttpResponse | None]:
+    """`(quien, respuesta_de_error)`. Si hay error, no se lee nada del modelo."""
+    principal = _principal(req)
+    if principal is not None:
+        return _quien(principal, req), None
+    if cfg.permitir_sin_auth:
+        return "local", None
+    return "", _json({"error": "no autorizado"}, 401)
 
 
 def _fallo(e: Exception) -> func.HttpResponse:
@@ -159,6 +213,9 @@ def catalogo(req: func.HttpRequest) -> func.HttpResponse:
     """Qué hay en el modelo. Es la primera llamada: de aquí salen los nombres."""
     try:
         cfg, cliente = _servicio()
+        _, error = _autorizar(req, cfg)
+        if error:
+            return error
         sello, refresco = _sello(cliente, cfg)
         inv = _inventario(sello)
         return _json(
@@ -192,6 +249,9 @@ def consulta(req: func.HttpRequest) -> func.HttpResponse:
     """
     try:
         cfg, cliente = _servicio()
+        quien, error = _autorizar(req, cfg)
+        if error:
+            return error
         if cfg.sintetico:
             raise ConfigError("en modo sintético no hay motor DAX que consultar")
 
@@ -202,6 +262,7 @@ def consulta(req: func.HttpRequest) -> func.HttpResponse:
         if not dax.upper().startswith(("EVALUATE", "DEFINE")):
             raise ConfigError("el DAX tiene que empezar por EVALUATE o DEFINE")
 
+        log.info("consulta DAX quien=%s", quien)
         r = cliente.consultar(cfg.dataset, dax)
         return _json(
             {
@@ -221,6 +282,9 @@ def consulta(req: func.HttpRequest) -> func.HttpResponse:
 def esquema(req: func.HttpRequest) -> func.HttpResponse:
     try:
         cfg, cliente = _servicio()
+        _, error = _autorizar(req, cfg)
+        if error:
+            return error
         sello, _ = _sello(cliente, cfg)
         inv = _inventario(sello)
         nombre = _tabla_valida(req.route_params["tabla"], inv)
@@ -236,6 +300,9 @@ def tabla(req: func.HttpRequest) -> func.HttpResponse:
     """Filas de una tabla del modelo. `top` acota: esto es para probar, no exportar."""
     try:
         cfg, cliente = _servicio()
+        quien, error = _autorizar(req, cfg)
+        if error:
+            return error
         sello, refresco = _sello(cliente, cfg)
         inv = _inventario(sello)
         nombre = _tabla_valida(req.route_params["tabla"], inv)
@@ -245,7 +312,7 @@ def tabla(req: func.HttpRequest) -> func.HttpResponse:
         filas, segundos = _filas(nombre, top, sello)
         de_cache = _filas.cache_info().hits > antes
 
-        log.info("sgiretail tabla=%s top=%s cache=%s", nombre, top, de_cache)
+        log.info("sgiretail tabla=%s top=%s cache=%s quien=%s", nombre, top, de_cache, quien)
         return _json(
             {
                 "tabla": nombre,
@@ -266,12 +333,19 @@ def tabla(req: func.HttpRequest) -> func.HttpResponse:
 
 @app.route(route="salud", methods=["GET"])
 def salud(req: func.HttpRequest) -> func.HttpResponse:
-    """Sin datos de negocio: dice con qué identidad lee y cuándo refrescó el modelo."""
+    """Sin datos de negocio: dice con qué identidad lee y cuándo refrescó el modelo.
+
+    No exige autorización a propósito: es el diagnóstico, y tiene que poder
+    contestar justo cuando la autorización es lo que está fallando. Dice si la
+    petición traía identidad, que es la mitad de las preguntas de «no me deja».
+    """
     try:
         cfg, cliente = _servicio()
         cuerpo = {
             "ok": True,
             "origen": "sintetico" if cfg.sintetico else "modelo semantico",
+            "quienLlama": _quien(_principal(req), req),
+            "audiencia": cfg.audiencia or None,
             # Mismo orden que `powerbi._token_valido`: si no coincide, el
             # diagnóstico miente sobre qué identidad está leyendo.
             "modoToken": (

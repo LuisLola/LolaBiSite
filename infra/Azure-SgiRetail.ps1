@@ -60,7 +60,17 @@ param(
     [string] $GrupoPowerBI    = 'ada8506c-8d95-45ab-a86b-962ad287a785',
 
     #: Origenes que pueden llamar desde un navegador. El resto, 403 del propio Azure.
-    [string[]] $Cors = @('http://localhost:5173', 'http://localhost:4321')
+    [string[]] $Cors = @('http://localhost:5173', 'http://localhost:4321'),
+
+    #: App registration que expone este API. Es la audiencia que valida Easy Auth.
+    [string] $AppRegistro = 'lc-portalbi-sgiretail-api',
+
+    #: Quien puede llamar. La aplicacion exige asignacion, asi que un usuario del
+    #: inquilino que no este en esta lista recibe un token pero no entra.
+    [string[]] $Autorizados = @(
+        'luisdiaz@lolacasademunt.com',
+        'serviceaccountm365@lolacasademunt.com'
+    )
 )
 
 Set-StrictMode -Version Latest
@@ -258,7 +268,140 @@ if (-not $SoloDesplegar) {
     }
 
     # ─────────────────────────────────────────────────────────────────────────
-    Paso '8. CORS'
+    Paso '8. Easy Auth: app registration, asignacion y autenticacion'
+    # ─────────────────────────────────────────────────────────────────────────
+    # La puerta NO es una function key: una clave tendria que viajar dentro del
+    # bundle del portal, que es JavaScript publico. Easy Auth valida el token de
+    # Entra antes de que corra el codigo, e inyecta X-MS-CLIENT-PRINCIPAL-*.
+    #
+    # UNAUTHENTICATED ACTION = AllowAnonymous, NO Return401. En Return401, Easy
+    # Auth responde 401 a todo preflight OPTIONS, y por especificacion un
+    # preflight nunca lleva credenciales: el navegador bloquea la llamada antes
+    # de intentar el GET. En AllowAnonymous sigue validando el token cuando
+    # viene; el que corta es `_autorizar()` en function_app.py.
+    $appReg = (AzJson ad app list --display-name $AppRegistro) | Select-Object -First 1
+    if ($appReg) {
+        Salto "app registration $AppRegistro ($($appReg.appId))"
+    } elseif ($CheckOnly) {
+        Falta "app registration $AppRegistro (se crearia)"
+    } else {
+        $appReg = AzJson ad app create --display-name $AppRegistro --sign-in-audience AzureADMyOrg
+        if (-not $appReg) { throw "no se pudo crear la app registration $AppRegistro" }
+        $r = Az ad app update --id $appReg.appId --identifier-uris "api://$($appReg.appId)"
+        if (-not $r.Ok) { Aviso "no se pudo poner el App ID URI: $($r.Texto)" }
+        Ok "app registration $AppRegistro ($($appReg.appId))"
+    }
+
+    if ($appReg -and -not $CheckOnly) {
+        $audiencia = "api://$($appReg.appId)"
+
+        # UN AMBITO EXPUESTO, Y LA CLI PREAUTORIZADA
+        # ------------------------------------------
+        # Sin esto, `az account get-access-token --resource api://...` falla con
+        # AADSTS65001 'the user or administrator has not consented': la CLI de
+        # Azure es una aplicacion cliente mas y necesita consentimiento para
+        # pedir un token de esta API. Preautorizarla equivale a darlo de una vez,
+        # y es lo que permite probar desde la terminal o desde un agente sin
+        # montar un flujo de login interactivo.
+        $CLI_AZURE = '04b07795-8ddb-461a-bbee-02f9e1bf7b46'
+        $appObj = AzJson rest --method GET --url "https://graph.microsoft.com/v1.0/applications/$($appReg.id)"
+        $ambito = $null
+        if ((Tiene $appObj 'api') -and (Tiene $appObj.api 'oauth2PermissionScopes')) {
+            $ambito = @($appObj.api.oauth2PermissionScopes) | Where-Object { $_.value -eq 'user_impersonation' } | Select-Object -First 1
+        }
+        if ($ambito) {
+            Salto 'ambito user_impersonation'
+        } else {
+            $idAmbito = [guid]::NewGuid().ToString()
+            $cuerpo = @{ api = @{ oauth2PermissionScopes = @(@{
+                id = $idAmbito; value = 'user_impersonation'; type = 'User'; isEnabled = $true
+                adminConsentDisplayName = 'Leer el modelo SgiRetail'
+                adminConsentDescription = 'Permite leer el modelo semantico SgiRetail en nombre del usuario conectado.'
+                userConsentDisplayName  = 'Leer el modelo SgiRetail'
+                userConsentDescription  = 'Permite leer el modelo semantico SgiRetail en tu nombre.'
+            }) } }
+            $r = AzRest PATCH "https://graph.microsoft.com/v1.0/applications/$($appReg.id)" $null $cuerpo
+            if ($r.Ok) { Ok 'ambito user_impersonation'; $ambito = @{ id = $idAmbito } }
+            else { Aviso "no se pudo exponer el ambito: $($r.Texto)" }
+        }
+
+        if ($ambito) {
+            $yaCli = $false
+            if ((Tiene $appObj 'api') -and (Tiene $appObj.api 'preAuthorizedApplications')) {
+                $yaCli = @($appObj.api.preAuthorizedApplications | Where-Object { $_.appId -eq $CLI_AZURE }).Count -gt 0
+            }
+            if ($yaCli) {
+                Salto 'CLI de Azure preautorizada'
+            } else {
+                $cuerpo = @{ api = @{ preAuthorizedApplications = @(@{
+                    appId = $CLI_AZURE; delegatedPermissionIds = @($ambito.id)
+                }) } }
+                $r = AzRest PATCH "https://graph.microsoft.com/v1.0/applications/$($appReg.id)" $null $cuerpo
+                if ($r.Ok) { Ok 'CLI de Azure preautorizada' } else { Aviso "no se pudo preautorizar la CLI: $($r.Texto)" }
+            }
+        }
+
+        # Entidad de servicio: es lo que se ve en 'Aplicaciones empresariales' y
+        # donde viven las asignaciones de usuario.
+        $sp = (AzJson ad sp list --filter "appId eq '$($appReg.appId)'") | Select-Object -First 1
+        if (-not $sp) {
+            $sp = AzJson ad sp create --id $appReg.appId
+            if ($sp) { Ok 'entidad de servicio creada' } else { Aviso 'no se pudo crear la entidad de servicio' }
+        } else { Salto 'entidad de servicio' }
+
+        if ($sp) {
+            # Sin esto, CUALQUIER usuario del inquilino que pida un token entra.
+            $r = Az rest --method PATCH --url "https://graph.microsoft.com/v1.0/servicePrincipals/$($sp.id)" `
+                --headers 'Content-Type=application/json' --body '{"appRoleAssignmentRequired": true}'
+            if ($r.Ok) { Ok 'la aplicacion exige asignacion' } else { Aviso "no se pudo exigir asignacion: $($r.Texto)" }
+
+            $asignados = AzJson rest --method GET --url "https://graph.microsoft.com/v1.0/servicePrincipals/$($sp.id)/appRoleAssignedTo"
+            $yaIds = @()
+            if (Tiene $asignados 'value') { $yaIds = @($asignados.value | ForEach-Object { $_.principalId }) }
+
+            foreach ($upn in $Autorizados) {
+                $u = AzJson ad user show --id $upn
+                if (-not $u) { Aviso "no existe el usuario $upn"; continue }
+                if ($yaIds -contains $u.id) { Salto "acceso de $upn"; continue }
+                # appRoleId todo ceros = 'acceso por defecto', que es lo que hay
+                # cuando la aplicacion no define roles propios.
+                $cuerpo = @{ principalId = $u.id; resourceId = $sp.id; appRoleId = '00000000-0000-0000-0000-000000000000' }
+                $r = AzRest POST "https://graph.microsoft.com/v1.0/servicePrincipals/$($sp.id)/appRoleAssignedTo" $null $cuerpo
+                if ($r.Ok) { Ok "acceso de $upn" } else { Aviso "no se pudo dar acceso a $upn : $($r.Texto)" }
+            }
+        }
+
+        # Una Function App nueva nace con la configuracion de auth v1, y los
+        # comandos `az webapp auth` son v2: mezclarlos da
+        # 'Cannot use auth v2 commands when the app is using auth v1'. La
+        # migracion no toca nada mas: v1 esta vacio.
+        $version = AzJson webapp auth config-version show -g $ResourceGroup -n $FunctionAppName
+        if ((Tiene $version 'configVersion') -and $version.configVersion -eq 'v1') {
+            $r = Az webapp auth config-version upgrade -g $ResourceGroup -n $FunctionAppName --only-show-errors
+            if ($r.Ok) { Ok 'configuracion de auth migrada a v2' } else { Aviso "no se pudo migrar a auth v2: $($r.Texto)" }
+        } else {
+            Salto 'configuracion de auth ya en v2'
+        }
+
+        $r = Az webapp auth microsoft update -g $ResourceGroup -n $FunctionAppName `
+            --client-id $appReg.appId `
+            --issuer "https://sts.windows.net/$($cuenta.tenantId)/" `
+            --allowed-audiences $audiencia `
+            --yes --only-show-errors
+        if ($r.Ok) { Ok "proveedor de Entra configurado ($audiencia)" } else { Aviso "no se pudo configurar Entra: $($r.Texto)" }
+
+        $r = Az webapp auth update -g $ResourceGroup -n $FunctionAppName `
+            --enabled true --action AllowAnonymous `
+            --redirect-provider azureactivedirectory --only-show-errors
+        if ($r.Ok) { Ok 'Easy Auth activo, en AllowAnonymous' } else { Aviso "no se pudo activar Easy Auth: $($r.Texto)" }
+
+        $r = Az functionapp config appsettings set -n $FunctionAppName -g $ResourceGroup `
+            --settings "API_AUDIENCE=$audiencia" --only-show-errors
+        if ($r.Ok) { Ok 'API_AUDIENCE' } else { Aviso "no se pudo poner API_AUDIENCE: $($r.Texto)" }
+    }
+
+    # ─────────────────────────────────────────────────────────────────────────
+    Paso '8b. CORS'
     # ─────────────────────────────────────────────────────────────────────────
     if (-not $CheckOnly) {
         $actuales = AzJson functionapp cors show -n $FunctionAppName -g $ResourceGroup
