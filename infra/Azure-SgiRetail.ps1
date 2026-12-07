@@ -119,6 +119,10 @@ function AzRest {
     try { return Az @argumentos } finally { if ($tmp) { Remove-Item $tmp -Force -ErrorAction SilentlyContinue } }
 }
 
+# StrictMode: una propiedad ausente no es $null, es un error. Una Function App
+# recien creada no trae `identity` en su JSON, asi que se pregunta antes de leer.
+function Tiene { param($o, [string] $p) $o -and ($o.PSObject.Properties.Name -contains $p) }
+
 Paso "Suscripcion"
 $r = Az account set --subscription $SubscriptionId
 if (-not $r.Ok) { throw "no se pudo seleccionar la suscripcion: $($r.Texto)" }
@@ -189,7 +193,7 @@ if (-not $SoloDesplegar) {
     # ─────────────────────────────────────────────────────────────────────────
     Paso '4. Identidad administrada'
     # ─────────────────────────────────────────────────────────────────────────
-    if ($app -and $app.identity -and $app.identity.principalId) {
+    if ((Tiene $app 'identity') -and (Tiene $app.identity 'principalId') -and $app.identity.principalId) {
         $principalId = $app.identity.principalId
         Salto "identidad de sistema $principalId"
     } elseif ($CheckOnly) {
@@ -258,7 +262,7 @@ if (-not $SoloDesplegar) {
     # ─────────────────────────────────────────────────────────────────────────
     if (-not $CheckOnly) {
         $actuales = AzJson functionapp cors show -n $FunctionAppName -g $ResourceGroup
-        $ya = if ($actuales -and $actuales.allowedOrigins) { @($actuales.allowedOrigins) } else { @() }
+        $ya = if ((Tiene $actuales 'allowedOrigins') -and $actuales.allowedOrigins) { @($actuales.allowedOrigins) } else { @() }
         foreach ($o in $Cors) {
             if ($ya -contains $o) { Salto "CORS $o" ; continue }
             $r = Az functionapp cors add -n $FunctionAppName -g $ResourceGroup --allowed-origins $o --only-show-errors
