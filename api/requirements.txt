@@ -1,0 +1,4 @@
+# Runtime de la Function. `azure-functions` lo gestiona el host; en el resto se
+# fija un rango para que una mayor no rompa el despliegue.
+azure-functions>=1.21,<2.0
+requests>=2.32,<3.0

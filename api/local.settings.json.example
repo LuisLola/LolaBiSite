@@ -1,0 +1,44 @@
+{
+  "_comentario": [
+    "Copia este fichero a `local.settings.json` (está en .gitignore y NO se sube).",
+    "",
+    "IDENTIDAD CONTRA POWER BI, por orden de preferencia:",
+    "  1. En Azure: identidad administrada de la Function. Sin secreto en ningún sitio.",
+    "  2. CLIENT_ID + CLIENT_SECRET (client_credentials). En Azure, CLIENT_SECRET va",
+    "     como referencia a Key Vault, nunca como valor:",
+    "     @Microsoft.KeyVault(SecretUri=https://<vault>.vault.azure.net/secrets/<nombre>/)",
+    "  3. En local, sin nada de lo anterior: el token sale de `az account get-access-token`,",
+    "     es decir del usuario que tenga `az login` hecho. Es el modo más cómodo para",
+    "     desarrollar y el único que no necesita dar de alta nada.",
+    "",
+    "Los modos 1 y 2 necesitan además, en Power BI: el servicio principal con acceso",
+    "al área de trabajo (rol Viewer basta) y el ajuste de inquilino",
+    "'Service principals can use Power BI APIs' activo. Sin eso salen 401/403 y",
+    "/api/salud lo dice.",
+    "",
+    "SGIRETAIL_SINTETICO=true sirve datos inventados con el esquema real y no toca",
+    "Power BI. Para programar el portal sin acceso al área de trabajo."
+  ],
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "python",
+    "AzureWebJobsStorage": "",
+
+    "TENANT_ID": "",
+    "CLIENT_ID": "",
+    "CLIENT_SECRET": "",
+
+    "_comentario_modelo": [
+      "Área de trabajo `PowerBI Lola :: Test` y modelo SgiRetail. Los valores por",
+      "defecto ya son estos; están aquí para poder apuntar a otro sin tocar código."
+    ],
+    "GRUPO_POWERBI": "ada8506c-8d95-45ab-a86b-962ad287a785",
+    "DATASET_SGIRETAIL": "d60342f1-11a2-44a3-a79f-c4851b49d859",
+
+    "SGIRETAIL_SINTETICO": "false"
+  },
+  "Host": {
+    "CORS": "http://localhost:5173,http://localhost:4321",
+    "CORSCredentials": false
+  }
+}

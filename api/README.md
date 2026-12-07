@@ -1,0 +1,159 @@
+# API del Portal BI · modelo semántico SgiRetail
+
+Azure Function (Python, modelo v2) que lee el **modelo semántico SgiRetail** de
+Power BI y lo sirve como JSON, para poder programar el portal en React sin
+tocar Power BI desde el navegador.
+
+Mismo camino que `/api/ops/compras` de la API de Operaciones
+(`Lola-Seguimiento-Compras`): `POST executeQueries`, que **sólo admite
+`EVALUATE`**. El cliente (`shared/powerbi.py`) está copiado de ahí sin cambios;
+no expone ningún método que escriba.
+
+- Área de trabajo: `PowerBI Lola :: Test` (`ada8506c-…`)
+- Modelo: `SgiRetail` (`d60342f1-…`), 25 tablas, refresco programado
+
+## Endpoints
+
+| Ruta | Qué devuelve |
+|---|---|
+| `GET /api/sgiretail` | las tablas del modelo: nombre, oculta, nº de columnas |
+| `GET /api/sgiretail/{tabla}` | filas · `?top=100` (máximo 1000) |
+| `GET /api/sgiretail/{tabla}/esquema` | columnas y tipos de esa tabla |
+| `POST /api/sgiretail/consulta` | DAX propio: `{"dax": "EVALUATE ..."}` |
+| `GET /api/salud` | identidad con la que lee, modelo y último refresco |
+
+Toda respuesta de datos lleva `datoHasta` (el `endTime` del último refresco
+completado) y `refrescoEnCurso`. Si el portal pinta un número, puede decir de
+cuándo es.
+
+```bash
+curl "http://localhost:7071/api/sgiretail"
+curl "http://localhost:7071/api/sgiretail/LOL_PBISGIRETAIL?top=5"
+curl -X POST http://localhost:7071/api/sgiretail/consulta \
+  -H "Content-Type: application/json" \
+  -d '{"dax":"EVALUATE SUMMARIZECOLUMNS(LOL_PBISGIRETAIL[Temporada], \"eur\", [Ventas])"}'
+```
+
+```jsonc
+// GET /api/sgiretail/LOL_PBISGIRETAIL?top=2   (datos reales, 07/12/2026)
+{
+  "tabla": "LOL_PBISGIRETAIL",
+  "top": 2, "filas": 2,
+  "datoHasta": "2026-12-07T07:19:43.593Z",
+  "refrescoEnCurso": false,
+  "deCache": false,
+  "segundosConsulta": 0.41,
+  "valor": [
+    {
+      "Ticket": "VTI - 4-E015L - 00 - 6099",
+      "TicketData": "2024-09-25T00:00:00",
+      "ItemCode": "LF2415027.00B.XS",
+      "Quantity": 1.0,
+      "LineTotal": 119.0,
+      "Temporada": "S25",
+      "WhsCode": "4-E015L"
+      // … 26 columnas
+    }
+  ]
+}
+```
+
+Las claves de cada fila vienen **sin el prefijo de tabla**: `Temporada`, no
+`LOL_PBISGIRETAIL[Temporada]`. Si dos columnas chocasen al quitarlo, esa se
+queda con la clave entera; ninguna se pierde en silencio.
+
+## Las 25 tablas del modelo
+
+Leídas del propio modelo el 07/12/2026 con `INFO.VIEW.TABLES()`. La API no tiene
+ninguna lista escrita a mano: si el modelo cambia, la API cambia sola.
+
+| Tabla | Columnas | |
+|---|---:|---|
+| `LOL_PBISGIRETAIL` | 26 | las ventas, el hecho principal |
+| `LOL_PBIMODELITEM` | 59 | catálogo de producto |
+| `Calendario` | 36 | |
+| `LOL_PBITIENDAS` | 18 | |
+| `LOL_PBITRAFICOTIENDAS` | 11 | |
+| `LOL_PBISEASON` | 10 | |
+| `LOL_PBIOBJETIVOSRETAIL` | 5 | |
+| `DimensionesB2C1/2/3`, `FechaHastaSelector`, `OrdenSelector`, `PeriodoSelector`, `ParamTopN` | 2–4 | tablas de selección del informe |
+| `MedidasRetail`, `MedidasCanales`, `MedidasCatalogo`, `MedidasTrafico`, `MedidasIndicadores`, `MedidasObjetivosRetail`, `MedidasCalculadasRetailOnline`, `MedidasDesempeño`, `MedidasSelector`, `MedidasB2C1`, `UltimaActualizacion` | 2–5 | contenedores de medidas |
+
+Las tablas de medidas casi no tienen filas: lo que interesa de ellas son las
+medidas (`[Ventas]`, `[Cantidad]`…), y ésas se piden con
+`POST /api/sgiretail/consulta`, agregando por la dimensión que haga falta.
+
+> **Ojo con las medidas YTD.** Cuelgan de `FechaHastaSelector`, que en el informe
+> es una segmentación. Llamadas desde la API sin filtrar nada caen a `TODAY()` y
+> devuelven cero, y un cero no parece un error: parece un dato. Para sumas usa
+> las medidas base `[Ventas]` y `[Cantidad]`. Lo documenta
+> `Lola-Seguimiento-Compras/docs/analisis/07-lectura-modelo-semantico.md`.
+
+## Arrancar en local
+
+```bash
+cd api
+python -m venv .venv && .venv/Scripts/activate      # Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+cp local.settings.json.example local.settings.json
+az login                                            # el token sale de aquí en local
+func start                                          # http://localhost:7071
+```
+
+Hace falta [Azure Functions Core Tools v4](https://learn.microsoft.com/azure/azure-functions/functions-run-local)
+y Python 3.11 o superior.
+
+Desde React, con Vite en `localhost:5173` (el CORS de `local.settings.json` ya lo
+permite):
+
+```ts
+const base = import.meta.env.VITE_API_SGIRETAIL ?? 'http://localhost:7071';
+const r = await fetch(`${base}/api/sgiretail/LOL_PBISGIRETAIL?top=100`);
+const { valor, datoHasta } = await r.json();
+```
+
+En Azure la URL lleva además la clave de función: `?code=<clave>`.
+
+## Identidad
+
+Por orden de preferencia, lo resuelve `shared/powerbi.py`:
+
+1. **Identidad administrada** de la Function (en Azure). Sin secretos.
+2. `CLIENT_ID` + `CLIENT_SECRET`. El secreto, por referencia a Key Vault.
+3. **`az account get-access-token`** (sólo local): el usuario que tenga `az login`.
+
+Los modos 1 y 2 necesitan dos cosas del lado de Power BI, y sin ellas salen
+401/403: el servicio principal con acceso al área de trabajo (rol *Viewer* basta)
+y el ajuste de inquilino **«Service principals can use Power BI APIs»** activo.
+`GET /api/salud` dice con cuál de los tres está leyendo y si Power BI contesta.
+
+## Seguridad
+
+`auth_level=FUNCTION`: **esto sirve ventas reales**. En Azure hace falta la clave
+(`?code=`); en local, `func start` no la exige. La clave es suficiente para
+servidor-a-servidor y para desarrollo, y **no** lo es para un portal en el
+navegador: ahí iría dentro de un bundle público. Para eso, Easy Auth delante,
+como en la API de Operaciones.
+
+Lo que llega por la URL no entra nunca en el DAX sin pasar por la lista blanca
+que sale del propio modelo (`modelo.dax_filas` sólo recibe nombres que están en
+`INFO.VIEW.TABLES()`), y `top` se valida como entero en `1..1000`.
+
+## Modo sin Power BI
+
+`SGIRETAIL_SINTETICO=true` sirve filas inventadas con los nombres y tipos reales
+del espejo de SAP (`datos.py` + `tablas.json`, sacados del diccionario de datos
+de `Lola-Migracion-Azure`). Es para programar sin acceso al área de trabajo. No
+hay DAX en ese modo, y las tablas son las diez del espejo de SAP, no las 25 del
+modelo.
+
+## Comprobación
+
+```bash
+python modelo.py     # OK · inventario, DAX y limpieza de filas
+python datos.py      # OK · 10 tablas · 500 filas cada una
+```
+
+Sin red: comprueban que el ruido de Power BI (`LocalDateTable_*`) no se sirve,
+que `top` fuera de rango no genera DAX, que la comilla simple se escapa y que al
+quitar el prefijo de tabla no se pierde ninguna columna.
