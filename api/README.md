@@ -217,10 +217,14 @@ modelo.
 ## Comprobación
 
 ```bash
-python modelo.py     # OK · inventario, DAX y limpieza de filas
-python datos.py      # OK · 10 tablas · 500 filas cada una
+python prueba_api.py   # OK · sintetico, modelo, 403 traducido, Easy Auth
+python modelo.py       # OK · inventario, DAX y limpieza de filas
+python datos.py        # OK · 10 tablas · 500 filas cada una
 ```
 
-Sin red: comprueban que el ruido de Power BI (`LocalDateTable_*`) no se sirve,
-que `top` fuera de rango no genera DAX, que la comilla simple se escapa y que al
-quitar el prefijo de tabla no se pierde ninguna columna.
+Ninguna toca la red ni necesita token: `prueba_api.py` invoca las funciones con
+un `HttpRequest` fabricado y un Power BI de mentira. Comprueban que el ruido de
+Power BI (`LocalDateTable_*`) no se sirve, que `top` fuera de rango no llega a
+generar DAX, que lo que llega por la URL no entra en la consulta si no está en
+el modelo, que un 403 de Power BI se traduce a 502 diciendo qué revisar —y no a
+un cero—, y que **sin el principal de Easy Auth no se lee nada del modelo**.
