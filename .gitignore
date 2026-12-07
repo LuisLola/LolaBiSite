@@ -18,3 +18,7 @@ graphify-out/
 # Cache de la herramienta de critica de diseno (impeccable)
 .impeccable/
 spfx/jest-output/
+# API de pruebas (Azure Functions)
+api/local.settings.json
+api/.venv/
+__pycache__/

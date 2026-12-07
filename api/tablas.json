@@ -1,0 +1,1704 @@
+{
+ "tablas": {
+  "catalogoproducto": {
+   "dataverse": "crc9a_catalogoproducto",
+   "columnas": [
+    {
+     "nombre": "activoinacatalog",
+     "dataverse": "crc9a_activoinacatalog",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "activoretail",
+     "dataverse": "crc9a_activoretail",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "alias",
+     "dataverse": "crc9a_alias",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "capsula",
+     "dataverse": "crc9a_capsula",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "catalogoproductoid",
+     "dataverse": "crc9a_catalogoproductoid",
+     "tipo": "uniqueidentifier",
+     "obligatoria": true
+    },
+    {
+     "nombre": "categoria",
+     "dataverse": "crc9a_categoria",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "codigoa3",
+     "dataverse": "crc9a_codigoa3",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "codigodecolor",
+     "dataverse": "crc9a_codigodecolor",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "codigodefamilia",
+     "dataverse": "crc9a_codigodefamilia",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "codigodeproveedor",
+     "dataverse": "crc9a_codigodeproveedor",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "codigodetalla",
+     "dataverse": "crc9a_codigodetalla",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "codigodetemporada",
+     "dataverse": "crc9a_codigodetemporada",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "codigoean13",
+     "dataverse": "crc9a_codigoean13",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "codigofamiliaagregada",
+     "dataverse": "crc9a_codigofamiliaagregada",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "codigosubfamilia",
+     "dataverse": "crc9a_codigosubfamilia",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "codigotallaje",
+     "dataverse": "crc9a_codigotallaje",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "composicionmodelen",
+     "dataverse": "crc9a_composicionmodelen",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "composicionmodelo",
+     "dataverse": "crc9a_composicionmodelo",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "congelado",
+     "dataverse": "crc9a_congelado",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "controldecalidad",
+     "dataverse": "crc9a_controldecalidad",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "descripcioncolor",
+     "dataverse": "crc9a_descripcioncolor",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "descripcioncoloren",
+     "dataverse": "crc9a_descripcioncoloren",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "descripcionfamiliaagregada",
+     "dataverse": "crc9a_descripcionfamiliaagregada",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "descripcionlarga",
+     "dataverse": "crc9a_descripcionlarga",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "descripcionlargaen",
+     "dataverse": "crc9a_descripcionlargaen",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "descripcionmodelo",
+     "dataverse": "crc9a_descripcionmodelo",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "descripcionmodeloen",
+     "dataverse": "crc9a_descripcionmodeloen",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "descripciontalla",
+     "dataverse": "crc9a_descripciontalla",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "descripciontallaje",
+     "dataverse": "crc9a_descripciontallaje",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "externalprimarykey",
+     "dataverse": "crc9a_externalprimarykey",
+     "tipo": "nvarchar",
+     "obligatoria": true
+    },
+    {
+     "nombre": "fechacomunicacion",
+     "dataverse": "crc9a_fechacomunicacion",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "grupodeart",
+     "dataverse": "crc9a_grupodeart",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "idmodelo",
+     "dataverse": "crc9a_idmodelo",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "itemcode",
+     "dataverse": "crc9a_itemcode",
+     "tipo": "nvarchar",
+     "obligatoria": true
+    },
+    {
+     "nombre": "largodeprendacolgado",
+     "dataverse": "crc9a_largodeprendacolgado",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "material",
+     "dataverse": "crc9a_material",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "nombredeproveedor",
+     "dataverse": "crc9a_nombredeproveedor",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "nombrefamilia",
+     "dataverse": "crc9a_nombrefamilia",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "nombretemporada",
+     "dataverse": "crc9a_nombretemporada",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "paisdeorigen",
+     "dataverse": "crc9a_paisdeorigen",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "partidaarancelaria",
+     "dataverse": "crc9a_partidaarancelaria",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "pesoinformado",
+     "dataverse": "crc9a_pesoinformado",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "planchaenrmt",
+     "dataverse": "crc9a_planchaenrmt",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "pvpespanayportugal",
+     "dataverse": "crc9a_pvpespanayportugal",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "pvpeuropa",
+     "dataverse": "crc9a_pvpeuropa",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "pvpgrecia",
+     "dataverse": "crc9a_pvpgrecia",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "pvppolonia",
+     "dataverse": "crc9a_pvppolonia",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "pvpsuecia",
+     "dataverse": "crc9a_pvpsuecia",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "pvpsuiza",
+     "dataverse": "crc9a_pvpsuiza",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "referenciamodelo",
+     "dataverse": "crc9a_referenciamodelo",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "sostenible",
+     "dataverse": "crc9a_sostenible",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "subfamilia",
+     "dataverse": "crc9a_subfamilia",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "tipo",
+     "dataverse": "crc9a_tipo",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "tipoalmacenaje",
+     "dataverse": "crc9a_tipoalmacenaje",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "totalcompra",
+     "dataverse": "crc9a_totalcompra",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "ugsploltotallook",
+     "dataverse": "crc9a_ugsploltotallook",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "ulolrefedis",
+     "dataverse": "crc9a_ulolrefedis",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "urlimagenproducto",
+     "dataverse": "crc9a_urlimagenproducto",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    }
+   ]
+  },
+  "lol_pbib2bsalesorder": {
+   "dataverse": "crc9a_lol_pbib2bsalesorder",
+   "columnas": [
+    {
+     "nombre": "canceled",
+     "dataverse": "crc9a_canceled",
+     "tipo": "nvarchar",
+     "obligatoria": true
+    },
+    {
+     "nombre": "cardcode",
+     "dataverse": "crc9a_cardcode",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "countrycode",
+     "dataverse": "crc9a_countrycode",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "currency",
+     "dataverse": "crc9a_currency",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "discamtcommercialeur",
+     "dataverse": "crc9a_discamtcommercialeur",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "discamtfinancialeur",
+     "dataverse": "crc9a_discamtfinancialeur",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "discprcntheader",
+     "dataverse": "crc9a_discprcntheader",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "discprcntline",
+     "dataverse": "crc9a_discprcntline",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "docdate",
+     "dataverse": "crc9a_docdate",
+     "tipo": "datetime2(3)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "docduedate",
+     "dataverse": "crc9a_docduedate",
+     "tipo": "datetime2(3)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "docentry",
+     "dataverse": "crc9a_docentry",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "docnum",
+     "dataverse": "crc9a_docnum",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "docstatus",
+     "dataverse": "crc9a_docstatus",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "dvfechacomunicacion",
+     "dataverse": "crc9a_dvfechacomunicacion",
+     "tipo": "datetime2(3)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "dvnombre",
+     "dataverse": "crc9a_dvnombre",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "expnsalloceur",
+     "dataverse": "crc9a_expnsalloceur",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "externalprimarykey",
+     "dataverse": "crc9a_externalprimarykey",
+     "tipo": "nvarchar",
+     "obligatoria": false
+    },
+    {
+     "nombre": "fechacomunicacion",
+     "dataverse": "crc9a_fechacomunicacion",
+     "tipo": "datetime2(3)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "grossamteur",
+     "dataverse": "crc9a_grossamteur",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "importebrutolc",
+     "dataverse": "crc9a_importebrutolc",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "inadis",
+     "dataverse": "crc9a_inadis",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "inaped",
+     "dataverse": "crc9a_inaped",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "incidencecode",
+     "dataverse": "crc9a_incidencecode",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "incidencetype",
+     "dataverse": "crc9a_incidencetype",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "isincidence",
+     "dataverse": "crc9a_isincidence",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "itemcode",
+     "dataverse": "crc9a_itemcode",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "linenum",
+     "dataverse": "crc9a_linenum",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "linestatus",
+     "dataverse": "crc9a_linestatus",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "linetotallc",
+     "dataverse": "crc9a_linetotallc",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "lineuid",
+     "dataverse": "crc9a_lineuid",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "lol_pbib2bsalesorderid",
+     "dataverse": "crc9a_lol_pbib2bsalesorderid",
+     "tipo": "uniqueidentifier",
+     "obligatoria": true
+    },
+    {
+     "nombre": "netamteur",
+     "dataverse": "crc9a_netamteur",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "openqty",
+     "dataverse": "crc9a_openqty",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "pickidno",
+     "dataverse": "crc9a_pickidno",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "pricebefdieur",
+     "dataverse": "crc9a_pricebefdieur",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "pricebefdilc",
+     "dataverse": "crc9a_pricebefdilc",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "priceeur",
+     "dataverse": "crc9a_priceeur",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "pricelc",
+     "dataverse": "crc9a_pricelc",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "qty",
+     "dataverse": "crc9a_qty",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "rate",
+     "dataverse": "crc9a_rate",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "reposicion",
+     "dataverse": "crc9a_reposicion",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "rmamotivecod",
+     "dataverse": "crc9a_rmamotivecod",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "season",
+     "dataverse": "crc9a_season",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "slpcode",
+     "dataverse": "crc9a_slpcode",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "source",
+     "dataverse": "crc9a_source",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "totalexpnseur",
+     "dataverse": "crc9a_totalexpnseur",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "totalwithexpnseur",
+     "dataverse": "crc9a_totalwithexpnseur",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "transporte",
+     "dataverse": "crc9a_transporte",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "usersign",
+     "dataverse": "crc9a_usersign",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "whscode",
+     "dataverse": "crc9a_whscode",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    }
+   ]
+  },
+  "lol_pbipurchaseorders": {
+   "dataverse": "crc9a_lol_pbipurchaseorders",
+   "columnas": [
+    {
+     "nombre": "basedocumentinternalkey",
+     "dataverse": "crc9a_basedocumentinternalkey",
+     "tipo": "nvarchar",
+     "obligatoria": true
+    },
+    {
+     "nombre": "basedocumentlineinternalkey",
+     "dataverse": "crc9a_basedocumentlineinternalkey",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "basedocumenttypecode",
+     "dataverse": "crc9a_basedocumenttypecode",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "canceled",
+     "dataverse": "crc9a_canceled",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "cardcode",
+     "dataverse": "crc9a_cardcode",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "documentdate",
+     "dataverse": "crc9a_documentdate",
+     "tipo": "datetime2(3)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "documentinternalkey",
+     "dataverse": "crc9a_documentinternalkey",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "documentlineinternalkey",
+     "dataverse": "crc9a_documentlineinternalkey",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "documentnumber",
+     "dataverse": "crc9a_documentnumber",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "documentrownumber",
+     "dataverse": "crc9a_documentrownumber",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "documenttypecode",
+     "dataverse": "crc9a_documenttypecode",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "duedate",
+     "dataverse": "crc9a_duedate",
+     "tipo": "datetime2(3)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "dvnombre",
+     "dataverse": "crc9a_dvnombre",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "etiquetasenviadas",
+     "dataverse": "crc9a_etiquetasenviadas",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "externalprimarykey",
+     "dataverse": "crc9a_externalprimarykey",
+     "tipo": "nvarchar",
+     "obligatoria": false
+    },
+    {
+     "nombre": "fechacomunicacion",
+     "dataverse": "crc9a_fechacomunicacion",
+     "tipo": "datetime2(3)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "fechadelivery",
+     "dataverse": "crc9a_fechadelivery",
+     "tipo": "datetime2(3)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "fechadeliveryactualizada",
+     "dataverse": "crc9a_fechadeliveryactualizada",
+     "tipo": "datetime2(3)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "fechadisponibilidad",
+     "dataverse": "crc9a_fechadisponibilidad",
+     "tipo": "datetime2(3)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "fechaembarque",
+     "dataverse": "crc9a_fechaembarque",
+     "tipo": "datetime2(3)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "fechainspeccion",
+     "dataverse": "crc9a_fechainspeccion",
+     "tipo": "datetime2(3)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "fechainspeccionreal",
+     "dataverse": "crc9a_fechainspeccionreal",
+     "tipo": "datetime2(3)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "fecharecepcion",
+     "dataverse": "crc9a_fecharecepcion",
+     "tipo": "datetime2(3)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "grossunitpricelc",
+     "dataverse": "crc9a_grossunitpricelc",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "inspeccioncalidad",
+     "dataverse": "crc9a_inspeccioncalidad",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "itemcode",
+     "dataverse": "crc9a_itemcode",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "itemsperunit",
+     "dataverse": "crc9a_itemsperunit",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "linediscountpercentage",
+     "dataverse": "crc9a_linediscountpercentage",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "lineexchangerate",
+     "dataverse": "crc9a_lineexchangerate",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "linestatus",
+     "dataverse": "crc9a_linestatus",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "linetotalamountlc",
+     "dataverse": "crc9a_linetotalamountlc",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "linetotalamountsc",
+     "dataverse": "crc9a_linetotalamountsc",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "lineuid",
+     "dataverse": "crc9a_lineuid",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "lol_pbipurchaseordersid",
+     "dataverse": "crc9a_lol_pbipurchaseordersid",
+     "tipo": "uniqueidentifier",
+     "obligatoria": true
+    },
+    {
+     "nombre": "mktdocrowgspseason",
+     "dataverse": "crc9a_mktdocrowgspseason",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "mktdoctitlgsppedreg",
+     "dataverse": "crc9a_mktdoctitlgsppedreg",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "mktdoctitlgsprep",
+     "dataverse": "crc9a_mktdoctitlgsprep",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "mktdoctitlgspseason",
+     "dataverse": "crc9a_mktdoctitlgspseason",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "mktdoctitlloltiplog",
+     "dataverse": "crc9a_mktdoctitlloltiplog",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "numatcard",
+     "dataverse": "crc9a_numatcard",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "openquantity",
+     "dataverse": "crc9a_openquantity",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "openquantityininventoryuom",
+     "dataverse": "crc9a_openquantityininventoryuom",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "postingdate",
+     "dataverse": "crc9a_postingdate",
+     "tipo": "datetime2(3)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "pricecurrency",
+     "dataverse": "crc9a_pricecurrency",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "productionbomtype",
+     "dataverse": "crc9a_productionbomtype",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "projectcode",
+     "dataverse": "crc9a_projectcode",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "quantity",
+     "dataverse": "crc9a_quantity",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "quantityininventoryuom",
+     "dataverse": "crc9a_quantityininventoryuom",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "salesemployeeorbuyernumber",
+     "dataverse": "crc9a_salesemployeeorbuyernumber",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "shippingtype",
+     "dataverse": "crc9a_shippingtype",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "taxamountlc",
+     "dataverse": "crc9a_taxamountlc",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "taxonly",
+     "dataverse": "crc9a_taxonly",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "tipotransporte",
+     "dataverse": "crc9a_tipotransporte",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "ugsplolsentpaperless",
+     "dataverse": "crc9a_ugsplolsentpaperless",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "ulolport",
+     "dataverse": "crc9a_ulolport",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "uloltipoimputacion",
+     "dataverse": "crc9a_uloltipoimputacion",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "unitprice",
+     "dataverse": "crc9a_unitprice",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "unitpricelc",
+     "dataverse": "crc9a_unitpricelc",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "uomcode",
+     "dataverse": "crc9a_uomcode",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "user",
+     "dataverse": "crc9a_user",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "validacionoc",
+     "dataverse": "crc9a_validacionoc",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "warehousecode",
+     "dataverse": "crc9a_warehousecode",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    }
+   ]
+  },
+  "lol_pbitiendas": {
+   "dataverse": "crc9a_lol_pbitiendas",
+   "columnas": [
+    {
+     "nombre": "areamanager",
+     "dataverse": "crc9a_areamanager",
+     "tipo": "nvarchar",
+     "obligatoria": true
+    },
+    {
+     "nombre": "dvnombre",
+     "dataverse": "crc9a_dvnombre",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "externalprimarykey",
+     "dataverse": "crc9a_externalprimarykey",
+     "tipo": "nvarchar",
+     "obligatoria": false
+    },
+    {
+     "nombre": "fechaapertura",
+     "dataverse": "crc9a_fechaapertura",
+     "tipo": "datetime2(3)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "fechacierre",
+     "dataverse": "crc9a_fechacierre",
+     "tipo": "datetime2(3)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "fechacomunicacion",
+     "dataverse": "crc9a_fechacomunicacion",
+     "tipo": "datetime2(3)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "idcuentapersona",
+     "dataverse": "crc9a_idcuentapersona",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "int",
+     "dataverse": "crc9a_int",
+     "tipo": "float",
+     "obligatoria": false
+    },
+    {
+     "nombre": "lol_pbitiendasid",
+     "dataverse": "crc9a_lol_pbitiendasid",
+     "tipo": "uniqueidentifier",
+     "obligatoria": true
+    },
+    {
+     "nombre": "nombretienda",
+     "dataverse": "crc9a_nombretienda",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "operadorlogistico",
+     "dataverse": "crc9a_operadorlogistico",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "responsabletienda",
+     "dataverse": "crc9a_responsabletienda",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "territorio",
+     "dataverse": "crc9a_territorio",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "tiendaid",
+     "dataverse": "crc9a_tiendaid",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "tipotienda",
+     "dataverse": "crc9a_tipotienda",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "ultimasincronizacionserver",
+     "dataverse": "crc9a_ultimasincronizacionserver",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "versionbd",
+     "dataverse": "crc9a_versionbd",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "versiontpv",
+     "dataverse": "crc9a_versiontpv",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    }
+   ]
+  },
+  "lol_pbitraficotiendas": {
+   "dataverse": "crc9a_lol_pbitraficotiendas",
+   "columnas": [
+    {
+     "nombre": "aforo",
+     "dataverse": "crc9a_aforo",
+     "tipo": "nvarchar",
+     "obligatoria": true
+    },
+    {
+     "nombre": "count",
+     "dataverse": "crc9a_count",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "dvnombre",
+     "dataverse": "crc9a_dvnombre",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "entradas",
+     "dataverse": "crc9a_entradas",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "exterior",
+     "dataverse": "crc9a_exterior",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "externalprimarykey",
+     "dataverse": "crc9a_externalprimarykey",
+     "tipo": "nvarchar",
+     "obligatoria": false
+    },
+    {
+     "nombre": "fecha",
+     "dataverse": "crc9a_fecha",
+     "tipo": "datetime2(3)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "hora",
+     "dataverse": "crc9a_hora",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "lol_pbitraficotiendasid",
+     "dataverse": "crc9a_lol_pbitraficotiendasid",
+     "tipo": "uniqueidentifier",
+     "obligatoria": true
+    },
+    {
+     "nombre": "ratioconversion",
+     "dataverse": "crc9a_ratioconversion",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "salidas",
+     "dataverse": "crc9a_salidas",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "tiempomedio",
+     "dataverse": "crc9a_tiempomedio",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "tiendaid",
+     "dataverse": "crc9a_tiendaid",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    }
+   ]
+  },
+  "objetivosretail": {
+   "dataverse": "crc9a_objetivosretail",
+   "columnas": [
+    {
+     "nombre": "externalprimarykey",
+     "dataverse": "crc9a_externalprimarykey",
+     "tipo": "nvarchar",
+     "obligatoria": true
+    },
+    {
+     "nombre": "fecha",
+     "dataverse": "crc9a_fecha",
+     "tipo": "datetime2(3)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "importe",
+     "dataverse": "crc9a_importe",
+     "tipo": "float",
+     "obligatoria": false
+    },
+    {
+     "nombre": "objetivosretailid",
+     "dataverse": "crc9a_objetivosretailid",
+     "tipo": "uniqueidentifier",
+     "obligatoria": true
+    },
+    {
+     "nombre": "tiendaid",
+     "dataverse": "crc9a_tiendaid",
+     "tipo": "nvarchar",
+     "obligatoria": true
+    }
+   ]
+  },
+  "ventas_canales_retail_online": {
+   "dataverse": "crc9a_ventas_canales_retail_online",
+   "columnas": [
+    {
+     "nombre": "cliente",
+     "dataverse": "crc9a_cliente",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "codebars",
+     "dataverse": "crc9a_codebars",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "descripcionoferta",
+     "dataverse": "crc9a_descripcionoferta",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "docentry",
+     "dataverse": "crc9a_docentry",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "docnum",
+     "dataverse": "crc9a_docnum",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "externalprimarykey",
+     "dataverse": "crc9a_externalprimarykey",
+     "tipo": "nvarchar",
+     "obligatoria": true
+    },
+    {
+     "nombre": "fechacomunicacion",
+     "dataverse": "crc9a_fechacomunicacion",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "itemcode",
+     "dataverse": "crc9a_itemcode",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "linenum",
+     "dataverse": "crc9a_linenum",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "linetotal",
+     "dataverse": "crc9a_linetotal",
+     "tipo": "float",
+     "obligatoria": false
+    },
+    {
+     "nombre": "linetotalwithouttax",
+     "dataverse": "crc9a_linetotalwithouttax",
+     "tipo": "float",
+     "obligatoria": false
+    },
+    {
+     "nombre": "lineuid",
+     "dataverse": "crc9a_lineuid",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "moneda",
+     "dataverse": "crc9a_moneda",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "objtype",
+     "dataverse": "crc9a_objtype",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "preciopvpr",
+     "dataverse": "crc9a_preciopvpr",
+     "tipo": "float",
+     "obligatoria": false
+    },
+    {
+     "nombre": "preciotarifa",
+     "dataverse": "crc9a_preciotarifa",
+     "tipo": "float",
+     "obligatoria": false
+    },
+    {
+     "nombre": "quantity",
+     "dataverse": "crc9a_quantity",
+     "tipo": "float",
+     "obligatoria": false
+    },
+    {
+     "nombre": "salesperson",
+     "dataverse": "crc9a_salesperson",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "ticket",
+     "dataverse": "crc9a_ticket",
+     "tipo": "nvarchar",
+     "obligatoria": true
+    },
+    {
+     "nombre": "ticketdata",
+     "dataverse": "crc9a_ticketdata",
+     "tipo": "datetime2(3)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "tickethora",
+     "dataverse": "crc9a_tickethora",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "tipodocumento",
+     "dataverse": "crc9a_tipodocumento",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "ventas_canales_retail_onlineid",
+     "dataverse": "crc9a_ventas_canales_retail_onlineid",
+     "tipo": "uniqueidentifier",
+     "obligatoria": true
+    },
+    {
+     "nombre": "whscode",
+     "dataverse": "crc9a_whscode",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "whscodeservicio",
+     "dataverse": "crc9a_whscodeservicio",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    }
+   ]
+  },
+  "lol_pbiclientes": {
+   "dataverse": "dig_lol_pbiclientes",
+   "columnas": [
+    {
+     "nombre": "activo",
+     "dataverse": "dig_activo",
+     "tipo": "nvarchar",
+     "obligatoria": true
+    },
+    {
+     "nombre": "balance",
+     "dataverse": "dig_balance",
+     "tipo": "float",
+     "obligatoria": false
+    },
+    {
+     "nombre": "codecliente",
+     "dataverse": "dig_codecliente",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "cp",
+     "dataverse": "dig_cp",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "direccion1f",
+     "dataverse": "dig_direccion1f",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "direccion1s",
+     "dataverse": "dig_direccion1s",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "direccion2f",
+     "dataverse": "dig_direccion2f",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "direccion2s",
+     "dataverse": "dig_direccion2s",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "dvnombre",
+     "dataverse": "dig_dvnombre",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "externalprimarykey",
+     "dataverse": "dig_externalprimarykey",
+     "tipo": "nvarchar",
+     "obligatoria": false
+    },
+    {
+     "nombre": "fechacomunicacion",
+     "dataverse": "dig_fechacomunicacion",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "groupcode",
+     "dataverse": "dig_groupcode",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "idioma",
+     "dataverse": "dig_idioma",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "lol_pbiclientesid",
+     "dataverse": "dig_lol_pbiclientesid",
+     "tipo": "uniqueidentifier",
+     "obligatoria": true
+    },
+    {
+     "nombre": "mailcontacto",
+     "dataverse": "dig_mailcontacto",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "moneda",
+     "dataverse": "dig_moneda",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "nif",
+     "dataverse": "dig_nif",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "pais",
+     "dataverse": "dig_pais",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "personacontacto",
+     "dataverse": "dig_personacontacto",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "poblacion",
+     "dataverse": "dig_poblacion",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "provincia",
+     "dataverse": "dig_provincia",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "razonsocial",
+     "dataverse": "dig_razonsocial",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "tarifacode",
+     "dataverse": "dig_tarifacode",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "telefono",
+     "dataverse": "dig_telefono",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "telefonomovil",
+     "dataverse": "dig_telefonomovil",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "tipoic",
+     "dataverse": "dig_tipoic",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "viapago",
+     "dataverse": "dig_viapago",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "web",
+     "dataverse": "dig_web",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    }
+   ]
+  },
+  "lol_pbicostcenter": {
+   "dataverse": "dig_lol_pbicostcenter",
+   "columnas": [
+    {
+     "nombre": "costcentercode",
+     "dataverse": "dig_costcentercode",
+     "tipo": "nvarchar",
+     "obligatoria": true
+    },
+    {
+     "nombre": "costcenterdimensioncode",
+     "dataverse": "dig_costcenterdimensioncode",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "costcenterisactive",
+     "dataverse": "dig_costcenterisactive",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "costcentersortcode",
+     "dataverse": "dig_costcentersortcode",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "costcentertypecode",
+     "dataverse": "dig_costcentertypecode",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "dimensiondescription",
+     "dataverse": "dig_dimensiondescription",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "dvnombre",
+     "dataverse": "dig_dvnombre",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "externalprimarykey",
+     "dataverse": "dig_externalprimarykey",
+     "tipo": "nvarchar",
+     "obligatoria": false
+    },
+    {
+     "nombre": "lol_pbicostcenterid",
+     "dataverse": "dig_lol_pbicostcenterid",
+     "tipo": "uniqueidentifier",
+     "obligatoria": true
+    },
+    {
+     "nombre": "num",
+     "dataverse": "dig_num",
+     "tipo": "float",
+     "obligatoria": false
+    }
+   ]
+  },
+  "projectcode": {
+   "dataverse": "dig_projectcode",
+   "columnas": [
+    {
+     "nombre": "dvnombre",
+     "dataverse": "dig_dvnombre",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "externalprimarykey",
+     "dataverse": "dig_externalprimarykey",
+     "tipo": "nvarchar",
+     "obligatoria": false
+    },
+    {
+     "nombre": "projectcode",
+     "dataverse": "dig_projectcode",
+     "tipo": "nvarchar",
+     "obligatoria": true
+    },
+    {
+     "nombre": "projectcodeid",
+     "dataverse": "dig_projectcodeid",
+     "tipo": "uniqueidentifier",
+     "obligatoria": true
+    },
+    {
+     "nombre": "projectisactive",
+     "dataverse": "dig_projectisactive",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    },
+    {
+     "nombre": "projectnameandcode",
+     "dataverse": "dig_projectnameandcode",
+     "tipo": "nvarchar(max)",
+     "obligatoria": false
+    }
+   ]
+  }
+ }
+}
