@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useConfiguracion } from '../app/configuracion';
-import { useAcceso } from '../hooks/useAcceso';
+import { useAcceso, usePanelesVisibles } from '../hooks/useAcceso';
 import { CommandPalette } from '../pages/Buscador/CommandPalette';
 import { Select } from '../ui/Campos';
 import { cx } from '../ui/cx';
@@ -26,9 +26,18 @@ function iniciales(nombre: string): string {
 export function Layout() {
   const { titulo, mostrarAdministracion, origenDatos } = useConfiguracion();
   const { usuario, usuariosDePrueba, cambiarUsuario, esAdministrador } = useAcceso();
+  const { paneles: panelesVisibles } = usePanelesVisibles();
   const { tokens } = useTema();
   const logo = tokens.logo;
   const [buscadorAbierto, setBuscadorAbierto] = useState(false);
+  const nombresPaneles = panelesVisibles.map((panel) =>
+    panel.nombre.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase(),
+  );
+  const mostrarDesempeno = nombresPaneles.some((nombre) => nombre.includes('desempeno de ventas'));
+  const mostrarCatalogo = nombresPaneles.some((nombre) => nombre.includes('ranking por temporada') || nombre.includes('catalogo'));
+  const mostrarComparacion = nombresPaneles.some((nombre) =>
+    nombre.includes('comparacion temporada seleccionada') || nombre.includes('comparacion entre temporadas'),
+  );
 
   useEffect(() => {
     const alPulsar = (evento: KeyboardEvent) => {
@@ -71,6 +80,21 @@ export function Layout() {
             <NavLink to="/" className={claseNav} end>
               Inicio
             </NavLink>
+            {mostrarDesempeno ? (
+              <NavLink to="/desempeno-ventas" className={claseNav}>
+                Desempeño de ventas
+              </NavLink>
+            ) : null}
+            {mostrarCatalogo ? (
+              <NavLink to="/catalogo-temporada" className={claseNav}>
+                Catálogo
+              </NavLink>
+            ) : null}
+            {mostrarComparacion ? (
+              <NavLink to="/comparacion-temporadas" className={claseNav}>
+                Comparar temporadas
+              </NavLink>
+            ) : null}
             {mostrarAdministracion && esAdministrador ? (
               <>
                 <NavLink to="/admin" className={claseNav} end>

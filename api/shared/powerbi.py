@@ -28,6 +28,7 @@ import os
 import subprocess
 import time
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 import requests
@@ -98,6 +99,13 @@ class ClientePowerBI:
         else:
             self._token, self._caduca = self._token_aplicacion()
         return self._token
+
+    @staticmethod
+    def _token_expirado(respuesta: requests.Response) -> bool:
+        return respuesta.status_code == 401 or (
+            respuesta.status_code == 403
+            and ("TokenExpired" in respuesta.text or "Access token has expired" in respuesta.text)
+        )
 
     def _token_identidad(self) -> tuple[str, float]:
         """Identidad administrada de la propia Function. EL MODO RECOMENDADO.
@@ -177,15 +185,23 @@ class ClientePowerBI:
                 + salida.stderr[:400]
             )
         cuerpo = json.loads(salida.stdout)
-        return cuerpo["accessToken"], time.time() + 3000
+        caducidad = cuerpo.get("expires_on")
+        try:
+            instante_caducidad = float(caducidad)
+        except (TypeError, ValueError):
+            try:
+                instante_caducidad = datetime.fromisoformat(str(cuerpo["expiresOn"])).astimezone().timestamp()
+            except (KeyError, TypeError, ValueError):
+                instante_caducidad = time.time() + int(cuerpo.get("expires_in", 300))
+        return cuerpo["accessToken"], instante_caducidad
 
     # --------------------------------------------------------------- lecturas
 
     def consultar(self, dataset: str, dax: str) -> Resultado:
         """Ejecuta un `EVALUATE` y devuelve filas y segundos.
 
-        Reintenta solo el 429, respetando `Retry-After`. Un 401 NO se reintenta
-        con el mismo token: se descarta el token y se pide uno nuevo una vez.
+        Reintenta el 429 respetando `Retry-After`. Si recibe 401 o un 403 con
+        `TokenExpired`, descarta el token y obtiene uno nuevo una vez.
         """
         url = f"{API}/groups/{self._cfg.grupo}/datasets/{dataset}/executeQueries"
         cuerpo = json.dumps(
@@ -196,7 +212,7 @@ class ClientePowerBI:
             ensure_ascii=False,
         ).encode("utf-8")
 
-        reintentos_401 = 1
+        reintentos_token = 1
         for intento in range(self._cfg.reintentos + 1):
             cabeceras = {
                 "Authorization": f"Bearer {self._token_valido()}",
@@ -212,9 +228,10 @@ class ClientePowerBI:
             if r.status_code == 200:
                 return self._parsear(r.json(), segundos)
 
-            if r.status_code == 401 and reintentos_401:
-                reintentos_401 -= 1
+            if self._token_expirado(r) and reintentos_token:
+                reintentos_token -= 1
                 self._token = None
+                self._caduca = 0.0
                 continue
 
             if r.status_code == 429 and intento < self._cfg.reintentos:
@@ -271,6 +288,14 @@ class ClientePowerBI:
             headers={"Authorization": f"Bearer {self._token_valido()}"},
             timeout=30,
         )
+        if self._token_expirado(r):
+            self._token = None
+            self._caduca = 0.0
+            r = self._sesion.get(
+                url,
+                headers={"Authorization": f"Bearer {self._token_valido()}"},
+                timeout=30,
+            )
         if r.status_code != 200:
             raise PowerBIError(
                 f"refreshes devolvio {r.status_code}", r.status_code, r.text[:400]

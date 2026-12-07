@@ -21,6 +21,6 @@
     "types": ["vite/client", "vitest/globals"],
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo"
   },
-  "include": ["src"],
+  "include": ["src", "ReportsPBI"],
   "exclude": ["src/data/sharepoint", "src/data/dataverse", "src/data/api"]
 }

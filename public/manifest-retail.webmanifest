@@ -1,0 +1,32 @@
+{
+  "id": "/#/retail-movil",
+  "name": "Lola Casademunt · Retail",
+  "short_name": "LC Retail",
+  "description": "Consulta de ventas Retail por canal y tienda",
+  "start_url": "/#/retail-movil",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff8f7",
+  "theme_color": "#6f263d",
+  "icons": [
+    {
+      "src": "/lola-retail-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/lola-retail-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/lola-retail-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
