@@ -308,3 +308,32 @@ describe('secuencia y HTML', () => {
     expect(nombreFichero({ ...nuevaPantalla('Recepción planta 2') }, '2026-12-09')).toBe('pantalla-recepcion-planta-2-2026-12-09.html');
   });
 });
+
+describe('pantalla en vivo', () => {
+  it('el enlace lleva la pantalla entera y vuelve igual, tildes incluidas', async () => {
+    const { codificarPantalla, decodificarPantalla } = await import('./configPantallas');
+    const p = { ...nuevaPantalla('Recepción · planta 2'), titulo: 'Lola Casademunt — ñ' };
+    const codigo = codificarPantalla(p);
+    expect(codigo).toMatch(/^[A-Za-z0-9_-]+$/u);
+    const vuelta = decodificarPantalla(codigo);
+    expect(vuelta.nombre).toBe('Recepción · planta 2');
+    expect(vuelta.titulo).toBe('Lola Casademunt — ñ');
+    expect(vuelta.diapositivas).toEqual(p.diapositivas);
+  });
+
+  it('un enlace cortado o manipulado da un error claro', async () => {
+    const { codificarPantalla, decodificarPantalla } = await import('./configPantallas');
+    const codigo = codificarPantalla(nuevaPantalla('Cocina'));
+    expect(() => decodificarPantalla(codigo.slice(0, 20))).toThrow(/enlace/u);
+    expect(() => decodificarPantalla(btoa(JSON.stringify({ version: 1, pantallas: [] })))).toThrow(/pantallas/u);
+  });
+
+  it('el refresco va de 15 min a 12 h; por defecto, cada hora', async () => {
+    const { minutosRefresco } = await import('./PantallaEnVivoPage');
+    expect(minutosRefresco(null)).toBe(60);
+    expect(minutosRefresco('abc')).toBe(60);
+    expect(minutosRefresco('5')).toBe(15);
+    expect(minutosRefresco('30')).toBe(30);
+    expect(minutosRefresco('9999')).toBe(720);
+  });
+});

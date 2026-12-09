@@ -1,10 +1,11 @@
 /*
  * Admin de las pantallas de la oficina (TV de la cocina, recepción…).
  *
- * Aquí se componen las pantallas, se consultan los rankings con la sesión del
- * admin y se descarga un HTML autónomo por pantalla para la Raspberry (que no
- * tiene sesión: el fichero no llama a la API). La vista previa es el mismo
- * HTML que se descarga (`htmlPantalla`), en un iframe.
+ * Aquí se componen las pantallas y se consultan los rankings con la sesión del
+ * admin. Cada pantalla sale de dos formas: el enlace en vivo (`#/pantalla`,
+ * la Raspberry abre el portal con su cuenta y consulta el modelo ella misma)
+ * o un HTML autónomo con los datos dentro (sin sesión, para salir del paso).
+ * La vista previa es el mismo HTML (`htmlPantalla`), en un iframe.
  */
 import {
   ArrowDown,
@@ -16,6 +17,7 @@ import {
   FileDown,
   FileUp,
   GripVertical,
+  Link2,
   Pause,
   Pencil,
   Play,
@@ -24,11 +26,6 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FUENTE_MANROPE_DATA_URI as fuenteManrope } from './fuenteManrope';
-import { LEOPARDO_DATA_URI as leopardo } from '../../../ui/marca/leopardo.datauri';
-import { LOGO_DATA_URI as logotipo } from '../../../ui/marca/logo.datauri';
-import { useB2B } from '../../../ReportsPBI/B2B/clienteB2B';
-import { pedirApi, useConexionApi, useSgiRetail, type FilaResultado } from '../../../ReportsPBI/SgiRetail/sgiretailDashboard';
 import { Badge } from '../../../ui/Badge';
 import { BotonEnlace, Button } from '../../../ui/Button';
 import { Card, CardCabecera, CardTitulo } from '../../../ui/Card';
@@ -54,6 +51,7 @@ import {
   OPCIONES,
   PERIODOS,
   PRESETS,
+  codificarPantalla,
   diasAvisoDe,
   duplicarPantalla,
   duracionCiclo,
@@ -66,19 +64,17 @@ import {
   nuevaDiapositiva,
   nuevaPantalla,
   validarConfig,
-  type Canal,
   type ConfigPantallas,
   type Diapositiva,
   type Fase,
   type Pantalla,
 } from './configPantallas';
-import { cargarVista, claveVista, fechaDatosDe, type ConsultasPantalla, type DatosPantalla, type VistaPantalla } from './datosPantalla';
+import { RECURSOS_PANTALLA as RECURSOS, useConsultasPantalla } from './consultasPantalla';
+import { cargarVista, claveVista, fechaDatosDe, type DatosPantalla, type VistaPantalla } from './datosPantalla';
 import { htmlPantalla, nombreFichero, pasosPantalla } from './htmlPantalla';
 import estilos from './PantallasPage.module.css';
 
 type EstadoVista = { estado: 'cargando' } | { estado: 'ok'; vista: VistaPantalla } | { estado: 'error'; error: string };
-
-const RECURSOS = { leopardo, logotipo, fuente: fuenteManrope };
 
 function descargar(nombre: string, contenido: string, tipo: string) {
   const url = URL.createObjectURL(new Blob([contenido], { type: tipo }));
@@ -92,35 +88,6 @@ function descargar(nombre: string, contenido: string, tipo: string) {
 function hoyISO(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-/** La red de las pantallas: metadatos (fecha máxima, temporada) y el informe `pantalla`. */
-function useConsultasPantalla(): ConsultasPantalla {
-  const conexion = useConexionApi();
-  const retail = useSgiRetail();
-  const b2b = useB2B();
-  return useMemo<ConsultasPantalla>(
-    () => ({
-      async meta(canal: Canal) {
-        if (canal === 'B2C') {
-          const m = await retail.metadatos();
-          return { fechaMaxima: m.fechaMaxima, fechaMinima: m.fechaMinima, temporadaActual: m.temporadaActual };
-        }
-        const m = await b2b.metadatos();
-        return { fechaMaxima: m.fechaMaxima, fechaMinima: m.fechaMinima, temporadaActual: m.temporadaActual };
-      },
-      async ranking(canal: Canal, cuerpo: object) {
-        const respuesta = await pedirApi<{ valor?: FilaResultado[] }>(
-          conexion,
-          `/api/informes/${canal === 'B2C' ? 'sgiretail' : 'b2b'}/pantalla`,
-          { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) },
-          canal === 'B2C' ? 'SgiRetail' : 'B2B',
-        );
-        return respuesta.valor ?? [];
-      },
-    }),
-    [conexion, retail, b2b],
-  );
 }
 
 export function PantallasPage() {
@@ -245,6 +212,18 @@ export function PantallasPage() {
   const descargarHtml = () => {
     descargar(nombreFichero(pantalla, hoyISO()), html, 'text/html;charset=utf-8');
     setMensaje({ texto: `Descargado el HTML de «${pantalla.nombre}». Cópialo a la Raspberry (ver docs/pantallas-raspberry.md).` });
+  };
+
+  /** El enlace para la Raspberry: este mismo portal, en `#/pantalla`, con la pantalla dentro. */
+  const copiarEnlace = async () => {
+    const base = window.location.href.split('#')[0];
+    const enlace = `${base}#/pantalla?p=${codificarPantalla(pantalla)}`;
+    try {
+      await navigator.clipboard.writeText(enlace);
+      setMensaje({ texto: `Enlace en vivo de «${pantalla.nombre}» copiado. Ábrelo en la Raspberry con la cuenta de la pantalla (ver docs/pantallas-raspberry.md). Si cambias la pantalla, vuelve a copiarlo.` });
+    } catch {
+      window.prompt('Copia el enlace en vivo de la pantalla:', enlace);
+    }
   };
 
   // --------------------------------------------------------- arrastrar
@@ -490,6 +469,9 @@ export function PantallasPage() {
               <span className={estilos.accionesPequenas}>
                 <Button pequeno variante="secundario" onClick={() => cargar(true)} disabled={cargando} title="Vuelve a consultar los rankings">
                   <RefreshCw size={13} strokeWidth={1.75} className={cx(cargando && estilos.girando)} /> {cargando ? 'Consultando…' : 'Actualizar datos'}
+                </Button>
+                <Button pequeno variante="secundario" onClick={() => void copiarEnlace()} title="Enlace a la pantalla con datos en vivo del modelo, para la Raspberry">
+                  <Link2 size={13} strokeWidth={1.75} /> Copiar enlace en vivo
                 </Button>
                 <Button pequeno variante="primario" onClick={descargarHtml} disabled={cargando || pasos.length === 0}>
                   <Download size={13} strokeWidth={1.75} /> Descargar HTML

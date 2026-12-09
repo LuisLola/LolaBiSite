@@ -7,7 +7,7 @@
     // IsValidAppPackage: False y no aparecia como aplicacion.
     "name": "portal-bi-client-side-solution",
     "id": "06fba074-d2b5-4340-b2ad-f7d51b577c8d",
-    "version": "0.9.0.0",
+    "version": "0.9.1.0",
     "includeClientSideAssets": true,
     "skipFeatureDeployment": true,
     "isDomainIsolated": false,

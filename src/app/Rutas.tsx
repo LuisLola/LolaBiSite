@@ -3,6 +3,7 @@ import { useAcceso } from '../hooks/useAcceso';
 import { Layout } from '../layout/Layout';
 import { AccesosPage } from '../pages/Admin/AccesosPage';
 import { AdminPage } from '../pages/Admin/AdminPage';
+import { PantallaEnVivoPage } from '../pages/Admin/Pantallas/PantallaEnVivoPage';
 import { PantallasPage } from '../pages/Admin/Pantallas/PantallasPage';
 import { DepartamentoPage } from '../pages/Departamento/DepartamentoPage';
 import { HubPage } from '../pages/Hub/HubPage';
@@ -49,6 +50,8 @@ export function Rutas() {
         <Route path="/admin/accesos" element={admin ? <AccesosPage /> : <Navigate to="/" replace />} />
         <Route path="/admin/pantallas" element={admin ? <PantallasPage /> : <Navigate to="/" replace />} />
       </Route>
+      {/* La pantalla de la oficina en vivo (Raspberry): sin cromo, a pantalla completa. */}
+      <Route path="/pantalla" element={<PantallaEnVivoPage />} />
       <Route path="/desempeno-ventas" element={<DesempenoVentasPage />} />
       <Route path="/catalogo-temporada" element={<CatalogoTemporadaPage />} />
       {/* Comparar temporadas es ahora un modo del ranking de productos. */}

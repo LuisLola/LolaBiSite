@@ -355,3 +355,38 @@ export function leerConfig(almacen: Pick<Storage, 'getItem'> | undefined): Confi
     return configInicial();
   }
 }
+
+// ------------------------------------------------------------ enlace en vivo
+//
+// La pantalla en vivo (`#/pantalla?p=…`) lleva su configuración en el propio
+// enlace: la Raspberry no comparte el localStorage del admin y así no hace
+// falta guardarla en ningún servidor. JSON → UTF-8 → base64url. Al leerla
+// pasa por la misma validación que una importación.
+
+function aBase64Url(texto: string): string {
+  const bytes = new TextEncoder().encode(texto);
+  let binario = '';
+  for (const b of bytes) binario += String.fromCharCode(b);
+  return btoa(binario).replace(/\+/gu, '-').replace(/\//gu, '_').replace(/=+$/u, '');
+}
+
+function deBase64Url(codigo: string): string {
+  const base = codigo.replace(/-/gu, '+').replace(/_/gu, '/');
+  const binario = atob(base + '='.repeat((4 - (base.length % 4)) % 4));
+  return new TextDecoder().decode(Uint8Array.from(binario, (c) => c.charCodeAt(0)));
+}
+
+export function codificarPantalla(pantalla: Pantalla): string {
+  return aBase64Url(JSON.stringify({ version: VERSION_ESQUEMA, pantallas: [pantalla] }));
+}
+
+/** Lanza ErrorConfig si el código no es una pantalla válida. */
+export function decodificarPantalla(codigo: string): Pantalla {
+  let crudo: unknown;
+  try {
+    crudo = JSON.parse(deBase64Url(codigo.trim()));
+  } catch {
+    throw new ErrorConfig('el enlace de la pantalla está incompleto o dañado; cópialo de nuevo desde el admin');
+  }
+  return validarConfig(crudo).pantallas[0]!;
+}

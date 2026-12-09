@@ -132,9 +132,11 @@ No lo pongas en `UrlDirecta`.
   duplicar, retirar (borrado lógico) e importar/exportar Excel. `#/admin?nuevo=1`
   abre directamente el formulario de alta.
 - **Pantallas de la oficina** (`#/admin/pantallas`, desde Administración): se
-  componen los rankings animados de las teles de la oficina y se descarga un
-  **HTML autónomo** por pantalla para la Raspberry. El fichero lleva los datos
-  dentro y no llama a la API, porque la Raspberry no tiene sesión. Cómo montarlo:
+  componen los rankings animados de las teles de la oficina. Cada pantalla va a
+  la Raspberry **en vivo** (`#/pantalla?p=…`: el portal a pantalla completa, con
+  la sesión de Microsoft de la cuenta de la pantalla, que consulta el modelo y se
+  refresca sola cada hora) o como **HTML autónomo** con los datos dentro, sin
+  sesión. Cómo montarlo:
   **[docs/pantallas-raspberry.md](docs/pantallas-raspberry.md)**.
 - **Buscador global**: `Ctrl/Cmd + K` en cualquier pantalla.
 

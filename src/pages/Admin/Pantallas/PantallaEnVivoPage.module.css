@@ -1,0 +1,48 @@
+/* Pantalla en vivo: ocupa toda la ventana, también por encima del cromo de
+   SharePoint cuando el portal va dentro del web part. */
+.vivo {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primario);
+  color: var(--primario-texto);
+  cursor: none;
+}
+
+.marco {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.mensaje {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 900px;
+  padding: 40px;
+  text-align: center;
+  font: var(--body-normal);
+}
+
+.mensaje strong {
+  font: var(--body-bold);
+  font-size: 2rem;
+}
+
+.aviso {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  max-width: 50%;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: var(--primario);
+  color: var(--primario-texto);
+  font: var(--body-small);
+  opacity: 0.85;
+}
