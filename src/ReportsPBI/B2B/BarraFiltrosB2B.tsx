@@ -51,12 +51,18 @@ const PLURALES: Record<ClaveFiltroLista, string> = {
  * Con `vista`: la de una página de medidas (tres niveles; sin «Todas» si la
  * vista exige temporada; sin fecha de corte si va con el mes de hoy).
  */
-export function BarraFiltrosB2B({ metadatos, conRanking = false, vista, soloTemporada = false }: {
+export function BarraFiltrosB2B({ metadatos, conRanking = false, vista, soloTemporada = false, temporadaLibre }: {
   metadatos: MetadatosB2B | null;
   conRanking?: boolean;
   vista?: ClaveVista;
   /** Páginas que comparan una temporada entera con su comparable: sin «Todas», sin fecha y sin desglose. */
   soloTemporada?: boolean;
+  /**
+   * Páginas por calendario (Facturado y abierto): la temporada es un filtro
+   * opcional de la propia página (con «Todas», por defecto), no la compartida;
+   * sin fecha de pedidos y sin desglose.
+   */
+  temporadaLibre?: { valor: string; alCambiar: (codigo: string) => void };
 }) {
   const abrirMasFiltros = useAbrirFiltrosB2B();
   const { filtros, cambiar, quitarFiltros } = useFiltrosB2B();
@@ -64,9 +70,10 @@ export function BarraFiltrosB2B({ metadatos, conRanking = false, vista, soloTemp
   const ocultos = activos.filter((a) => !EN_BARRA.includes(a.id as ClaveFiltroLista)).length;
   const definicion = vista ? metadatos?.vistas?.[vista] : undefined;
   const elegida = vista ? temporadaVista(filtros, metadatos, vista) : temporadaEfectiva(filtros, metadatos);
-  const temporada = soloTemporada && !elegida ? (metadatos?.temporadaActual ?? '') : elegida;
-  const conTodas = !definicion?.temporadaObligatoria && !soloTemporada;
-  const conFecha = !soloTemporada && (definicion?.conFecha ?? true);
+  const temporada = temporadaLibre ? temporadaLibre.valor : soloTemporada && !elegida ? (metadatos?.temporadaActual ?? '') : elegida;
+  const sinDesglose = soloTemporada || !!temporadaLibre;
+  const conTodas = !!temporadaLibre || (!definicion?.temporadaObligatoria && !soloTemporada);
+  const conFecha = !sinDesglose && (definicion?.conFecha ?? true);
   const opciones = definicion?.opciones ?? [];
   const conServicio = opciones.includes('servicioHasta');
   const conTotalLook = opciones.includes('totalLook');
@@ -93,7 +100,9 @@ export function BarraFiltrosB2B({ metadatos, conRanking = false, vista, soloTemp
           <span className={`${estilos.control} ${estilos.controlActivo}`}>
             <select
               value={temporada}
-              onChange={(evento) => cambiar({ temporada: evento.target.value === metadatos?.temporadaActual ? null : evento.target.value })}
+              onChange={(evento) => (temporadaLibre
+                ? temporadaLibre.alCambiar(evento.target.value)
+                : cambiar({ temporada: evento.target.value === metadatos?.temporadaActual ? null : evento.target.value }))}
               aria-label="Temporada"
             >
               {conTodas ? <option value="">Todas</option> : null}
@@ -199,7 +208,7 @@ export function BarraFiltrosB2B({ metadatos, conRanking = false, vista, soloTemp
       </div>
 
       <div className={estilos.filaDesglose}>
-        {soloTemporada ? null : <div className={estilos.desglose} role="group" aria-label={vista ? 'Niveles de la tabla' : 'Agrupar el ranking'}>
+        {sinDesglose ? null : <div className={estilos.desglose} role="group" aria-label={vista ? 'Niveles de la tabla' : 'Agrupar el ranking'}>
           <span className={estilos.rotuloLinea}>{vista ? 'Desglosar por' : 'Agrupar por'}</span>
           {indices.map((indice) => (
             <span key={indice} className={estilos.nivel}>

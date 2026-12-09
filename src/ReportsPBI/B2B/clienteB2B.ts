@@ -249,7 +249,6 @@ export function parametrosMotivos(f: FiltrosMotivosB2B, total = false) {
   };
 }
 
-/** Facturado y abierto: la temporada vista desde el documento final (facturas, abonos, albaranes). */
 /** Una línea del pedido con su cabecera repetida (`api/informes_b2b_pedido.py`). */
 export type LineaPedidoB2B = {
   linea: string;
@@ -280,79 +279,104 @@ export type LineaPedidoB2B = {
   bloqueado: string | null;
 };
 
-export type ModoDocumentos ='resumen' | 'niveles' | 'documentos' | 'meses';
+export type ModoFacturacion = 'resumen' | 'meses' | 'niveles' | 'documentos';
+/** Pestañas de documentos: facturas y abonos del mes, facturas sin cobrar, albaranes sin facturar. */
+export type TipoDocFacturacion = 'mes' | 'abiertas' | 'albaranes';
 
-export interface FiltrosDocumentosB2B {
+/** Facturado y abierto (`api/informes_b2b_facturacion.py`): por calendario, la temporada es opcional. */
+export interface FiltrosFacturacionB2B {
+  /** AAAA-MM-DD: fecha de corte (el mes en curso y el año a la fecha acaban aquí). */
+  hasta: string;
+  /** '' = todas. */
   temporada: string;
   valores: Array<{ campo: CampoModelo; valores: string[] }>;
   textos: Array<{ campo: CampoModelo; texto: string }>;
   muestrario?: Muestrario;
-  /** Los niveles de arriba ya abiertos. */
+  /** La fila desplegada de la tabla (para sus documentos). */
   padres?: Array<{ campo: CampoModelo; valor: ValorNivel }>;
 }
 
-/** Las columnas de `resumen` y `niveles`; las «…Comparada» son de la temporada comparable. */
-export interface FilaDocumentos {
-  [columna: string]: string | number | null | undefined;
-  facturado: number | null;
-  facturadoComparada: number | null;
-  abonado: number | null;
-  abonadoComparada: number | null;
-  neto: number | null;
-  netoComparada: number | null;
-  facturas: number | null;
-  facturasComparada: number | null;
+/** El modo `resumen`: mes, año, sus comparables (…Ant) y lo abierto hoy. */
+export interface ResumenFacturacion {
+  [columna: string]: number | null | undefined;
+  facturadoMes: number | null;
+  abonadoMes: number | null;
+  netoMes: number | null;
+  facturasMes: number | null;
+  abonosMes: number | null;
+  facturadoMesAnt: number | null;
+  abonadoMesAnt: number | null;
+  netoMesAnt: number | null;
+  facturadoAno: number | null;
+  abonadoAno: number | null;
+  netoAno: number | null;
+  netoAnoAnt: number | null;
   abiertas: number | null;
-  abiertasComparada: number | null;
+  facturasAbiertas: number | null;
   vencidas: number | null;
-  vencidasComparada: number | null;
+  facturasVencidas: number | null;
   servidoSinFacturar: number | null;
-  servidoSinFacturarComparada: number | null;
+  albaranesSinFacturar: number | null;
   pendienteServir: number | null;
-  pendienteServirComparada: number | null;
-  pedidoFinal: number | null;
-  pedidoFinalComparada: number | null;
-  abonos?: number | null;
-  abonosComparada?: number | null;
-  facturasAbiertas?: number | null;
-  solicitudesDevol?: number | null;
+  pendienteAtrasado: number | null;
+  pendienteMes: number | null;
+  pendienteDespues: number | null;
 }
 
-export type TipoDocumento = 'Factura' | 'Abono' | 'Albarán sin facturar';
+/** Una fila del modo `niveles`: el valor del nivel y las columnas de la tabla. */
+export interface FilaFacturacion {
+  [columna: string]: string | number | null | undefined;
+  netoMes: number | null;
+  netoMesAnt: number | null;
+  netoAno: number | null;
+  netoAnoAnt: number | null;
+  abiertas: number | null;
+  vencidas: number | null;
+  servidoSinFacturar: number | null;
+  pendienteServir: number | null;
+  pendienteAtrasado: number | null;
+  pendienteMes: number | null;
+}
 
-export interface DocumentoB2B {
-  tipo: TipoDocumento;
+/** El modo `meses`: facturado y abonado por mes del documento, o pendiente de servir por mes de entrega. */
+export interface MesFacturacion {
+  /** AAAAMM */
+  mes: number;
+  facturado: number | null;
+  abonado: number | null;
+  pendiente: number | null;
+}
+
+export interface DocumentoFacturacion {
+  tipo: 'Factura' | 'Abono' | 'Albarán';
   documento: string;
+  cliente: string | null;
   fecha: string | null;
   vencimiento: string | null;
-  estado: 'Abierta' | 'Vencida' | 'Cerrada' | 'Abierto' | 'Cerrado';
+  estado: 'Abierta' | 'Vencida' | 'Cobrada' | 'Abierto' | 'Cerrado' | 'Sin facturar';
   importe: number | null;
-  unidades: number | null;
   lineas: number | null;
 }
 
-export interface MesDocumentos {
-  serie: 'actual' | 'comparada';
-  /** AAAAMM */
-  mes: string;
-  facturado: number | null;
-  abonado: number | null;
-  abiertas: number | null;
-}
-
-/** Lo que viaja a `documentos`. Exportado para los tests. */
-export function parametrosDocumentos(f: FiltrosDocumentosB2B, modo: ModoDocumentos, nivel?: CampoModelo, limite?: number) {
+/** Lo que viaja a `facturacion`. Exportado para los tests. */
+export function parametrosFacturacion(
+  f: FiltrosFacturacionB2B,
+  modo: ModoFacturacion,
+  extra: { nivel?: CampoModelo; tipo?: TipoDocFacturacion; limite?: number } = {},
+) {
   return {
     modo,
-    temporada: f.temporada,
+    hasta: f.hasta,
+    ...(f.temporada ? { temporada: f.temporada } : {}),
     filtros: [
       ...f.valores.filter((v) => v.valores.length).map((v) => ({ campo: ref(v.campo), valores: v.valores as ValorNivel[] })),
       ...(f.padres ?? []).map((p) => ({ campo: ref(p.campo), valores: [p.valor] })),
     ],
     contiene: f.textos.map((t) => ({ campo: ref(t.campo), texto: t.texto.trim() })).filter((t) => t.texto.length > 0),
     ...(f.muestrario ? { muestrario: f.muestrario } : {}),
-    ...(modo === 'niveles' && nivel ? { nivel: ref(nivel) } : {}),
-    ...(limite ? { limite } : {}),
+    ...(modo === 'niveles' && extra.nivel ? { nivel: ref(extra.nivel) } : {}),
+    ...(modo === 'documentos' && extra.tipo ? { tipo: extra.tipo } : {}),
+    ...(extra.limite ? { limite: extra.limite } : {}),
   };
 }
 
@@ -403,20 +427,20 @@ export class ClienteB2B {
     return (await this.informeMotivos(parametrosMotivos({ ...filtros, motivo: undefined, nivel: undefined, padres: [] }, true)))[0] ?? null;
   }
 
-  async resumenDocumentos(f: FiltrosDocumentosB2B): Promise<FilaDocumentos | null> {
-    return (await this.informeDocumentos<FilaDocumentos>(parametrosDocumentos(f, 'resumen')))[0] ?? null;
+  async resumenFacturacion(f: FiltrosFacturacionB2B): Promise<ResumenFacturacion | null> {
+    return (await this.informeFacturacion<ResumenFacturacion>(parametrosFacturacion(f, 'resumen')))[0] ?? null;
   }
 
-  nivelesDocumentos(f: FiltrosDocumentosB2B, nivel: CampoModelo, limite = 500): Promise<FilaDocumentos[]> {
-    return this.informeDocumentos<FilaDocumentos>(parametrosDocumentos(f, 'niveles', nivel, limite));
+  mesesFacturacion(f: FiltrosFacturacionB2B): Promise<MesFacturacion[]> {
+    return this.informeFacturacion<MesFacturacion>(parametrosFacturacion(f, 'meses'));
   }
 
-  listaDocumentos(f: FiltrosDocumentosB2B, limite = 500): Promise<DocumentoB2B[]> {
-    return this.informeDocumentos<DocumentoB2B>(parametrosDocumentos(f, 'documentos', undefined, limite));
+  nivelesFacturacion(f: FiltrosFacturacionB2B, nivel: CampoModelo, limite = 500): Promise<FilaFacturacion[]> {
+    return this.informeFacturacion<FilaFacturacion>(parametrosFacturacion(f, 'niveles', { nivel, limite }));
   }
 
-  mesesDocumentos(f: FiltrosDocumentosB2B): Promise<MesDocumentos[]> {
-    return this.informeDocumentos<MesDocumentos>(parametrosDocumentos(f, 'meses'));
+  documentosFacturacion(f: FiltrosFacturacionB2B, tipo: TipoDocFacturacion, limite = 500): Promise<DocumentoFacturacion[]> {
+    return this.informeFacturacion<DocumentoFacturacion>(parametrosFacturacion(f, 'documentos', { tipo, limite }));
   }
 
   /** Las líneas de un pedido (ficha «9 Detalle pedido»), sin filtros de la vista. */
@@ -430,10 +454,10 @@ export class ClienteB2B {
     return (respuesta.valor ?? []).sort((a, b) => Number(a.linea) - Number(b.linea));
   }
 
-  private async informeDocumentos<T>(cuerpo: object): Promise<T[]> {
+  private async informeFacturacion<T>(cuerpo: object): Promise<T[]> {
     const respuesta = await pedirApi<{ valor?: T[] }>(
       this.conexion,
-      '/api/informes/b2b/documentos',
+      '/api/informes/b2b/facturacion',
       { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) },
       'B2B',
     );

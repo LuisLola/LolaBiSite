@@ -19,7 +19,7 @@ La configuración se guarda en el navegador. Para no perderla o pasarla a otro e
 
 ## 2. Preparar la Raspberry (una sola vez)
 
-Probado con Raspberry Pi 4 y Raspberry Pi OS (Bookworm, escritorio, Wayland/labwc o X11). Usuario de ejemplo: `pi`.
+Pensado para Raspberry Pi 4 con Raspberry Pi OS (Bookworm, escritorio, Wayland/labwc o X11); validado en Chromium de escritorio, pendiente de probar en una Pi real. Usuario de ejemplo: `pi`.
 
 ### 2.1 Carpeta del fichero
 

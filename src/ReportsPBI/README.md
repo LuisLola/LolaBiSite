@@ -59,7 +59,7 @@ navegación por niveles y no usa los filtros comunes.
 | `Analisis/` (`vista="servicio"`) | `/b2b/servicio` | LC - Analisis Servicio Temporada |
 | `Analisis/` (`vista="prevision"`) | `/b2b/prevision-mes` | Previsión Mes (`f1e58a4d2126eaff44d7`) |
 | `Motivos/` | `/b2b/cancelaciones-devoluciones` | Incidencias (`sa09incidencias00000`) y el cuadro de Bi2Go |
-| `Documentos/` | `/b2b/facturado-abierto` | Vista nueva por documento final |
+| `Documentos/` | `/b2b/facturado-abierto` | Vista nueva: facturación por calendario y lo abierto hoy |
 | `PlanServicio/` | `/b2b/plan-servicio` (`?vista=material`: por material) | Plan de Servicio B2B · Plan de Servicio (`2ceb28fea7f7a86a18f9`) y Plan de Material |
 
 Dos rutas viejas redirigen: `/b2b/incidencias` a Cancelaciones y devoluciones
@@ -82,10 +82,17 @@ modelo-color desplegables por talla.
 **Cancelaciones y devoluciones** (`Motivos/`): tarjetas, treemap y tabla por
 motivo de cada lado (temporada contra la comparable, total fijo arriba) que se
 despliega motivo › cliente (u otro nivel) › pedido o abono. **Facturado y
-abierto** (`Documentos/`): neto facturado, sin cobrar, vencido, servido sin
-facturar y pendiente de servir contra la comparable; «dónde está el pedido»;
-facturación por mes; tabla por cliente (ordenable) hasta cada factura, abono o
-albarán abierto.
+abierto** (`Documentos/`, informe `facturacion`): por calendario, no por
+temporada (la temporada es un filtro opcional, por defecto todas). Neto del mes
+en curso y del año a la fecha frente a las mismas fechas del año anterior; lo
+que aún puede facturarse este mes (servido sin facturar + por servir con
+entrega este mes) y el cierre posible; facturas sin cobrar y vencidas; lo
+pendiente de servir (atrasado / este mes / después). El año completo mes a mes
+frente al anterior (`facturacion.ts`: cálculos puros). Tabla por cliente,
+agente, país, grupo, temporada, marca o categoría que se despliega en sus
+documentos, o «Documento»: pestañas de facturas y abonos del mes, facturas sin
+cobrar y albaranes sin facturar. Fecha de corte, temporada y nivel son de la
+página (sessionStorage), no los filtros B2B compartidos.
 
 **Plan de servicio / material** (`PlanServicio/`, modelo propio `serviceplan`,
 filtros propios en `filtrosPlan.ts`): lo pendiente repartido en picking,

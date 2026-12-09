@@ -472,24 +472,49 @@ def prueba_b2b() -> None:
         {"tipo": "cancelacion", "temporada": "F26", "motivo": "x", "nivel": {"tabla": "LOL_PBIB2BSALESORDER", "columna": "ImporteBruto"}},
     ):
         _debe_fallar(b2b.dax_informe, "motivos", malo, mdm)
-    # Facturado y abierto (por documento)
-    dax = b2b.dax_informe("documentos", {"modo": "resumen", "temporada": "F26", "muestrario": "sin"}, mdm)
-    assert "\"abiertas\", CALCULATE( CALCULATE( SUM( 'LOL_PBIINVOICESSALES'[LineTotal_LC] ), 'LOL_PBIINVOICESSALES'[DocStatus] = \"O\" )" in dax, dax
-    assert "\"netoComparada\", CALCULATE(" in dax and "[Pendiente Facturar]" in dax and "<> \"Agents\"" in dax, dax
-    dax = b2b.dax_informe("documentos", {"modo": "niveles", "temporada": "F26", "nivel": cli, "limite": 20}, mdm)
-    assert dax.startswith("EVALUATE\nTOPN( 20,") and "'LOL_PBICLIENTES'[RazonSocial]," in dax and "solicitudesDevol" not in dax, dax
-    dax = b2b.dax_informe("documentos", {"modo": "documentos", "temporada": "F26", "filtros": [{"campo": cli, "valores": ["X"]}]}, mdm)
-    assert "\"Albarán sin facturar\"" in dax and "TREATAS( _claves, 'LOL_PBISALESDELIVERY'[KAlbaranBase] )" in dax and "\"Vencida\"" in dax, dax
-    dax = b2b.dax_informe("documentos", {"modo": "meses", "temporada": "S27"}, mdm)
-    assert "UNION" not in dax and "\"serie\", \"actual\"" in dax, dax
+    # Facturado y abierto por calendario (informes_b2b_facturacion.py)
+    import informes_b2b_facturacion as fb
+    from datetime import date as _date
+
+    assert fb.edate_menos_un_ano(_date(2028, 2, 29)) == _date(2027, 2, 28)
+    pe = fb.periodos(_date(2026, 12, 8))
+    assert (pe.ini_mes, pe.fin_mes, pe.ini_mes_ant, pe.hasta_ant, pe.ini_ano_ant) == (
+        _date(2026, 12, 1), _date(2026, 12, 31), _date(2025, 12, 1), _date(2025, 12, 8), _date(2025, 1, 1))
+    assert fb.hasta_por_defecto({"fechaMaxima": "2026-12-05"}, _date(2026, 12, 9)) == "2026-12-05"
+    assert fb.hasta_por_defecto({"fechaMaxima": "2027-01-01"}, _date(2026, 12, 9)) == "2026-12-09"
+    dax = b2b.dax_informe("facturacion", {"modo": "resumen", "hasta": "2026-12-08", "muestrario": "sin"}, mdm)
+    assert "\"netoMes\", CALCULATE( ( SUM( 'LOL_PBIINVOICESSALES'[LineTotal_LC] ) - SUM( 'LOL_PBICREDITNOTESSALES'[LineTotal_LC] ) ), DATESBETWEEN( 'Calendario'[Date], DATE(2026, 12, 1), DATE(2026, 12, 8) ) )" in dax, dax
+    assert "DATESBETWEEN( 'Calendario'[Date], DATE(2025, 12, 1), DATE(2025, 12, 8) )" in dax and "DATE(2025, 1, 1)" in dax, dax
+    assert "'LOL_PBIINVOICESSALES'[DocStatus] = \"O\", REMOVEFILTERS( 'Calendario' )" in dax and "<> \"Agents\"" in dax, dax
+    assert "[Pendiente Servir], 'LOL_PBIB2BSALESORDER'[LineStatus] = \"O\"" in dax and "[Pendiente Facturar]" not in dax, dax
+    assert "TREATAS( _lineas, 'LOL_PBISALESDELIVERY'[KAlbaranBase] )" in dax and "NOT ISBLANK( 'LOL_PBISALESDELIVERY'[KAlbaranBase] )" in dax, dax
+    assert "LOL_PBISEASON" not in dax, "sin temporada no se filtra por temporada"
+    dax = b2b.dax_informe("facturacion", {"modo": "resumen", "hasta": "2026-12-08", "temporada": "F26"}, mdm)
+    assert "TREATAS( { \"F26\" }, 'LOL_PBISEASON'[Code] )" in dax, dax
+    assert "DATE(2026, 12, 7)" in b2b.dax_informe("facturacion", {"modo": "resumen", "temporada": ""}, mdm), "hasta por defecto: fechaMaxima"
+    dax = b2b.dax_informe("facturacion", {"modo": "niveles", "hasta": "2026-12-08", "nivel": cli, "limite": 20}, mdm)
+    assert dax.startswith("EVALUATE\nTOPN( 20,") and "'LOL_PBICLIENTES'[RazonSocial]," in dax and "facturasAbiertas" not in dax, dax
+    dax = b2b.dax_informe("facturacion", {"modo": "meses", "hasta": "2026-12-08"}, mdm)
+    assert "DATESBETWEEN( 'Calendario'[Date], DATE(2025, 1, 1), DATE(2026, 12, 31) )" in dax and "GROUPBY( ADDCOLUMNS( _pend" in dax, dax
+    for tipo, marca in (("mes", "\"Abono\""), ("abiertas", "\"Vencida\""), ("albaranes", "\"Sin facturar\"")):
+        dax = b2b.dax_informe("facturacion", {"modo": "documentos", "tipo": tipo, "hasta": "2026-12-08", "limite": 50}, mdm)
+        assert dax.startswith("EVALUATE\n") and dax.count("EVALUATE") == 1 and marca in dax and "TOPN( 50," in dax, dax
     for malo in (
-        {"modo": "otro", "temporada": "F26"},
-        {"modo": "resumen"},
-        {"modo": "niveles", "temporada": "F26"},
-        {"modo": "resumen", "temporada": "F26", "nivel": cli},
-        {"modo": "documentos", "temporada": "F26", "limite": 0},
+        {"modo": "otro"},
+        {"modo": "resumen", "hasta": "08/12/2026"},
+        {"modo": "resumen", "hasta": "2026-12-08\" )"},
+        {"modo": "resumen", "temporada": "X99"},
+        {"modo": "niveles"},
+        {"modo": "resumen", "nivel": cli},
+        {"modo": "niveles", "nivel": {"tabla": "LOL_PBIB2BSALESORDER", "columna": "ImporteBruto"}},
+        {"modo": "documentos"},
+        {"modo": "documentos", "tipo": "todo"},
+        {"modo": "resumen", "tipo": "mes"},
+        {"modo": "documentos", "tipo": "mes", "limite": 501},
+        {"modo": "resumen", "desde": "2026-01-01"},
+        {"modo": "resumen", "muestrario": "todo"},
     ):
-        _debe_fallar(b2b.dax_informe, "documentos", malo, mdm)
+        _debe_fallar(b2b.dax_informe, "facturacion", malo, mdm)
 
     dax = b2b.dax_informe("pedido", {"pedido": "  4123 "}, mdm)
     assert "'LOL_PBIB2BSALESORDER'[DocNum] = \"4123\"" in dax and "Fecha Fin pedido venta" in dax, dax
@@ -936,7 +961,7 @@ def prueba_rutas_modelo() -> None:
     e, b = _pide(fa.metadatos, metodo="GET", modelo="inexistente")
     assert e == 404 and {"b2b", "transport", "serviceplan", "compras", "finanzas", "stock"} <= set(b["modelos"]), b
     e, b = _pide(fa.informe, "resumen", BASE, modelo="b2b")
-    assert e == 404 and b["informes"] == ["productos", "tabla", "totales", "motivos", "documentos", "pedido", "buscar", "organica", "pantalla"], b
+    assert e == 404 and b["informes"] == ["productos", "tabla", "totales", "motivos", "facturacion", "pedido", "buscar", "organica", "pantalla"], b
     _reiniciar(ModeloFalso(), PERMITIR_SIN_AUTH="false")
     print("OK · rutas por modelo")
 

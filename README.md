@@ -281,9 +281,6 @@ Lo que falta para que el portal esté en manos de la empresa está en
 **[docs/puesta-en-produccion.md](docs/puesta-en-produccion.md)**, en orden y con
 quién lo hace. De los paneles React queda:
 
-- **Rehacer «Facturado y abierto» B2B por fecha.** Hoy va por temporada. Tiene
-  que ir por calendario (año a hoy contra el año anterior) y por documento,
-  cliente, agente y país.
 - **Cuadrar el Comité**: la deuda a corto y largo plazo, la caja y los periodos
   medios, con las cuentas y la fórmula del Power BI del usuario. Hoy salen de
   los prefijos 170, 520 y 57 y de la fórmula de `informes_finanzas.py`.

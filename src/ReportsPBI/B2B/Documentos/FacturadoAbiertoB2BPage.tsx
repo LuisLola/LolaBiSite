@@ -1,16 +1,18 @@
 /*
- * Facturado y abierto: la temporada vista desde el documento final (facturas,
- * abonos y albaranes), no desde el pedido. Ver api/informes_b2b_documentos.py.
+ * Facturado y abierto: la facturación de multimarca por CALENDARIO (fecha de
+ * documento), no por temporada. Ver api/informes_b2b_facturacion.py.
  *
- *   · arriba, las tarjetas: neto facturado, cobro pendiente y vencido, servido
- *     sin facturar, pendiente de servir; siempre contra la temporada comparable;
- *   · «dónde está el pedido»: el pedido final de cada temporada repartido en
- *     cobrado / pendiente de cobro / vencido / servido sin facturar / por servir;
- *   · facturación por mes de las dos temporadas;
- *   · la tabla por cliente (o el nivel elegido), con el total fijo arriba, que se
- *     despliega hasta cada factura, abono o albarán abierto.
+ *   · tarjetas: neto del mes y del año a la fecha (contra las mismas fechas del
+ *     año anterior), lo que aún puede facturarse este mes y el cierre posible,
+ *     las facturas sin cobrar (y vencidas) y lo pendiente de servir;
+ *   · el año completo mes a mes frente al anterior, con el mes en curso a medias
+ *     y lo que falta por facturar encima;
+ *   · la tabla por cliente, agente, país, temporada, marca o categoría, que se
+ *     despliega hasta sus documentos; o directamente los documentos.
+ *
+ * La temporada es un filtro opcional de esta página (por defecto, todas).
  */
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
+import { ArrowDown, ArrowUp, CalendarDays, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { claveDimension, type CampoModelo } from '../../SgiRetail/sgiretailDashboard';
@@ -19,83 +21,71 @@ import { B2BShell, useB2BPageAccess } from '../B2BShell';
 import { BarraFiltrosB2B } from '../BarraFiltrosB2B';
 import {
   useB2B,
-  type DocumentoB2B,
-  type FilaDocumentos,
-  type FiltrosDocumentosB2B,
-  type MesDocumentos,
+  type DocumentoFacturacion,
+  type FilaFacturacion,
+  type FiltrosFacturacionB2B,
+  type MesFacturacion,
   type MetadatosB2B,
+  type ResumenFacturacion,
+  type TipoDocFacturacion,
   type ValorNivel,
 } from '../clienteB2B';
-import { filtrosModeloB2B, temporadaEfectiva, useFiltrosB2B } from '../filtrosB2B';
+import { filtrosModeloB2B, useFiltrosB2B } from '../filtrosB2B';
 import base from '../Motivos/MotivosB2BPage.module.css';
 import estilos from './FacturadoAbiertoB2BPage.module.css';
 import { CabeceraFija } from '../../../ui/CabeceraFija';
+import {
+  MESES_CORTOS,
+  cierrePosible,
+  diasDesde,
+  eurosCortos,
+  evolucion,
+  fechaCorta,
+  hastaFacturacion,
+  isoLocal,
+  marcasEje,
+  partes,
+  pendienteTrasAno,
+  porFacturarMes,
+  serieAnual,
+  suma,
+  textoPeriodo,
+  tramoMes,
+  unAnoAntes,
+  type MesAnual,
+} from './facturacion';
 
-const NIVELES_FUERA = new Set(['Temporada', 'Pedido', 'Año', 'Mes', 'Semana']);
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+/** Los niveles de la tabla, en este orden (por la etiqueta del modelo). */
+const NIVELES = ['Cliente', 'Agente', 'País', 'Grupo cliente', 'Temporada', 'Marca', 'Categoría'];
+const DOCUMENTO = 'documento';
+const LIMITE_DOCS = 500;
 
 const euros = (v: unknown) => formatear(v, 'euros').texto;
-const pct = (v: number | null) => formatear(v, 'porcentaje').texto;
 const entero = (v: unknown) => formatear(v, 'entero').texto;
 
 function mensajeDe(error: unknown, defecto: string): string {
   return error instanceof Error ? error.message : defecto;
 }
 
-function parte(a: number | null | undefined, b: number | null | undefined): number | null {
-  if (a === null || a === undefined || !b) return null;
-  return a / b;
-}
-
-function evolucion(actual: number | null | undefined, anterior: number | null | undefined): number | null {
-  if (actual === null || actual === undefined || !anterior) return null;
-  return actual / anterior - 1;
-}
-
-/** dd/mm/aaaa de un «2026-09-25T00:00:00». */
-export function fechaCorta(valor: string | null | undefined): string {
-  if (!valor) return '—';
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(valor);
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : valor;
-}
-
-/** «202609» → «sep 26». */
-export function nombreMes(aaaamm: string): string {
-  const mes = Number(aaaamm.slice(4, 6));
-  return `${MESES[mes - 1] ?? '?'} ${aaaamm.slice(2, 4)}`;
-}
-
-/**
- * Las dos series por mes, alineadas: el mes de la comparable va con el mismo
- * mes del año siguiente (F25 sep 25 junto a F26 sep 26). Exportado para los tests.
- */
-export function alinearMeses(filas: MesDocumentos[]): Array<{ mes: string; actual: MesDocumentos | null; comparada: MesDocumentos | null }> {
-  const mapa = new Map<string, { actual: MesDocumentos | null; comparada: MesDocumentos | null }>();
-  for (const f of filas) {
-    const clave = f.serie === 'actual' ? f.mes : String(Number(f.mes) + 100);
-    const hueco = mapa.get(clave) ?? { actual: null, comparada: null };
-    hueco[f.serie] = f;
-    mapa.set(clave, hueco);
-  }
-  return [...mapa.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([mes, v]) => ({ mes, ...v }));
-}
-
-/** Los tramos de «dónde está el pedido». Exportado para los tests. */
-export function tramosPedido(f: FilaDocumentos, comparada: boolean) {
-  const v = (c: string) => {
-    const n = f[comparada ? `${c}Comparada` : c];
-    return typeof n === 'number' ? n : 0;
+/** Estado de la página que sobrevive a cambiar de panel (sessionStorage). */
+function usePropio(clave: string, inicial: string): [string, (v: string) => void] {
+  const llave = `portalbi.b2b.facturacion.${clave}`;
+  const [valor, setValor] = useState<string>(() => {
+    try {
+      return sessionStorage.getItem(llave) ?? inicial;
+    } catch {
+      return inicial;
+    }
+  });
+  const cambiar = (v: string) => {
+    setValor(v);
+    try {
+      sessionStorage.setItem(llave, v);
+    } catch {
+      /* sin almacenamiento: sólo en memoria */
+    }
   };
-  const vencido = Math.max(0, v('vencidas'));
-  const pendienteCobro = Math.max(0, v('abiertas') - vencido);
-  const cobrado = Math.max(0, v('neto') - v('abiertas'));
-  return [
-    { clave: 'cobrado', etiqueta: 'Cobrado', valor: cobrado },
-    { clave: 'pendienteCobro', etiqueta: 'Facturado sin cobrar', valor: pendienteCobro },
-    { clave: 'vencido', etiqueta: 'Vencido sin cobrar', valor: vencido },
-    { clave: 'sinFacturar', etiqueta: 'Servido sin facturar', valor: Math.max(0, v('servidoSinFacturar')) },
-    { clave: 'porServir', etiqueta: 'Pendiente de servir', valor: Math.max(0, v('pendienteServir')) },
-  ] as const;
+  return [valor, cambiar];
 }
 
 export function FacturadoAbiertoB2BPage() {
@@ -104,9 +94,11 @@ export function FacturadoAbiertoB2BPage() {
   const { filtros } = useFiltrosB2B();
   const [metadatos, setMetadatos] = useState<MetadatosB2B | null>(null);
   const [errorInicial, setErrorInicial] = useState<string | null>(null);
-  const [claveNivel, setClaveNivel] = useState('');
-  const [resumen, setResumen] = useState<FilaDocumentos | null | undefined>(undefined);
-  const [meses, setMeses] = useState<MesDocumentos[] | null>(null);
+  const [temporada, setTemporada] = usePropio('temporada', '');
+  const [hastaElegido, setHastaElegido] = usePropio('hasta', '');
+  const [claveNivel, setClaveNivel] = usePropio('nivel', '');
+  const [resumen, setResumen] = useState<ResumenFacturacion | null | undefined>(undefined);
+  const [meses, setMeses] = useState<MesFacturacion[] | null>(null);
 
   useEffect(() => {
     if (cargandoPermisos || !permitido) return undefined;
@@ -117,21 +109,19 @@ export function FacturadoAbiertoB2BPage() {
     return () => { vivo = false; };
   }, [api, cargandoPermisos, permitido]);
 
-  const temporada = (temporadaEfectiva(filtros, metadatos) || metadatos?.temporadaActual) ?? '';
-  const ficha = metadatos?.temporadas.find((t) => t.codigo === temporada);
-  const comparada = ficha?.comparar ?? ficha?.anterior ?? null;
+  const temporadaValida = temporada && metadatos?.temporadas.some((t) => t.codigo === temporada) ? temporada : '';
+  const hasta = metadatos ? hastaFacturacion(hastaElegido, metadatos.fechaMaxima) : '';
   const modelo = useMemo(() => filtrosModeloB2B(filtros, metadatos), [filtros, metadatos]);
-  const opcionesNivel = useMemo(
-    () => (metadatos?.dimensionesB2B[0] ?? []).filter((c) => !NIVELES_FUERA.has(c.etiqueta)),
-    [metadatos],
-  );
-  const nivel = opcionesNivel.find((c) => claveDimension(c) === claveNivel)
-    ?? opcionesNivel.find((c) => c.etiqueta === 'Cliente')
-    ?? opcionesNivel[0]
-    ?? null;
-  const consulta = useMemo<FiltrosDocumentosB2B | null>(
-    () => (metadatos && temporada ? { temporada, ...modelo, muestrario: filtros.muestrario } : null),
-    [metadatos, temporada, modelo, filtros.muestrario],
+  const opcionesNivel = useMemo(() => {
+    const todas = metadatos?.dimensionesB2B[0] ?? [];
+    return NIVELES.map((e) => todas.find((c) => c.etiqueta === e)).filter((c): c is CampoModelo => !!c);
+  }, [metadatos]);
+  const nivel = claveNivel === DOCUMENTO
+    ? null
+    : opcionesNivel.find((c) => claveDimension(c) === claveNivel) ?? opcionesNivel[0] ?? null;
+  const consulta = useMemo<FiltrosFacturacionB2B | null>(
+    () => (metadatos && hasta ? { hasta, temporada: temporadaValida, ...modelo, muestrario: filtros.muestrario } : null),
+    [metadatos, hasta, temporadaValida, modelo, filtros.muestrario],
   );
   const firma = JSON.stringify(consulta);
 
@@ -142,16 +132,19 @@ export function FacturadoAbiertoB2BPage() {
     setResumen(undefined);
     setMeses(null);
     setErrorResumen(null);
-    void api.resumenDocumentos(consulta).then((r) => { if (vivo) setResumen(r); }).catch((e: unknown) => {
+    void api.resumenFacturacion(consulta).then((r) => { if (vivo) setResumen(r); }).catch((e: unknown) => {
       if (vivo) { setResumen(null); setErrorResumen(mensajeDe(e, 'No se pudo consultar el modelo.')); }
     });
-    void api.mesesDocumentos(consulta).then((r) => { if (vivo) setMeses(r); }).catch(() => { if (vivo) setMeses([]); });
+    void api.mesesFacturacion(consulta).then((r) => { if (vivo) setMeses(r); }).catch(() => { if (vivo) setMeses([]); });
     return () => { vivo = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, firma]);
 
   if (cargandoPermisos) return <B2BShell><div className={base.estado}><span className={base.spinner} aria-hidden="true" />Comprobando acceso…</div></B2BShell>;
   if (!permitido) return <B2BShell><div className={base.estado}><h1>No tienes acceso a este panel</h1><Link to="/">Volver al portal</Link></div></B2BShell>;
+
+  const hoy = isoLocal(new Date());
+  const maximo = metadatos?.fechaMaxima && metadatos.fechaMaxima < hoy ? metadatos.fechaMaxima : hoy;
 
   return (
     <B2BShell metadatos={metadatos}>
@@ -162,13 +155,25 @@ export function FacturadoAbiertoB2BPage() {
               <span className={base.antetitulo}>B2B · Multimarca</span>
               <h1>Facturado y abierto</h1>
             </div>
-            <div className={base.periodo}>
-              <strong>{temporada ? `${temporada}${comparada ? ` frente a ${comparada}` : ''}` : '—'}</strong>
-              <span>Por documento final · importes netos · a hoy</span>
+            <div className={`${base.periodo} ${estilos.periodo}`}>
+              <strong>{hasta ? textoPeriodo(hasta) : '—'}</strong>
+              <span>Por fecha de documento · importes netos{temporadaValida ? ` · temporada ${temporadaValida}` : ' · todas las temporadas'}</span>
+              <label className={estilos.corte}>
+                <CalendarDays size={14} aria-hidden="true" />
+                <span>Fecha de corte</span>
+                <input
+                  type="date"
+                  value={hasta}
+                  min={metadatos?.fechaMinima || undefined}
+                  max={maximo}
+                  onChange={(e) => setHastaElegido(e.target.value && e.target.value < maximo ? e.target.value : '')}
+                  aria-label="Fecha de corte"
+                />
+              </label>
             </div>
           </header>
 
-          <BarraFiltrosB2B metadatos={metadatos} soloTemporada />
+          <BarraFiltrosB2B metadatos={metadatos} temporadaLibre={{ valor: temporadaValida, alCambiar: setTemporada }} />
         </CabeceraFija>
 
         {errorInicial ? <div className={base.error} role="alert"><strong>No se pudo abrir el modelo B2B</strong><p>{errorInicial}</p></div> : null}
@@ -176,25 +181,24 @@ export function FacturadoAbiertoB2BPage() {
 
         {consulta ? (
           <>
-            <Tarjetas r={resumen} temporada={temporada} comparada={comparada} />
-            <div className={estilos.fila}>
-              <RepartoPedido r={resumen} temporada={temporada} comparada={comparada} />
-              <Meses filas={meses} temporada={temporada} comparada={comparada} />
-            </div>
+            <Tarjetas r={resumen} hasta={hasta} />
+            <AnoCompleto filas={meses} resumen={resumen} hasta={hasta} />
             <TablaNiveles
               consulta={consulta}
               resumen={resumen ?? null}
-              temporada={temporada}
-              comparada={comparada}
+              hasta={hasta}
               nivel={nivel}
               opciones={opcionesNivel}
               alCambiarNivel={setClaveNivel}
             />
             <p className={base.nota}>
-              Facturado = facturas de la temporada; abonado = sus notas de crédito; neto = facturado − abonado. «Sin cobrar» son las facturas que SAP
-              tiene abiertas (una factura de cliente se cierra al cobrarse entera); «vencido», las abiertas con el vencimiento pasado. «Servido sin
-              facturar» y «pendiente de servir» siguen la cadena del pedido (servido − facturado y pedido final − servido). La comparable
-              ({comparada ?? 'sin comparable'}) va completa: sus importes abiertos son los de hoy.
+              Todo va por fecha de documento: facturado = facturas emitidas; abonado = notas de crédito; neto = facturado − abonado. El mes
+              va del día 1 a la fecha de corte y se compara con las mismas fechas de un año antes; el año, del 1 de enero a la fecha de corte.
+              Lo abierto es todo lo que está abierto hoy, de cualquier fecha y temporada: «sin cobrar», las facturas que SAP tiene abiertas
+              (se cierran al cobrarse enteras) y «vencido», las que ya pasaron su vencimiento; «servido sin facturar», las líneas de albarán
+              abiertas que vienen de un pedido B2B; «pendiente de servir», las líneas de pedido abiertas, por su fecha de entrega
+              (atrasado = antes del día 1 de este mes). «Por facturar este mes» suma lo servido sin facturar y lo pendiente con entrega este
+              mes; lo atrasado va aparte.
             </p>
           </>
         ) : null}
@@ -205,58 +209,82 @@ export function FacturadoAbiertoB2BPage() {
 
 /* ------------------------------------------------------------- tarjetas */
 
-function Tarjetas({ r, temporada, comparada }: { r: FilaDocumentos | null | undefined; temporada: string; comparada: string | null }) {
+type Delta = { texto: string; tono: string | null; nota?: string };
+
+function deltaEvol(actual: number | null | undefined, anterior: number | null | undefined, nota: string): Delta {
+  const c = formatear(evolucion(actual, anterior), 'evolPorcentaje');
+  return { texto: c.texto, tono: c.tono, nota };
+}
+
+function Tarjetas({ r, hasta }: { r: ResumenFacturacion | null | undefined; hasta: string }) {
   const cargando = r === undefined;
-  const tarjetas: Array<{ etiqueta: string; valor: string; detalle: string; delta?: Delta | null; aviso?: boolean }> = [
+  const { ano, mes } = partes(hasta);
+  const anterior = unAnoAntes(hasta);
+  const nombreMes = MESES_CORTOS[mes - 1] ?? '';
+  const porFacturar = porFacturarMes(r);
+  const tarjetas: Array<{ clave: string; etiqueta: string; valor: string; lineas: Array<string | null>; delta?: Delta | null; aviso?: Delta | null; clase?: string }> = [
     {
-      etiqueta: `Facturado neto ${temporada}`,
-      valor: euros(r?.neto),
-      detalle: `${entero(r?.facturas)} facturas · ${entero(r?.abonos)} abonos (${euros(r?.abonado)})`,
-      delta: r ? deltaTexto(evolucion(r.neto, r.netoComparada), 'evolPorcentaje', `vs ${euros(r.netoComparada)} en ${comparada ?? '—'}`) : null,
+      clave: 'mes',
+      etiqueta: `Facturado neto · ${nombreMes} ${ano}`,
+      valor: euros(r?.netoMes),
+      lineas: [`${entero(r?.facturasMes)} facturas · ${entero(r?.abonosMes)} abonos (${euros(r?.abonadoMes)})`],
+      delta: r ? deltaEvol(r.netoMes, r.netoMesAnt, `vs ${euros(r.netoMesAnt)} (${tramoMes(anterior)})`) : null,
     },
     {
-      etiqueta: 'Facturado del pedido',
-      valor: pct(parte(r?.neto, r?.pedidoFinal)),
-      detalle: `de ${euros(r?.pedidoFinal)} de pedido final`,
-      delta: r ? deltaPuntos(parte(r.neto, r.pedidoFinal), parte(r.netoComparada, r.pedidoFinalComparada), comparada, false) : null,
+      clave: 'ano',
+      etiqueta: `Facturado neto · año ${ano}`,
+      valor: euros(r?.netoAno),
+      lineas: [`1 ene – ${partes(hasta).dia} ${nombreMes} · facturado ${euros(r?.facturadoAno)} · abonado ${euros(r?.abonadoAno)}`],
+      delta: r ? deltaEvol(r.netoAno, r.netoAnoAnt, `vs ${euros(r.netoAnoAnt)} a la misma fecha de ${ano - 1}`) : null,
     },
     {
-      etiqueta: 'Facturado sin cobrar',
+      clave: 'porFacturar',
+      etiqueta: `Por facturar · ${nombreMes}`,
+      valor: euros(porFacturar),
+      lineas: [
+        `servido sin facturar ${euros(r?.servidoSinFacturar)} (${entero(r?.albaranesSinFacturar)} albaranes)`,
+        `por servir con entrega en ${nombreMes} ${euros(r?.pendienteMes)}`,
+        `atrasado, aparte: ${euros(r?.pendienteAtrasado)}`,
+      ],
+      delta: r ? { texto: euros(cierrePosible(r)), tono: null, nota: 'cierre posible del mes (neto + por facturar)' } : null,
+      clase: estilos.tarjetaPorFacturar,
+    },
+    {
+      clave: 'abiertas',
+      etiqueta: 'Facturas sin cobrar',
       valor: euros(r?.abiertas),
-      detalle: `${entero(r?.facturasAbiertas)} facturas abiertas · ${pct(parte(r?.abiertas, r?.facturado))} de lo facturado`,
-      delta: r ? { texto: euros(r.abiertasComparada), tono: null, nota: `abierto hoy en ${comparada ?? '—'}` } : null,
+      lineas: [`${entero(r?.facturasAbiertas)} facturas abiertas hoy`],
+      aviso: r ? { texto: euros(r.vencidas), tono: (r.vencidas ?? 0) > 0 ? 'negativo' : null, nota: `vencido · ${entero(r.facturasVencidas)} facturas` } : null,
+      clase: (r?.vencidas ?? 0) > 0 ? estilos.tarjetaAviso : undefined,
     },
     {
-      etiqueta: 'Vencido sin cobrar',
-      valor: euros(r?.vencidas),
-      detalle: `${pct(parte(r?.vencidas, r?.abiertas))} de lo abierto`,
-      aviso: (r?.vencidas ?? 0) > 0,
-      delta: r ? { texto: euros(r.vencidasComparada), tono: null, nota: `vencido hoy en ${comparada ?? '—'}` } : null,
-    },
-    {
-      etiqueta: 'Servido sin facturar',
-      valor: euros(r?.servidoSinFacturar),
-      detalle: 'albaranado de la cadena aún sin factura',
-      delta: r ? { texto: euros(r.servidoSinFacturarComparada), tono: null, nota: `en ${comparada ?? '—'}` } : null,
-    },
-    {
+      clave: 'pendiente',
       etiqueta: 'Pendiente de servir',
       valor: euros(r?.pendienteServir),
-      detalle: `${pct(parte(r?.pendienteServir, r?.pedidoFinal))} del pedido final · devol. abiertas ${euros(r?.solicitudesDevol)}`,
-      delta: r ? { texto: euros(r.pendienteServirComparada), tono: null, nota: `en ${comparada ?? '—'}` } : null,
+      lineas: [
+        `atrasado ${euros(r?.pendienteAtrasado)}`,
+        `entrega en ${nombreMes} ${euros(r?.pendienteMes)}`,
+        `después ${euros(r?.pendienteDespues)}`,
+      ],
     },
   ];
   return (
     <section className={estilos.tarjetas} aria-label="Resumen">
       {tarjetas.map((t) => (
-        <article key={t.etiqueta} className={`${base.tarjeta} ${t.aviso ? estilos.tarjetaAviso : ''}`}>
+        <article key={t.clave} className={`${base.tarjeta} ${t.clase ?? ''}`}>
           <span className={base.tarjetaEtiqueta}>{t.etiqueta}</span>
           <strong>{cargando ? '…' : t.valor}</strong>
-          <span className={base.tarjetaDetalle}>{cargando ? '' : t.detalle}</span>
-          {t.delta ? (
+          {cargando ? null : t.lineas.map((l) => (l ? <span key={l} className={base.tarjetaDetalle}>{l}</span> : null))}
+          {!cargando && t.delta ? (
             <span className={`${base.delta} ${t.delta.tono ? base[t.delta.tono] : ''}`}>
               {t.delta.texto}
               {t.delta.nota ? <em> {t.delta.nota}</em> : null}
+            </span>
+          ) : null}
+          {!cargando && t.aviso ? (
+            <span className={`${base.delta} ${t.aviso.tono ? base[t.aviso.tono] : ''}`}>
+              {t.aviso.texto}
+              {t.aviso.nota ? <em> {t.aviso.nota}</em> : null}
             </span>
           ) : null}
         </article>
@@ -265,131 +293,128 @@ function Tarjetas({ r, temporada, comparada }: { r: FilaDocumentos | null | unde
   );
 }
 
-type Delta = { texto: string; tono: string | null; nota?: string };
+/* ---------------------------------------------------------- año completo */
 
-function deltaTexto(valor: number | null, formato: 'evolPorcentaje' | 'evolPorcentajeInverso', nota: string) {
-  if (valor === null) return { texto: '—', tono: null, nota };
-  const c = formatear(valor, formato);
-  return { texto: c.texto, tono: c.tono, nota };
-}
+function AnoCompleto({ filas, resumen, hasta }: { filas: MesFacturacion[] | null; resumen: ResumenFacturacion | null | undefined; hasta: string }) {
+  const [activo, setActivo] = useState<number | null>(null);
+  const { ano, mes: mesHasta, dia } = partes(hasta);
+  const serie = useMemo(() => (filas ? serieAnual(filas, hasta, resumen) : []), [filas, hasta, resumen]);
+  const maximo = Math.max(1, ...serie.flatMap((m) => [m.anterior ?? 0, (m.actual ?? 0) + (m.porFacturar ?? 0)]));
+  const marcas = marcasEje(maximo);
+  const tope = marcas[marcas.length - 1] ?? maximo;
+  const alto = (v: number | null) => `${(Math.max(0, v ?? 0) / tope) * 100}%`;
+  const acumulado = suma(serie.map((m) => m.actual));
+  const acumuladoAnt = resumen?.netoAnoAnt ?? null;
+  const anoAnterior = suma(serie.map((m) => m.anterior));
+  const trasAno = filas ? pendienteTrasAno(filas, hasta) : 0;
+  const elegido = serie.find((m) => m.mes === activo) ?? null;
 
-function deltaPuntos(actual: number | null, anterior: number | null, comparada: string | null, inverso: boolean) {
-  if (actual === null || anterior === null) return null;
-  const c = formatear(actual - anterior, inverso ? 'evolPorcentajeInverso' : 'evolPorcentaje');
-  return { texto: c.texto.replace(' %', ' pts'), tono: c.tono, nota: `vs ${pct(anterior)} en ${comparada ?? '—'}` };
-}
-
-/* ------------------------------------------------- dónde está el pedido */
-
-function RepartoPedido({ r, temporada, comparada }: { r: FilaDocumentos | null | undefined; temporada: string; comparada: string | null }) {
-  if (!r) return <section className={`${base.panel} ${estilos.reparto}`}><h2 className={estilos.titulo}>Dónde está el pedido</h2><div className={estilos.vacio}>{r === undefined ? 'Consultando…' : 'Sin datos'}</div></section>;
-  const series = [
-    { nombre: temporada, tramos: tramosPedido(r, false) },
-    ...(comparada ? [{ nombre: comparada, tramos: tramosPedido(r, true) }] : []),
-  ];
-  const maximo = Math.max(...series.map((s) => s.tramos.reduce((a, t) => a + t.valor, 0)), 1);
-  const actual = series[0]!.tramos;
   return (
-    <section className={`${base.panel} ${estilos.reparto}`}>
-      <header>
-        <h2 className={estilos.titulo}>Dónde está el pedido</h2>
-        <span className={estilos.subtitulo}>Lo facturado (neto), cobrado o no, y lo que queda por facturar y por servir</span>
+    <section className={`${base.panel} ${estilos.ano}`}>
+      <header className={estilos.anoCabecera}>
+        <div>
+          <h2 className={estilos.titulo}>Facturación neta por mes · {ano} frente a {ano - 1}</h2>
+          <span className={estilos.subtitulo}>
+            Por fecha de documento. {MESES_CORTOS[mesHasta - 1]} {ano} va a día {dia}; encima, en trama, lo que aún puede facturarse este mes
+            y, en los meses que vienen, lo pendiente de servir con entrega en ese mes.
+          </span>
+        </div>
+        <ul className={estilos.leyenda} aria-label="Series">
+          <li><span className={`${estilos.muestra} ${estilos.serieActual}`} aria-hidden="true" />{ano}</li>
+          <li><span className={`${estilos.muestra} ${estilos.serieAnterior}`} aria-hidden="true" />{ano - 1}</li>
+          <li><span className={`${estilos.muestra} ${estilos.seriePorFacturar}`} aria-hidden="true" />Por facturar / por servir</li>
+        </ul>
       </header>
-      <div className={estilos.barras}>
-        {series.map((s) => {
-          const suma = s.tramos.reduce((a, t) => a + t.valor, 0);
-          return (
-            <div key={s.nombre} className={estilos.barraFila}>
-              <span className={estilos.barraNombre}>{s.nombre}</span>
-              <div className={estilos.barra} style={{ width: `${(suma / maximo) * 100}%` }}>
-                {s.tramos.filter((t) => t.valor > 0).map((t) => (
-                  <span
-                    key={t.clave}
-                    className={`${estilos.tramo} ${estilos[t.clave]}`}
-                    style={{ flexGrow: t.valor }}
-                    title={`${s.nombre} · ${t.etiqueta}: ${euros(t.valor)} (${pct(t.valor / suma)})`}
-                  />
+      {filas === null ? <div className={estilos.vacio}>Consultando…</div> : (
+        <>
+          <div className={estilos.grafica}>
+            <div className={estilos.eje} aria-hidden="true">
+              {marcas.map((m) => (
+                <span key={m} style={{ bottom: `${(m / tope) * 100}%` }}>{eurosCortos(m)}</span>
+              ))}
+            </div>
+            <div className={estilos.lienzo}>
+              {marcas.map((m) => <span key={m} className={estilos.rejilla} style={{ bottom: `${(m / tope) * 100}%` }} aria-hidden="true" />)}
+              <div className={estilos.columnas} role="list">
+                {serie.map((m) => (
+                  <div
+                    key={m.mes}
+                    role="listitem"
+                    tabIndex={0}
+                    className={`${estilos.mes} ${activo === m.mes ? estilos.mesActivo : ''} ${m.parcial ? estilos.mesParcial : ''}`}
+                    onMouseEnter={() => setActivo(m.mes)}
+                    onFocus={() => setActivo(m.mes)}
+                    onMouseLeave={() => setActivo(null)}
+                    onBlur={() => setActivo(null)}
+                    aria-label={textoMes(m, ano)}
+                  >
+                    <div className={estilos.parBarras}>
+                      <span className={`${estilos.columna} ${estilos.serieAnterior}`} style={{ height: alto(m.anterior) }} />
+                      <span className={estilos.pila}>
+                        {m.porFacturar ? <span className={`${estilos.columna} ${estilos.seriePorFacturar}`} style={{ height: alto(m.porFacturar) }} /> : null}
+                        {m.actual !== null ? <span className={`${estilos.columna} ${estilos.serieActual} ${m.porFacturar ? estilos.sinRadio : ''}`} style={{ height: alto(m.actual) }} /> : null}
+                      </span>
+                    </div>
+                    {activo === m.mes ? <Tooltip m={m} ano={ano} /> : null}
+                  </div>
                 ))}
               </div>
-              <span className={estilos.barraTotal}>{euros(suma)}</span>
             </div>
-          );
-        })}
-      </div>
-      <ul className={estilos.leyenda}>
-        {actual.map((t, i) => (
-          <li key={t.clave}>
-            <span className={`${estilos.muestra} ${estilos[t.clave]}`} aria-hidden="true" />
-            <span>{t.etiqueta}</span>
-            <strong>{euros(t.valor)}</strong>
-            {comparada ? <span className={estilos.leyendaAnt}>{comparada} {euros(series[1]?.tramos[i]?.valor)}</span> : null}
-          </li>
-        ))}
-      </ul>
+          </div>
+          <div className={estilos.mesesNombres} aria-hidden="true">
+            <span />
+            {serie.map((m) => (
+              <span key={m.mes} className={m.parcial ? estilos.nombreParcial : ''}>
+                {MESES_CORTOS[m.mes - 1]}{m.parcial ? ` · a ${dia}` : ''}
+              </span>
+            ))}
+          </div>
+          <p className={estilos.acumulado} aria-live="polite">
+            {elegido ? textoMes(elegido, ano) : (
+              <>
+                Acumulado {ano} a {dia} {MESES_CORTOS[mesHasta - 1]}: <strong>{euros(acumulado)}</strong>
+                {' '}({formatear(evolucion(acumulado, acumuladoAnt), 'evolPorcentaje').texto} frente a {euros(acumuladoAnt)} en {ano - 1} a la misma fecha)
+                {' · '}{ano - 1} completo: {euros(anoAnterior)}
+                {trasAno > 0 ? <> · pendiente de servir con entrega después de {ano}: {euros(trasAno)}</> : null}
+              </>
+            )}
+          </p>
+        </>
+      )}
     </section>
   );
 }
 
-/* ------------------------------------------------------------- por mes */
+function textoMes(m: MesAnual, ano: number): string {
+  const nombre = MESES_CORTOS[m.mes - 1];
+  const comparable = m.parcial ? m.anteriorTramo : m.anterior;
+  const partesTexto = [
+    `${nombre} ${ano}${m.parcial ? ' (en curso)' : ''}: ${m.futuro ? '—' : euros(m.actual)}`,
+    m.parcial ? `${ano - 1} mismas fechas: ${euros(m.anteriorTramo)} (mes completo ${euros(m.anterior)})` : `${nombre} ${ano - 1}: ${euros(m.anterior)}`,
+  ];
+  if (!m.futuro && m.actual !== null && comparable) partesTexto.push(`evol. ${formatear(evolucion(m.actual, comparable), 'evolPorcentaje').texto}`);
+  if (m.porFacturar) partesTexto.push(`${m.parcial ? 'por facturar' : 'por servir con entrega este mes'}: ${euros(m.porFacturar)}`);
+  return partesTexto.join(' · ');
+}
 
-function Meses({ filas, temporada, comparada }: { filas: MesDocumentos[] | null; temporada: string; comparada: string | null }) {
-  const [activo, setActivo] = useState<string | null>(null);
-  const meses = useMemo(() => {
-    if (!filas) return [];
-    const todos = alinearMeses(filas).filter((m) => (m.actual?.facturado ?? 0) > 0 || (m.comparada?.facturado ?? 0) > 0);
-    // Hasta el último mes con facturas de la temporada: más allá sólo quedan
-    // las facturas tardías de la comparable, en meses que aún no han llegado.
-    const ultimo = todos.filter((m) => (m.actual?.facturado ?? 0) > 0).at(-1)?.mes;
-    return ultimo ? todos.filter((m) => m.mes <= ultimo) : todos;
-  }, [filas]);
-  const maximo = Math.max(1, ...meses.flatMap((m) => [m.actual?.facturado ?? 0, m.comparada?.facturado ?? 0]));
-  const elegido = meses.find((m) => m.mes === activo) ?? null;
+function Tooltip({ m, ano }: { m: MesAnual; ano: number }) {
+  const lado = m.mes <= 2 ? estilos.tooltipIzq : m.mes >= 11 ? estilos.tooltipDer : '';
+  const nombre = MESES_CORTOS[m.mes - 1];
+  const evol = !m.futuro && m.actual !== null ? formatear(evolucion(m.actual, m.parcial ? m.anteriorTramo : m.anterior), 'evolPorcentaje') : null;
   return (
-    <section className={base.panel}>
-      <header className={estilos.mesesCabecera}>
-        <div>
-          <h2 className={estilos.titulo}>Facturación por mes</h2>
-          <span className={estilos.subtitulo}>Por fecha de factura; {comparada ?? 'la comparable'} un año antes, en el mismo mes</span>
-        </div>
-        <ul className={estilos.leyenda} aria-label="Series">
-          <li><span className={`${estilos.muestra} ${estilos.serieActual}`} aria-hidden="true" />{temporada}</li>
-          {comparada ? <li><span className={`${estilos.muestra} ${estilos.serieComparada}`} aria-hidden="true" />{comparada}</li> : null}
-        </ul>
-      </header>
-      {filas === null ? <div className={estilos.vacio}>Consultando…</div> : !meses.length ? <div className={estilos.vacio}>Sin facturas</div> : (
+    <div className={`${estilos.tooltip} ${lado}`} role="tooltip">
+      <strong>{nombre} {ano}{m.parcial ? ' · en curso' : m.futuro ? ' · por venir' : ''}</strong>
+      <span><i className={`${estilos.muestra} ${estilos.serieActual}`} />{ano}: {m.futuro ? '—' : euros(m.actual)}</span>
+      {m.parcial ? (
         <>
-          <div className={estilos.detalleMes} aria-live="polite">
-            {elegido ? (
-              <>
-                <strong>{nombreMes(elegido.mes)}</strong>
-                <span>{temporada} {euros(elegido.actual?.facturado)} · abonos {euros(elegido.actual?.abonado)} · sin cobrar {euros(elegido.actual?.abiertas)}</span>
-                {comparada ? <span>{comparada} {euros(elegido.comparada?.facturado)} · abonos {euros(elegido.comparada?.abonado)}</span> : null}
-              </>
-            ) : <span>Pasa por un mes para ver las cifras</span>}
-          </div>
-          <div className={estilos.columnas} role="list">
-            {meses.map((m) => (
-              <div
-                key={m.mes}
-                role="listitem"
-                tabIndex={0}
-                className={`${estilos.mes} ${activo === m.mes ? estilos.mesActivo : ''}`}
-                onMouseEnter={() => setActivo(m.mes)}
-                onFocus={() => setActivo(m.mes)}
-                onMouseLeave={() => setActivo(null)}
-                aria-label={`${nombreMes(m.mes)}: ${temporada} ${euros(m.actual?.facturado)}, ${comparada ?? ''} ${euros(m.comparada?.facturado)}`}
-              >
-                <div className={estilos.parBarras}>
-                  <span className={`${estilos.columna} ${estilos.serieComparada}`} style={{ height: `${((m.comparada?.facturado ?? 0) / maximo) * 100}%` }} />
-                  <span className={`${estilos.columna} ${estilos.serieActual}`} style={{ height: `${((m.actual?.facturado ?? 0) / maximo) * 100}%` }} />
-                </div>
-                <span className={estilos.mesNombre}>{nombreMes(m.mes)}</span>
-              </div>
-            ))}
-          </div>
+          <span><i className={`${estilos.muestra} ${estilos.serieAnterior}`} />{ano - 1}, mismas fechas: {euros(m.anteriorTramo)}</span>
+          <span className={estilos.tooltipSuave}>{ano - 1}, mes completo: {euros(m.anterior)}</span>
         </>
-      )}
-    </section>
+      ) : <span><i className={`${estilos.muestra} ${estilos.serieAnterior}`} />{ano - 1}: {euros(m.anterior)}</span>}
+      {evol ? <span className={evol.tono ? base[evol.tono] : ''}>evol. {evol.texto}{m.parcial ? ' (mismas fechas)' : ''}</span> : null}
+      {m.porFacturar ? <span><i className={`${estilos.muestra} ${estilos.seriePorFacturar}`} />{m.parcial ? 'por facturar' : 'por servir'}: {euros(m.porFacturar)}</span> : null}
+      {m.parcial ? <span>cierre posible: {euros((m.actual ?? 0) + (m.porFacturar ?? 0))}</span> : null}
+    </div>
   );
 }
 
@@ -397,79 +422,77 @@ function Meses({ filas, temporada, comparada }: { filas: MesDocumentos[] | null;
 
 type Orden = { columna: string; desc: boolean };
 
-/** Las medidas que devuelve el modo `niveles`; la otra columna es el nivel. */
-const METRICAS = new Set(['facturado', 'abonado', 'neto', 'facturas', 'abiertas', 'vencidas', 'servidoSinFacturar', 'pendienteServir', 'pedidoFinal']);
+const METRICAS = new Set(['netoMes', 'netoMesAnt', 'netoAno', 'netoAnoAnt', 'abiertas', 'vencidas', 'servidoSinFacturar', 'pendienteServir', 'pendienteAtrasado', 'pendienteMes']);
 
-const COLUMNAS: Array<{ clave: string; etiqueta: string; titulo?: string; formato: 'euros' | 'porcentaje' | 'evol' }> = [
-  { clave: 'neto', etiqueta: 'Facturado neto', formato: 'euros' },
-  { clave: 'netoComparada', etiqueta: 'Neto comparable', formato: 'euros' },
-  { clave: 'evol', etiqueta: 'Evol.', formato: 'evol' },
-  { clave: 'facturadoPct', etiqueta: '% del pedido', titulo: 'Facturado neto sobre el pedido final', formato: 'porcentaje' },
-  { clave: 'abonado', etiqueta: 'Abonado', formato: 'euros' },
-  { clave: 'abiertas', etiqueta: 'Sin cobrar', formato: 'euros' },
-  { clave: 'vencidas', etiqueta: 'Vencido', formato: 'euros' },
-  { clave: 'servidoSinFacturar', etiqueta: 'Servido sin facturar', formato: 'euros' },
-  { clave: 'pendienteServir', etiqueta: 'Pendiente de servir', formato: 'euros' },
+type Columna = { clave: string; etiqueta: string; titulo?: string; formato: 'euros' | 'evol'; grupo: 'mes' | 'ano' | 'abierto' };
+
+const COLUMNAS: Columna[] = [
+  { clave: 'netoMes', etiqueta: 'Neto', formato: 'euros', grupo: 'mes' },
+  { clave: 'netoMesAnt', etiqueta: 'Año ant.', titulo: 'Mismas fechas un año antes', formato: 'euros', grupo: 'mes' },
+  { clave: 'evolMes', etiqueta: 'Evol.', formato: 'evol', grupo: 'mes' },
+  { clave: 'netoAno', etiqueta: 'Neto', formato: 'euros', grupo: 'ano' },
+  { clave: 'netoAnoAnt', etiqueta: 'Año ant.', titulo: 'Del 1 de enero a la misma fecha, un año antes', formato: 'euros', grupo: 'ano' },
+  { clave: 'evolAno', etiqueta: 'Evol.', formato: 'evol', grupo: 'ano' },
+  { clave: 'abiertas', etiqueta: 'Sin cobrar', titulo: 'Facturas abiertas hoy', formato: 'euros', grupo: 'abierto' },
+  { clave: 'vencidas', etiqueta: 'Vencido', titulo: 'Facturas abiertas con el vencimiento pasado', formato: 'euros', grupo: 'abierto' },
+  { clave: 'servidoSinFacturar', etiqueta: 'Sin facturar', titulo: 'Albaranes B2B abiertos', formato: 'euros', grupo: 'abierto' },
+  { clave: 'pendienteServir', etiqueta: 'Por servir', titulo: 'Líneas de pedido abiertas', formato: 'euros', grupo: 'abierto' },
+  { clave: 'pendienteAtrasado', etiqueta: 'Atrasado', titulo: 'Por servir con la entrega antes del día 1 de este mes', formato: 'euros', grupo: 'abierto' },
 ];
 
-function valorColumna(f: FilaDocumentos, clave: string): number | null {
-  if (clave === 'evol') return evolucion(f.neto, f.netoComparada);
-  if (clave === 'facturadoPct') return parte(f.neto, f.pedidoFinal);
+function valorColumna(f: FilaFacturacion | ResumenFacturacion, clave: string): number | null {
+  if (clave === 'evolMes') return evolucion(f.netoMes as number | null, f.netoMesAnt as number | null);
+  if (clave === 'evolAno') return evolucion(f.netoAno as number | null, f.netoAnoAnt as number | null);
   const v = f[clave];
   return typeof v === 'number' ? v : null;
 }
 
-/** La columna 4 (abonado) abre el bloque «abierto»: lleva el separador. */
-const SEPARADOR = 4;
-
-function Celda({ fila, columna, indice }: { fila: FilaDocumentos; columna: (typeof COLUMNAS)[number]; indice: number }) {
+function Celda({ fila, columna }: { fila: FilaFacturacion | ResumenFacturacion; columna: Columna }) {
   const v = valorColumna(fila, columna.clave);
-  const clases = [indice === SEPARADOR ? base.separadorCol : ''];
-  let texto = columna.formato === 'porcentaje' ? pct(v) : euros(v);
+  const clases = [columna.clave === 'netoMes' || columna.clave === 'netoAno' || columna.clave === 'abiertas' ? base.separadorCol : ''];
+  let texto = euros(v);
   if (columna.formato === 'evol') {
     const c = formatear(v, 'evolPorcentaje');
     texto = c.texto;
     clases.push(c.tono === 'positivo' ? base.positivo : c.tono === 'negativo' ? base.negativo : '');
-  } else if (columna.clave === 'vencidas' && (v ?? 0) > 0.5) {
+  } else if ((columna.clave === 'vencidas' || columna.clave === 'pendienteAtrasado') && (v ?? 0) > 0.5) {
     clases.push(estilos.celdaVencida);
-  } else if (columna.clave === 'netoComparada') {
+  } else if (columna.clave.endsWith('Ant')) {
     clases.push(base.suave);
   }
   return <td className={clases.filter(Boolean).join(' ')}>{texto}</td>;
 }
 
-type EstadoDocs = { estado: 'cargando' } | { estado: 'error'; mensaje: string } | { estado: 'ok'; filas: DocumentoB2B[] };
-
-function TablaNiveles({ consulta, resumen, temporada, comparada, nivel, opciones, alCambiarNivel }: {
-  consulta: FiltrosDocumentosB2B;
-  resumen: FilaDocumentos | null;
-  temporada: string;
-  comparada: string | null;
+function TablaNiveles({ consulta, resumen, hasta, nivel, opciones, alCambiarNivel }: {
+  consulta: FiltrosFacturacionB2B;
+  resumen: ResumenFacturacion | null;
+  hasta: string;
   nivel: CampoModelo | null;
   opciones: CampoModelo[];
   alCambiarNivel: (clave: string) => void;
 }) {
   const api = useB2B();
-  const [filas, setFilas] = useState<FilaDocumentos[] | null>(null);
+  const [filas, setFilas] = useState<FilaFacturacion[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [orden, setOrden] = useState<Orden>({ columna: 'neto', desc: true });
-  const [abiertos, setAbiertos] = useState<Map<string, EstadoDocs>>(new Map());
+  const [orden, setOrden] = useState<Orden>({ columna: 'netoAno', desc: true });
+  const [abiertos, setAbiertos] = useState<Set<string>>(new Set());
   const firma = JSON.stringify([consulta, nivel ? claveDimension(nivel) : null]);
+  const { ano, mes } = partes(hasta);
 
   useEffect(() => {
     if (!nivel) return undefined;
     let vivo = true;
     setFilas(null);
     setError(null);
-    setAbiertos(new Map());
-    void api.nivelesDocumentos(consulta, nivel).then((r) => { if (vivo) setFilas(r); }).catch((e: unknown) => {
+    setAbiertos(new Set());
+    void api.nivelesFacturacion(consulta, nivel).then((r) => { if (vivo) setFilas(r); }).catch((e: unknown) => {
       if (vivo) { setFilas([]); setError(mensajeDe(e, 'No se pudo consultar el modelo.')); }
     });
     return () => { vivo = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, firma]);
 
-  const columnaNombre = filas?.[0] ? Object.keys(filas[0]).find((k) => !METRICAS.has(k.replace(/Comparada$/, ''))) ?? '' : '';
+  const columnaNombre = filas?.[0] ? Object.keys(filas[0]).find((k) => !METRICAS.has(k)) ?? '' : '';
   const ordenadas = useMemo(() => {
     if (!filas) return [];
     const signo = orden.desc ? -1 : 1;
@@ -483,17 +506,12 @@ function TablaNiveles({ consulta, resumen, temporada, comparada, nivel, opciones
     });
   }, [filas, orden, columnaNombre]);
 
-  const alternar = (nombre: string, valor: ValorNivel | null) => {
-    if (abiertos.has(nombre)) {
-      setAbiertos((m) => { const n = new Map(m); n.delete(nombre); return n; });
-      return;
-    }
-    if (!nivel || valor === null) return;
-    setAbiertos((m) => new Map(m).set(nombre, { estado: 'cargando' }));
-    void api.listaDocumentos({ ...consulta, padres: [{ campo: nivel, valor }] }).then((r) => {
-      setAbiertos((m) => (m.has(nombre) ? new Map(m).set(nombre, { estado: 'ok', filas: r }) : m));
-    }).catch((e: unknown) => {
-      setAbiertos((m) => (m.has(nombre) ? new Map(m).set(nombre, { estado: 'error', mensaje: mensajeDe(e, 'No se pudo consultar.') }) : m));
+  const alternar = (nombre: string) => {
+    setAbiertos((s) => {
+      const n = new Set(s);
+      if (n.has(nombre)) n.delete(nombre);
+      else n.add(nombre);
+      return n;
     });
   };
 
@@ -507,19 +525,41 @@ function TablaNiveles({ consulta, resumen, temporada, comparada, nivel, opciones
     );
   };
 
+  const selector = (
+    <div className={estilos.segmentos} role="group" aria-label="Ver por">
+      {opciones.map((c) => (
+        <button key={claveDimension(c)} type="button" aria-pressed={nivel !== null && claveDimension(c) === claveDimension(nivel)} onClick={() => alCambiarNivel(claveDimension(c))}>
+          {c.etiqueta}
+        </button>
+      ))}
+      <button type="button" aria-pressed={nivel === null} onClick={() => alCambiarNivel(DOCUMENTO)}>Documento</button>
+    </div>
+  );
+
+  if (!nivel) {
+    return (
+      <section className={base.panel}>
+        <header className={`${base.panelCabecera} ${estilos.tablaCabecera}`}>
+          <div>
+            <h2>Por documento</h2>
+            <span>Facturas y abonos del mes, facturas sin cobrar y albaranes sin facturar, con los filtros de arriba</span>
+          </div>
+          {selector}
+        </header>
+        <PanelDocumentos consulta={consulta} totales={totalesDeResumen(resumen)} hasta={hasta} conCliente />
+      </section>
+    );
+  }
+
+  const nColumnas = COLUMNAS.length + 1;
   return (
     <section className={base.panel}>
-      <header className={base.panelCabecera}>
+      <header className={`${base.panelCabecera} ${estilos.tablaCabecera}`}>
         <div>
-          <h2>Por {nivel?.etiqueta.toLowerCase() ?? '—'}</h2>
-          <span>Despliega una fila para ver sus facturas, abonos y albaranes sin facturar de {temporada}</span>
+          <h2>Por {nivel.etiqueta.toLowerCase()}</h2>
+          <span>Ordenado por el neto del año. Despliega una fila para ver sus documentos.</span>
         </div>
-        <span className={base.selector}>
-          <select value={nivel ? claveDimension(nivel) : ''} onChange={(e) => alCambiarNivel(e.target.value)} aria-label="Ver por">
-            {opciones.map((c) => <option key={claveDimension(c)} value={claveDimension(c)}>{c.etiqueta}</option>)}
-          </select>
-          <ChevronDown size={14} aria-hidden="true" />
-        </span>
+        {selector}
       </header>
       {error ? <div className={base.error} role="alert"><strong>La consulta ha fallado</strong><p>{error}</p></div> : null}
       <div className={`${base.tablaDesplazable} ${estilos.tablaAlta}`}>
@@ -527,44 +567,52 @@ function TablaNiveles({ consulta, resumen, temporada, comparada, nivel, opciones
           <thead>
             <tr className={base.grupos}>
               <th scope="col" />
-              <th scope="colgroup" colSpan={4}>Facturado · {temporada} frente a {comparada ?? '—'}</th>
-              <th scope="colgroup" colSpan={5} className={base.separadorCol}>Abierto hoy · {temporada}</th>
+              <th scope="colgroup" colSpan={3} className={base.separadorCol}>Mes · {tramoMes(hasta)}</th>
+              <th scope="colgroup" colSpan={3} className={base.separadorCol}>Año · 1 ene a {partes(hasta).dia} {MESES_CORTOS[mes - 1]} {ano}</th>
+              <th scope="colgroup" colSpan={5} className={base.separadorCol}>Abierto hoy</th>
             </tr>
             <tr>
-              <th scope="col">{cabecera('nombre', nivel?.etiqueta ?? '')}</th>
-              {COLUMNAS.map((c, i) => <th key={c.clave} scope="col" className={i === SEPARADOR ? base.separadorCol : ''}>{cabecera(c.clave, c.etiqueta, c.titulo)}</th>)}
+              <th scope="col">{cabecera('nombre', nivel.etiqueta)}</th>
+              {COLUMNAS.map((c) => (
+                <th key={c.clave} scope="col" className={c.clave === 'netoMes' || c.clave === 'netoAno' || c.clave === 'abiertas' ? base.separadorCol : ''}>
+                  {cabecera(c.clave, c.etiqueta, c.titulo)}
+                </th>
+              ))}
             </tr>
             <tr className={base.total}>
               <th scope="row">Total{filas ? <span className={estilos.cuenta}> · {entero(filas.length)}{filas.length >= 500 ? '+' : ''}</span> : null}</th>
-              {resumen ? COLUMNAS.map((c, i) => <Celda key={c.clave} fila={resumen} columna={c} indice={i} />) : <td colSpan={COLUMNAS.length} />}
+              {resumen ? COLUMNAS.map((c) => <Celda key={c.clave} fila={resumen} columna={c} />) : <td colSpan={COLUMNAS.length} />}
             </tr>
           </thead>
           <tbody>
             {filas === null ? (
-              <tr><td colSpan={COLUMNAS.length + 1} className={base.suave}><span className={base.cargandoFila}><RefreshCw size={13} aria-hidden="true" /> Consultando…</span></td></tr>
+              <tr><td colSpan={nColumnas} className={base.suave}><span className={base.cargandoFila}><RefreshCw size={13} aria-hidden="true" /> Consultando…</span></td></tr>
             ) : !filas.length ? (
-              <tr><td colSpan={COLUMNAS.length + 1} className={base.suave}>Sin documentos con estos filtros.</td></tr>
+              <tr><td colSpan={nColumnas} className={base.suave}>Sin datos con estos filtros.</td></tr>
             ) : ordenadas.map((f) => {
               const valor = (f[columnaNombre] ?? null) as ValorNivel | null;
               const nombre = valor === null || valor === '' ? '(En blanco)' : String(valor);
-              const estado = abiertos.get(nombre);
+              const abierto = abiertos.has(nombre);
               return (
                 <Fragment key={nombre}>
                   <tr className={base.nivel0}>
                     <th scope="row">
-                      <button type="button" onClick={() => alternar(nombre, valor)} aria-expanded={!!estado} title={nombre}>
-                        {estado ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
+                      <button type="button" onClick={() => alternar(nombre)} aria-expanded={abierto} title={nombre} disabled={valor === null}>
+                        {abierto ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
                         <span>{nombre}</span>
                       </button>
                     </th>
-                    {COLUMNAS.map((c, i) => <Celda key={c.clave} fila={f} columna={c} indice={i} />)}
+                    {COLUMNAS.map((c) => <Celda key={c.clave} fila={f} columna={c} />)}
                   </tr>
-                  {estado ? (
+                  {abierto && valor !== null ? (
                     <tr className={estilos.filaDocs}>
-                      <td colSpan={COLUMNAS.length + 1}>
-                        {estado.estado === 'cargando' ? <span className={base.cargandoFila}><RefreshCw size={13} aria-hidden="true" /> Cargando documentos…</span>
-                          : estado.estado === 'error' ? <span className={base.errorFila}>{estado.mensaje}</span>
-                          : <Documentos filas={estado.filas} />}
+                      <td colSpan={nColumnas}>
+                        <PanelDocumentos
+                          consulta={{ ...consulta, padres: [{ campo: nivel, valor }] }}
+                          totales={totalesDeFila(f)}
+                          hasta={hasta}
+                          conCliente={nivel.etiqueta !== 'Cliente'}
+                        />
                       </td>
                     </tr>
                   ) : null}
@@ -578,59 +626,198 @@ function TablaNiveles({ consulta, resumen, temporada, comparada, nivel, opciones
   );
 }
 
+/* ----------------------------------------------------------- documentos */
+
+const PESTANAS: Array<{ tipo: TipoDocFacturacion; etiqueta: (mes: string) => string }> = [
+  { tipo: 'mes', etiqueta: (mes) => `Facturas y abonos de ${mes}` },
+  { tipo: 'abiertas', etiqueta: () => 'Facturas sin cobrar' },
+  { tipo: 'albaranes', etiqueta: () => 'Albaranes sin facturar' },
+];
+
 const CLASE_ESTADO: Record<string, string> = {
   Abierta: 'estadoAbierta',
   Abierto: 'estadoAbierta',
+  'Sin facturar': 'estadoAbierta',
   Vencida: 'estadoVencida',
-  Cerrada: 'estadoCerrada',
+  Cobrada: 'estadoCerrada',
   Cerrado: 'estadoCerrada',
 };
 
-function Documentos({ filas }: { filas: DocumentoB2B[] }) {
-  const [tipo, setTipo] = useState<string>('');
-  if (!filas.length) return <span className={base.suave}>Sin documentos en la temporada.</span>;
-  const tipos = [...new Set(filas.map((f) => f.tipo))];
-  const visibles = tipo ? filas.filter((f) => f.tipo === tipo) : filas;
-  const suma = (t: string) => filas.filter((f) => f.tipo === t).reduce((a, f) => a + (f.importe ?? 0), 0);
+type EstadoDocs = { estado: 'cargando' } | { estado: 'error'; mensaje: string } | { estado: 'ok'; filas: DocumentoFacturacion[] };
+
+/** Lo que ya se sabe de la selección (resumen de la página o fila de la tabla): manda sobre la suma de la lista, que se corta en 500. */
+interface TotalesDocs {
+  mes?: { n: number | null; importe: number | null };
+  abiertas?: { n: number | null; importe: number | null; vencidas: number | null; nVencidas: number | null };
+  albaranes?: { n: number | null; importe: number | null };
+}
+
+function totalesDeResumen(r: ResumenFacturacion | null): TotalesDocs | undefined {
+  if (!r) return undefined;
+  return {
+    mes: { n: (r.facturasMes ?? 0) + (r.abonosMes ?? 0), importe: r.netoMes },
+    abiertas: { n: r.facturasAbiertas, importe: r.abiertas, vencidas: r.vencidas, nVencidas: r.facturasVencidas },
+    albaranes: { n: r.albaranesSinFacturar, importe: r.servidoSinFacturar },
+  };
+}
+
+function totalesDeFila(f: FilaFacturacion): TotalesDocs {
+  return {
+    mes: { n: null, importe: f.netoMes },
+    abiertas: { n: null, importe: f.abiertas, vencidas: f.vencidas, nVencidas: null },
+    albaranes: { n: null, importe: f.servidoSinFacturar },
+  };
+}
+
+type OrdenDocs = { columna: 'fecha' | 'vencimiento' | 'importe' | 'documento' | 'cliente'; desc: boolean };
+const ORDEN_INICIAL: Record<TipoDocFacturacion, OrdenDocs> = {
+  mes: { columna: 'fecha', desc: true },
+  abiertas: { columna: 'vencimiento', desc: false },
+  albaranes: { columna: 'fecha', desc: true },
+};
+
+/** Las tres pestañas de documentos de una selección (toda la página o una fila de la tabla). */
+function PanelDocumentos({ consulta, totales, hasta, conCliente }: {
+  consulta: FiltrosFacturacionB2B;
+  totales: TotalesDocs | undefined;
+  hasta: string;
+  conCliente: boolean;
+}) {
+  const api = useB2B();
+  const [tipo, setTipo] = useState<TipoDocFacturacion>('mes');
+  const [elegida, setElegida] = useState(false);
+  const [orden, setOrden] = useState<OrdenDocs>(ORDEN_INICIAL.mes);
+  const [docs, setDocs] = useState<Partial<Record<TipoDocFacturacion, EstadoDocs>>>({});
+  const firma = JSON.stringify(consulta);
+
+  useEffect(() => {
+    let vivo = true;
+    setDocs({ mes: { estado: 'cargando' }, abiertas: { estado: 'cargando' }, albaranes: { estado: 'cargando' } });
+    for (const { tipo: t } of PESTANAS) {
+      void api.documentosFacturacion(consulta, t, LIMITE_DOCS).then((filas) => {
+        if (vivo) setDocs((d) => ({ ...d, [t]: { estado: 'ok', filas } }));
+      }).catch((e: unknown) => {
+        if (vivo) setDocs((d) => ({ ...d, [t]: { estado: 'error', mensaje: mensajeDe(e, 'No se pudo consultar.') } }));
+      });
+    }
+    return () => { vivo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, firma]);
+
+  const elegir = (t: TipoDocFacturacion, porUsuario: boolean) => {
+    setTipo(t);
+    setOrden(ORDEN_INICIAL[t]);
+    if (porUsuario) setElegida(true);
+  };
+
+  // Si nadie ha elegido pestaña y la primera llega vacía, a la primera con documentos.
+  useEffect(() => {
+    if (elegida) return;
+    const listas = PESTANAS.map((p) => docs[p.tipo]);
+    if (listas.some((e) => !e || e.estado === 'cargando')) return;
+    const actual = docs[tipo];
+    if (actual?.estado === 'ok' && actual.filas.length) return;
+    const primera = PESTANAS.find((p) => { const e = docs[p.tipo]; return e?.estado === 'ok' && e.filas.length > 0; });
+    if (primera && primera.tipo !== tipo) elegir(primera.tipo, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [docs, elegida]);
+
+  const nombreMes = MESES_CORTOS[partes(hasta).mes - 1] ?? '';
+  const actual = docs[tipo];
+  const filas = useMemo(() => {
+    const lista = actual?.estado === 'ok' ? actual.filas : [];
+    const signo = orden.desc ? -1 : 1;
+    return [...lista].sort((a, b) => {
+      const va = orden.columna === 'importe' ? a.importe ?? 0 : String(a[orden.columna] ?? '');
+      const vb = orden.columna === 'importe' ? b.importe ?? 0 : String(b[orden.columna] ?? '');
+      return signo * (typeof va === 'number' ? va - (vb as number) : va.localeCompare(vb as string, 'es'));
+    });
+  }, [actual, orden]);
+  const sumaImporte = (lista: DocumentoFacturacion[]) => lista.reduce((a, f) => a + (f.importe ?? 0), 0);
+  const hoy = new Date();
+  const totalTipo = totales?.[tipo]?.n ?? null;
+
+  const cabecera = (columna: OrdenDocs['columna'], etiqueta: string, num = false) => (
+    <th scope="col" className={num ? estilos.num : ''}>
+      <button type="button" className={estilos.botonOrden} onClick={() => setOrden((o) => ({ columna, desc: o.columna === columna ? !o.desc : columna !== 'cliente' }))}>
+        {etiqueta}
+        {orden.columna === columna ? (orden.desc ? <ArrowDown size={11} aria-hidden="true" /> : <ArrowUp size={11} aria-hidden="true" />) : null}
+      </button>
+    </th>
+  );
+
   return (
     <div className={estilos.documentos}>
-      <div className={estilos.chips} role="group" aria-label="Tipo de documento">
-        <button type="button" className={!tipo ? estilos.chipActivo : ''} onClick={() => setTipo('')}>Todos · {entero(filas.length)}</button>
-        {tipos.map((t) => (
-          <button key={t} type="button" className={tipo === t ? estilos.chipActivo : ''} onClick={() => setTipo(t)}>
-            {t} · {entero(filas.filter((f) => f.tipo === t).length)} · {euros(suma(t))}
-          </button>
-        ))}
-        {filas.length >= 500 ? <span className={base.suave}>Se muestran los 500 más recientes</span> : null}
+      <div className={estilos.pestanas} role="tablist" aria-label="Documentos">
+        {PESTANAS.map((p) => {
+          const e = docs[p.tipo];
+          const lista = e?.estado === 'ok' ? e.filas : null;
+          const t = totales?.[p.tipo];
+          const cortada = !!lista && lista.length >= LIMITE_DOCS;
+          const n = t?.n ?? (lista ? lista.length : null);
+          const importe = t?.importe ?? (lista ? sumaImporte(lista) : null);
+          const ab = p.tipo === 'abiertas' ? totales?.abiertas : undefined;
+          const nVencidas = ab?.nVencidas ?? (lista && !cortada ? lista.filter((d) => d.estado === 'Vencida').length : null);
+          const vencidas = ab?.vencidas ?? (lista && !cortada ? sumaImporte(lista.filter((d) => d.estado === 'Vencida')) : null);
+          return (
+            <button key={p.tipo} type="button" role="tab" aria-selected={tipo === p.tipo} className={tipo === p.tipo ? estilos.pestanaActiva : ''} onClick={() => elegir(p.tipo, true)}>
+              <span>{p.etiqueta(nombreMes)}</span>
+              <em>
+                {e?.estado === 'error' ? 'error' : n === null && !lista ? '…' : `${n === null ? '' : `${entero(n)}${cortada && t?.n == null ? '+' : ''} · `}${euros(importe)}`}
+                {p.tipo === 'abiertas' && (vencidas ?? 0) > 0.5 ? <b> · vencido {euros(vencidas)}{nVencidas ? ` (${entero(nVencidas)})` : ''}</b> : null}
+              </em>
+            </button>
+          );
+        })}
       </div>
-      <table className={estilos.tablaDocs}>
-        <thead>
-          <tr>
-            <th scope="col">Documento</th>
-            <th scope="col">Nº</th>
-            <th scope="col">Fecha</th>
-            <th scope="col">Vencimiento</th>
-            <th scope="col">Estado</th>
-            <th scope="col">Líneas</th>
-            <th scope="col">Unidades</th>
-            <th scope="col">Importe</th>
-          </tr>
-        </thead>
-        <tbody>
-          {visibles.map((d) => (
-            <tr key={`${d.tipo}-${d.documento}`}>
-              <td>{d.tipo}</td>
-              <td className={estilos.numeroDoc}>{d.documento}</td>
-              <td>{fechaCorta(d.fecha)}</td>
-              <td>{d.tipo === 'Factura' ? fechaCorta(d.vencimiento) : '—'}</td>
-              <td><span className={`${estilos.estado} ${estilos[CLASE_ESTADO[d.estado] ?? 'estadoCerrada']}`}>{d.estado}</span></td>
-              <td>{entero(d.lineas)}</td>
-              <td>{entero(d.unidades)}</td>
-              <td>{euros(d.importe)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {actual?.estado === 'cargando' || !actual ? <span className={base.cargandoFila}><RefreshCw size={13} aria-hidden="true" /> Cargando documentos…</span>
+        : actual.estado === 'error' ? <span className={base.errorFila}>{actual.mensaje}</span>
+        : !filas.length ? <span className={base.suave}>Sin documentos.</span>
+        : (
+          <>
+            {filas.length >= LIMITE_DOCS ? (
+              <span className={base.suave}>
+                Se muestran {entero(LIMITE_DOCS)}{totalTipo ? ` de ${entero(totalTipo)}` : ''}
+                {tipo === 'abiertas' ? ': las de mayor importe' : ': los más recientes'}. Filtra por cliente o despliega una fila para verlos todos.
+              </span>
+            ) : null}
+            <div className={estilos.docsDesplazable}>
+              <table className={estilos.tablaDocs}>
+                <thead>
+                  <tr>
+                    <th scope="col">Tipo</th>
+                    {cabecera('documento', 'Nº')}
+                    {conCliente ? cabecera('cliente', 'Cliente') : null}
+                    {cabecera('fecha', 'Fecha')}
+                    {cabecera('vencimiento', 'Vencimiento')}
+                    <th scope="col">Estado</th>
+                    {tipo === 'abiertas' ? <th scope="col" className={estilos.num}>Días vencida</th> : null}
+                    <th scope="col" className={estilos.num}>Líneas</th>
+                    {cabecera('importe', 'Importe', true)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filas.map((d) => {
+                    const dias = d.estado === 'Vencida' ? diasDesde(d.vencimiento, hoy) : null;
+                    return (
+                      <tr key={`${d.tipo}-${d.documento}`} className={d.estado === 'Vencida' ? estilos.filaVencida : ''}>
+                        <td>{d.tipo}</td>
+                        <td className={estilos.numeroDoc}>{d.documento}</td>
+                        {conCliente ? <td className={estilos.cliente} title={d.cliente ?? ''}>{d.cliente ?? '—'}</td> : null}
+                        <td>{fechaCorta(d.fecha)}</td>
+                        <td>{d.tipo === 'Abono' ? '—' : fechaCorta(d.vencimiento)}</td>
+                        <td><span className={`${estilos.estado} ${estilos[CLASE_ESTADO[d.estado] ?? 'estadoCerrada']}`}>{d.estado}</span></td>
+                        {tipo === 'abiertas' ? <td className={`${estilos.num} ${dias ? estilos.celdaVencida : ''}`}>{dias ? entero(dias) : '—'}</td> : null}
+                        <td className={estilos.num}>{entero(d.lineas)}</td>
+                        <td className={estilos.num}>{euros(d.importe)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
     </div>
   );
 }

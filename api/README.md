@@ -33,7 +33,7 @@ modelo: `informes_comite.py` añade informes a `sgiretail` y a `b2b`.
 | `GET /api/informes/sgiretail/metadatos` | todo lo que un panel necesita al abrir (ver abajo) |
 | `POST /api/informes/sgiretail/{nombre}` | un informe con nombre: `resumen`, `kpis`, `tendencia`, `productos`, `imagenes`, `buscar`, `ficha`, `pantalla` y los del comité `ventasComite`, `trafico`, `meses` |
 | `GET /api/informes/b2b/metadatos` | temporadas, fechas, opciones de `DimensionB2B1..3` y de los filtros B2B |
-| `POST /api/informes/b2b/{nombre}` | informe B2B con nombre: `productos`, `tabla`, `totales`, `motivos`, `documentos`, `pedido`, `buscar`, `pantalla` y `organica` (ver «Informes B2B») |
+| `POST /api/informes/b2b/{nombre}` | informe B2B con nombre: `productos`, `tabla`, `totales`, `motivos`, `facturacion`, `pedido`, `buscar`, `pantalla` y `organica` (ver «Informes B2B») |
 | `GET /api/informes/transport/metadatos` | rango de fechas, valores de los filtros y dimensiones de transportes |
 | `POST /api/informes/transport/{nombre}` | informe de transportes: `resumen`, `agrupado`, `envios`, `ciclo`, `transportistas` (ver «Informes de transportes») |
 | `POST /api/informes/serviceplan/{nombre}` | plan de servicio: `resumen`, `agrupado`, `lineas` |
@@ -149,7 +149,7 @@ cache de informes se parte por usuario.
 
 ### Muestrario (B2B)
 
-`muestrario` en `productos`, `tabla`, `totales`, `motivos` y `documentos`: `""` (incluido), `"sin"` o
+`muestrario` en `productos`, `tabla`, `totales`, `motivos` y `facturacion`: `""` (incluido), `"sin"` o
 `"solo"`. Muestrario = clientes del grupo **Agents** (las cuentas «(Muestrario)»
 de los agentes y Ferias Sms) **y** lo servido desde los almacenes de muestras
 `4-C002L` / `4-C402L` (en pedidos, albaranes, facturas, abonos, devoluciones y
@@ -186,24 +186,42 @@ servicio, 4 Fuera de plazo, 5 Cambio de temporada, 7 Refacturación; el resto,
 `comparada`, `documentos`, `documentosComparada` y, salvo en el documento, el
 pedido neto vivo de las dos temporadas para el «% ped.».
 
-### Facturado y abierto: `documentos` (`informes_b2b_documentos.py`)
+### Facturado y abierto: `facturacion` (`informes_b2b_facturacion.py`)
 
-La temporada vista desde el documento final. `modo`:
+La facturación de multimarca por **calendario** (fecha de documento), no por
+temporada. Parámetros: `hasta` (AAAA-MM-DD; por defecto hoy, o la fecha máxima
+del modelo si es anterior), `temporada` (opcional: `LOL_PBISEASON[Code]`), los
+`filtros` / `contiene` / `muestrario` de siempre y `modo`:
 
-- `resumen`: una fila con facturado, abonado, neto, nº de facturas y abonos,
-  facturas abiertas (DocStatus «O»: sin cobrar) y vencidas, servido sin facturar
-  y pendiente de servir (medidas de cadena del modelo), pedido final y
-  solicitudes de devolución abiertas; cada una con su «…Comparada»;
-- `niveles` (con `nivel`): lo mismo por un campo (cliente, agente, país…);
-- `documentos`: facturas, abonos y albaranes de la cadena con la línea abierta,
-  uno por fila (nº, fecha, vencimiento, estado Abierta / Vencida / Cerrada,
-  importe, unidades, líneas), los más recientes primero;
-- `meses`: facturado, abonado y abierto por mes de la factura, de las dos
-  temporadas (`serie` = `actual` / `comparada`).
+- `resumen`: una fila. Mes (día 1 → `hasta`) y su comparable (mismas fechas un
+  año antes, EDATE −12): `facturadoMes`, `abonadoMes`, `netoMes`, `facturasMes`,
+  `abonosMes`, `…MesAnt`; año a la fecha (1 ene → `hasta`): `facturadoAno`,
+  `abonadoAno`, `netoAno`, `netoAnoAnt`. Abierto hoy, sin filtro de calendario:
+  `abiertas` / `facturasAbiertas` (facturas DocStatus «O»), `vencidas` /
+  `facturasVencidas` (DocDueDate < hoy), `servidoSinFacturar` /
+  `albaranesSinFacturar` (líneas de albarán con EstadoLinea «O» cuya
+  `KAlbaranBase` es una línea de pedido B2B: la tabla de albaranes lleva envíos
+  que no son B2B), `pendienteServir` (`[Pendiente Servir]` de las líneas de
+  pedido con LineStatus «O») y su reparto por la entrega del pedido
+  (`DocDueDate`): `pendienteAtrasado` (antes del día 1 del mes), `pendienteMes`,
+  `pendienteDespues`;
+- `meses`: filas `{mes: AAAAMM, facturado, abonado, pendiente}`: facturado y
+  abonado por mes de los años de `hasta` y anterior; y, en filas aparte, lo
+  pendiente de servir por mes de entrega;
+- `niveles` (con `nivel`): neto del mes, del año y sus comparables, sin cobrar,
+  vencido, servido sin facturar, por servir y atrasado por un campo (cliente,
+  agente, país, temporada, marca…); hasta 500, por el neto del año;
+- `documentos` (con `tipo`): `mes` (facturas y abonos del mes, los más
+  recientes), `abiertas` (facturas sin cobrar, Abierta / Vencida; si pasan del
+  límite, las de mayor importe) o `albaranes` (albaranes sin facturar de la
+  cadena); con cliente, fecha, vencimiento, estado, importe y líneas; `limite`
+  ≤ 500.
 
-Cuadrado el 08/12/2026 (F26, sin muestrario): 15,29 M€ netos, 7,94 M€ sin cobrar
-(2,33 M€ vencidos), 17 k€ servidos sin facturar y 0,90 M€ por servir. Con el
-muestrario, lo servido sin facturar sube a 0,92 M€: son las muestras.
+No se usa `[Pendiente Facturar]` sin temporada (arrastra restos de temporadas
+viejas) ni `[Pendiente Servir]` sin el filtro de LineStatus (las líneas cerradas
+arrastran importe). Cuadrado el 08/12/2026 contra el modelo (facturado, abonado,
+abiertas, vencidas, servido sin facturar y pendiente de servir, con y sin
+muestrario).
 
 ### Ficha de pedido: `pedido` (`informes_b2b_pedido.py`)
 

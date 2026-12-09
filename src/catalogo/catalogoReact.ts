@@ -126,9 +126,9 @@ export const CATALOGO_REACT: readonly EntradaCatalogo[] = [
   {
     id: 'b2b-documentos', area: 'b2b', titulo: 'Facturado y abierto', icono: 'ReceiptText',
     pregunta: '¿Qué se ha facturado y qué queda por cobrar?',
-    descripcion: 'La temporada vista desde la factura: neto, sin cobrar, vencido y lo que falta por servir.',
+    descripcion: 'Por calendario: neto del mes y del año frente al anterior, lo que queda por facturar este mes, sin cobrar, vencido y por servir.',
     ruta: '/b2b/facturado-abierto', modelo: 'b2b', estado: 'activo',
-    claves: ['facturas', 'abonos', 'cobro', 'vencido'],
+    claves: ['facturas', 'abonos', 'cobro', 'vencido', 'facturación', 'mes'],
   },
   {
     id: 'b2b-prevision', area: 'b2b', titulo: 'Previsión del mes', icono: 'CalendarClock',

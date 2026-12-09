@@ -885,7 +885,7 @@ def dax_buscar(p: Any, md: dict, usuario: str = "") -> str:
 
 # ---------------------------------------------------------------- despacho
 
-INFORMES = ("productos", "tabla", "totales", "motivos", "documentos", "pedido", "buscar", "organica", "pantalla")
+INFORMES = ("productos", "tabla", "totales", "motivos", "facturacion", "pedido", "buscar", "organica", "pantalla")
 
 
 def dax_informe(nombre: str, parametros: Any, md: dict, usuario: str = "") -> str:
@@ -901,10 +901,10 @@ def dax_informe(nombre: str, parametros: Any, md: dict, usuario: str = "") -> st
         from informes_b2b_motivos import dax_motivos  # import tardío: ese módulo importa de este
 
         return dax_motivos(parametros, md, usuario)
-    if nombre == "documentos":
-        from informes_b2b_documentos import dax_documentos  # import tardío, como motivos
+    if nombre == "facturacion":
+        from informes_b2b_facturacion import dax_facturacion  # import tardío, como motivos
 
-        return dax_documentos(parametros, md, usuario)
+        return dax_facturacion(parametros, md, usuario)
     if nombre == "pedido":
         from informes_b2b_pedido import dax_pedido  # import tardío, como motivos
 

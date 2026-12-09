@@ -12,6 +12,7 @@ import { FILTROS_PLAN_INICIALES, consultaPlan } from '../../ReportsPBI/B2B/PlanS
 import type { ClientePlan } from '../../ReportsPBI/B2B/PlanServicio/clientePlan';
 import { FILTROS_B2B_INICIALES, fechaCorte, finDeMes, temporadaVista } from '../../ReportsPBI/B2B/filtrosB2B';
 import type { ClienteB2B, FiltrosVistaB2B } from '../../ReportsPBI/B2B/clienteB2B';
+import { MESES_CORTOS, hastaFacturacion, partes } from '../../ReportsPBI/B2B/Documentos/facturacion';
 import { FILTROS_COMPRAS_INICIALES, consultaCompras } from '../../ReportsPBI/Compras/filtrosCompras';
 import type { ClienteCompras } from '../../ReportsPBI/Compras/clienteCompras';
 import type { ClienteFinanzas, FilaCuenta, MetadatosFinanzas } from '../../ReportsPBI/Finanzas/clienteFinanzas';
@@ -291,15 +292,18 @@ export const INDICADORES: Record<string, (c: ClientesHome) => Promise<ResumenTar
     };
   },
   'b2b-documentos': async (c) => {
-    const { md, base } = await baseB2B(c);
-    const r = await una('b2b:documentos', () => c.b2b.resumenDocumentos(base));
+    // Por calendario: el neto del mes en curso frente a las mismas fechas del año anterior y lo abierto hoy.
+    const md = await mdB2B(c);
+    const hasta = hastaFacturacion('', md.fechaMaxima);
+    const r = await una('b2b:facturacion', () => c.b2b.resumenFacturacion({ hasta, temporada: '', valores: [], textos: [], muestrario: 'sin' }));
+    const { mes, dia } = partes(hasta);
     return {
-      principal: { etiqueta: 'Facturado neto', valor: eurosHome(num(r, 'neto')), delta: deltaPct(relativa(num(r, 'neto'), num(r, 'netoComparada'))) },
+      principal: { etiqueta: 'Facturado neto del mes', valor: eurosHome(num(r, 'netoMes')), delta: deltaPct(relativa(num(r, 'netoMes'), num(r, 'netoMesAnt'))) },
       otros: [
         { etiqueta: 'Sin cobrar', valor: eurosHome(num(r, 'abiertas')) },
         { etiqueta: 'Vencido', valor: eurosHome(num(r, 'vencidas')), delta: num(r, 'vencidas') ? { texto: 'por cobrar', tono: 'malo' } : undefined },
       ],
-      contexto: `Temporada ${md.temporadaActual}`,
+      contexto: `Mes en curso · a ${dia} ${MESES_CORTOS[mes - 1] ?? ''}`,
     };
   },
   'b2b-motivos': async (c) => {
