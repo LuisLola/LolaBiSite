@@ -567,7 +567,13 @@ export const JS_PANTALLA = `
   var actual = null;
   var temporizador = null;
   var pausado = false;
-  var inicio = Date.now();
+  // Reloj monótono: la Raspberry no tiene RTC y ajusta la hora por red al
+  // arrancar; con Date.now() ese salto adelantaba la recarga o la descuadraba.
+  function reloj() {
+    return window.performance && performance.now ? performance.now() : Date.now();
+  }
+  var inicio = reloj();
+  var ultimoCambio = reloj();
 
   function limpiarSalientes() {
     var viejas = escena.querySelectorAll('.capa.sale');
@@ -600,17 +606,22 @@ export const JS_PANTALLA = `
     if (!pasos.length) return;
     indice = ((n % pasos.length) + pasos.length) % pasos.length;
     var paso = pasos[indice];
-    var v = D.vistas[paso.v];
-    var nueva = null;
-    try { nueva = ESCENAS[paso.escena](v, paso); } catch (e) { nueva = null; }
-    if (nueva) poner(nueva);
-    precargarVista(D.vistas[(paso.v + 1) % D.vistas.length]);
-    comprobarAviso();
-    avisarMarco();
+    ultimoCambio = reloj();
+    // Pase lo que pase al pintar, la siguiente diapositiva queda programada:
+    // un fallo en una escena no puede parar el bucle.
+    try {
+      var v = D.vistas[paso.v];
+      var nueva = null;
+      try { nueva = ESCENAS[paso.escena](v, paso); } catch (e) { nueva = null; }
+      if (nueva) poner(nueva);
+      precargarVista(D.vistas[(paso.v + 1) % D.vistas.length]);
+      comprobarAviso();
+      avisarMarco();
+    } catch (e) { /* se sigue con la siguiente */ }
     programar();
   }
   function siguiente() {
-    var horas = (Date.now() - inicio) / 3600000;
+    var horas = (reloj() - inicio) / 3600000;
     if (!enMarco && indice + 1 >= pasos.length && horas >= D.recargaHoras) {
       window.location.reload();
       return;
@@ -642,6 +653,13 @@ export const JS_PANTALLA = `
     if (!enMarco) window.setTimeout(function () { window.location.reload(); }, 600000);
   } else {
     mostrar(Number(hash.paso) || 0);
+    // Vigilante: si por lo que sea el temporizador se pierde (navegador que
+    // congela timers, error inesperado), se fuerza la siguiente diapositiva.
+    window.setInterval(function () {
+      if (pausado || !pasos.length) return;
+      var paso = pasos[indice] || pasos[0];
+      if (reloj() - ultimoCambio > (paso.ms || 10000) + 15000) siguiente();
+    }, 5000);
   }
 })();
 `;

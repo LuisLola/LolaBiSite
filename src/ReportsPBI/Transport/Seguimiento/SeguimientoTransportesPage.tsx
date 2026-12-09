@@ -500,7 +500,7 @@ function DetalleEnvios({ firma }: { firma: string }) {
         <div className={estilos.accionesTabla}>
           <label className={estilos.buscar}>
             <Search size={15} aria-hidden="true" />
-            <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Albarán, tracking, cliente…" aria-label="Buscar envío" />
+            <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Albarán, pedido, tracking, cliente…" aria-label="Buscar envío" />
           </label>
           <label className={`${barra.control} ${estilos.selectorOrden}`}>
             <select value={orden} onChange={(e) => setOrden(e.target.value as OrdenEnvios)} aria-label="Orden del detalle">
@@ -534,7 +534,9 @@ function DetalleEnvios({ firma }: { firma: string }) {
               return (
                 <tr key={`${e.albaran}-${e.tracking ?? ''}-${i}`} className={estilos.filaEnvio} onClick={() => setFicha(e)}>
                   <td>{fechaHora(e.lanzamiento)}</td>
-                  <th scope="row"><button type="button" onClick={(ev) => { ev.stopPropagation(); setFicha(e); }}>{e.albaran}</button></th>
+                  <th scope="row"><button type="button" onClick={(ev) => { ev.stopPropagation(); setFicha(e); }}>{e.albaran}</button>
+                    {e.pedidos ? <span className={estilos.pedidoFila}>Pedido {e.pedidos}</span> : null}
+                  </th>
                   <td className={estilos.textoLargo}>{e.cliente ?? '—'}</td>
                   <td>{e.segmento ?? '—'}</td>
                   <td>{e.transportista ? <LogoTransportista nombre={e.transportista} tamano="pequeno" conNombre /> : '—'}</td>
@@ -601,6 +603,7 @@ function FichaEnvio({ envio: e, alCerrar }: { envio: Envio; alCerrar: () => void
     ['Tracking', e.tracking ?? '—'],
     ['Picking', e.picking && e.picking !== '0' ? e.picking : '—'],
     ['Origen', e.origen ?? SIN_VALOR.origen],
+    ['Pedido', e.pedidos || '—'],
     ['Destino', `${e.ciudad ?? '—'} · ${nombrePais(e.pais)}`],
     ['Estado', <EtiquetaEstado key="estado" estado={e.estado} detalle={e.estadoDetalle} />],
     ['Texto del transportista', e.estadoTransportista ?? '—'],

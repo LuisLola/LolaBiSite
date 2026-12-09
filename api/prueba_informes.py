@@ -565,6 +565,14 @@ def prueba_transport() -> None:
     dax = tr.dax_envios({**base, "buscar": 'MODA "SL"', "orden": "lentos"}, md)
     assert "CONTAINSSTRING( 'LOL_TRANSPORT_TRACKING'[cliente], \"MODA \"\"SL\"\"\" )" in dax, dax
     assert "RELATED( 'LOL_PBIPICKINGORIGEN'[TipoOrigen] )" in dax and "[diasLaborables], DESC" in dax, dax
+    # Sin la columna Pedidos en el modelo no se pide ni se busca por ella.
+    assert md["_pedidos"] is False and "Pedidos" not in dax, dax
+    inv_p = {**inv, tr.T_ORIGEN: {"columnas": [{"nombre": "TipoOrigen"}, {"nombre": "Pedidos"}]}}
+    md_p = tr.construir_metadatos(inv_p, consultar)
+    dax = tr.dax_envios({**base, "buscar": "264000001"}, md_p)
+    assert "\"pedidos\", RELATED( 'LOL_PBIPICKINGORIGEN'[Pedidos] )" in dax, dax
+    assert "CONTAINSSTRING( RELATED( 'LOL_PBIPICKINGORIGEN'[Pedidos] ), \"264000001\" )" in dax, dax
+    assert "_pedidos" not in tr.publico(md_p), tr.publico(md_p)
 
     # El ciclo: hitos en orden, el pedido sin hora y el tope por tramo.
     assert pub["fechaMaximaAlmacen"] == "2026-10-19" and pub["ciclo"] is True, pub

@@ -149,6 +149,9 @@ export interface Envio {
   diasLaborables: number | null;
   sla: number | null;
   origen: string | null;
+  /** Nº de pedido(s) del picking (ORDR.DocNum, «264000001, 264000002»); no
+   * llega si el modelo aún no tiene la columna o el origen es una reposición. */
+  pedidos?: string | null;
 }
 
 /** La columna que da nombre a cada dimensión en las filas de `agrupado`. */

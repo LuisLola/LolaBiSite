@@ -17,6 +17,8 @@ pbir-models/docs/Transport-TransportsTracking.md):
   · las tasas van sobre «Envios Operativos» (con seguimiento válido);
   · el origen del picking (pedido de cliente / reposición) está en
     `LOL_PBIPICKINGORIGEN`; un envío sin picking no tiene origen (BLANK).
+    Su columna `Pedidos` lleva los nº de pedido (ORDR.DocNum, «264000001,
+    264000002») y el buscador del detalle también mira ahí.
 
 Sin RLS: el modelo no tiene roles. Todos ven todo.
 
@@ -210,6 +212,9 @@ def construir_metadatos(inv: dict, consultar: Consultar) -> dict:
         "avisos": [f"el modelo no tiene la medida «{m}»: sale vacía" for m in faltan],
         "_medidas": sorted(usadas & medidas),
         "_detalle": [a for a, c in DETALLE.items() if c in _columnas(inv, T_ENVIOS)],
+        # Los nº de pedido del picking (ORDR.DocNum). Si el modelo aún no los
+        # tiene, ni se devuelven ni se busca por ellos.
+        "_pedidos": "Pedidos" in _columnas(inv, T_ORIGEN),
     }
 
 
@@ -306,13 +311,17 @@ def dax_envios(p: Any, md: dict) -> str:
     disponibles = md.get("_detalle", list(DETALLE))
     pares = [f"{texto_dax(a)}, {ref_columna(T_ENVIOS, DETALLE[a])}" for a in DETALLE if a in disponibles]
     pares.append(f"{texto_dax('origen')}, RELATED( {ref_columna(T_ORIGEN, 'TipoOrigen')} )")
+    if md.get("_pedidos"):
+        pares.append(f"{texto_dax('pedidos')}, RELATED( {ref_columna(T_ORIGEN, 'Pedidos')} )")
     filas = f"SELECTCOLUMNS(\n      '{T_ENVIOS}',\n      " + ",\n      ".join(pares) + "\n    )"
     filtros = _filtros_dax(f, md)
     if buscar:
         texto = texto_dax(buscar)
-        condicion = " || ".join(
-            f"CONTAINSSTRING( {ref_columna(T_ENVIOS, c)}, {texto} )" for c in BUSCAR_EN
-        )
+        condiciones = [f"CONTAINSSTRING( {ref_columna(T_ENVIOS, c)}, {texto} )" for c in BUSCAR_EN]
+        if md.get("_pedidos"):
+            # Por nº de pedido, cuando el origen del picking es un pedido de cliente.
+            condiciones.append(f"CONTAINSSTRING( RELATED( {ref_columna(T_ORIGEN, 'Pedidos')} ), {texto} )")
+        condicion = " || ".join(condiciones)
         filtros.append(f"FILTER( '{T_ENVIOS}', {condicion} )")
     alias, sentido = ORDENES_DETALLE[orden]
     return (
