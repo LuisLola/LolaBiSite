@@ -1,0 +1,216 @@
+/* Buscador de la cabecera (vista 360). Solo tokens del tema. */
+
+.barra {
+  display: flex;
+  justify-content: flex-end;
+  max-width: var(--ancho-maximo);
+  margin: 0 auto;
+  padding: var(--espacio-3) var(--espacio-6) 0;
+}
+
+.buscador {
+  --local-alto: 38px;
+  position: relative;
+  /* Por encima de la cabecera fija de los paneles (15) y por debajo del cajón de filtros (20). */
+  z-index: 18;
+  width: min(460px, 100%);
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-height: var(--local-alto);
+  padding: 0 var(--espacio-2) 0 var(--espacio-3);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-pildora);
+  background: var(--tarjeta);
+  color: var(--texto-secundario);
+}
+
+.buscador:focus-within {
+  border-color: var(--primario);
+  outline: 2px solid var(--primario-suave);
+}
+
+.lupa {
+  flex: 0 0 auto;
+}
+
+.entrada {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: calc(var(--local-alto) - 2px);
+  border: 0;
+  background: transparent;
+  color: var(--texto);
+  font: var(--body-normal);
+  outline: none;
+}
+
+.entrada::placeholder {
+  color: var(--texto-terciario);
+}
+
+.entrada::-webkit-search-cancel-button {
+  display: none;
+}
+
+.limpiar {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radio-pildora);
+  background: transparent;
+  color: var(--texto-secundario);
+  cursor: pointer;
+}
+
+.limpiar:hover,
+.limpiar:focus-visible {
+  background: var(--fila-alterna);
+  color: var(--texto);
+}
+
+.etiqueta360 {
+  flex: 0 0 auto;
+  padding: 2px var(--espacio-2);
+  border-radius: var(--radio-pildora);
+  background: var(--primario-suave);
+  color: var(--texto-sobre-suave);
+  font: var(--label-01);
+  letter-spacing: var(--tracking-versal);
+}
+
+.girando {
+  flex: 0 0 auto;
+  animation: girar 0.9s linear infinite;
+}
+
+.lista {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  max-height: min(70vh, 560px);
+  overflow: auto;
+  padding: var(--espacio-2) 0;
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-tarjeta);
+  background: var(--tarjeta);
+  box-shadow: 0 12px 30px var(--sombra-modal);
+}
+
+.grupo + .grupo {
+  margin-top: var(--espacio-1);
+  padding-top: var(--espacio-1);
+  border-top: 1px solid var(--divisor);
+}
+
+.grupoTitulo {
+  margin: 0;
+  padding: var(--espacio-2) var(--espacio-4) var(--espacio-1);
+  color: var(--primario);
+  font: var(--label-01);
+  letter-spacing: var(--tracking-versal);
+  text-transform: uppercase;
+}
+
+.opcion {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--espacio-3);
+  padding: 6px var(--espacio-4);
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.opcionActiva {
+  background: var(--fila-alterna);
+  box-shadow: inset 3px 0 0 var(--primario);
+}
+
+.miniatura,
+.icono {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--radio-chip);
+  background: var(--papel);
+  color: var(--texto-secundario);
+}
+
+.miniatura img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.icono {
+  border-radius: var(--radio-pildora);
+  background: var(--primario-suave);
+  color: var(--texto-sobre-suave);
+}
+
+.textos {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.nombre {
+  overflow: hidden;
+  font: var(--body-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detalle {
+  overflow: hidden;
+  color: var(--texto-secundario);
+  font: var(--body-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cifra {
+  color: var(--texto-secundario);
+  font: var(--body-small-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mensaje {
+  margin: 0;
+  padding: var(--espacio-2) var(--espacio-4);
+  color: var(--texto-secundario);
+  font: var(--body-normal);
+}
+
+.mensajeError {
+  color: var(--negativo);
+}
+
+.pie {
+  margin: var(--espacio-1) 0 0;
+  padding: var(--espacio-2) var(--espacio-4) 0;
+  border-top: 1px solid var(--divisor);
+  color: var(--texto-terciario);
+  font: var(--helper-text-01);
+}
+
+@keyframes girar {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 820px) {
+  .barra {
+    padding: var(--espacio-2) var(--espacio-3) 0;
+  }
+
+  .buscador {
+    width: 100%;
+  }
+}
