@@ -1,0 +1,36 @@
+/* Conmutador ranking único / comparar temporadas. Solo tokens del tema. */
+.selector {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-pildora);
+  background: var(--papel);
+}
+
+.selector button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 var(--espacio-4);
+  border: 0;
+  border-radius: var(--radio-pildora);
+  background: transparent;
+  color: var(--texto-secundario);
+  font: var(--body-small-bold);
+  cursor: pointer;
+}
+
+.selector button:hover {
+  color: var(--primario);
+}
+
+.selector button.activo {
+  background: var(--primario);
+  color: var(--primario-texto);
+}
+
+.selector button:focus-visible {
+  outline: 2px solid var(--primario);
+  outline-offset: 2px;
+}

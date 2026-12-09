@@ -1,157 +1,93 @@
-import { CalendarDays, ChevronDown, ChevronRight, Image, PackageSearch, RefreshCw, Search } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Image, PackageSearch, RefreshCw, Search } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ComparacionTemporadasPage } from '../ComparacionTemporadas/ComparacionTemporadasPage';
+import { SelectorModoRanking, useModoRanking } from '../Ranking/ModoRanking';
 import { Link } from 'react-router-dom';
+import { BarraFiltrosRetail } from '../BarraFiltrosRetail';
 import { SgiRetailShell, useSgiRetailPageAccess } from '../ReportShell';
+import { parsearFechaISO } from '../fechasRetail';
+import { filtrosModelo, nivelesActivos, rangoFechas, textoDesglose, useFiltrosRetail } from '../filtrosRetail';
 import {
-  cargarMetadatosDesempeno,
-  consultarModelo,
-  crearConsultaImagenes,
-  crearConsultaProductos,
-  claveDimension,
-  type FilaResultado,
+  MAX_FILAS_CATALOGO,
+  etiquetaCampo,
   type CampoModelo,
   type MetadatosDesempeno,
-  nivelesB2CIniciales,
-  opcionesNivelB2C,
+  useSgiRetail,
 } from '../sgiretailDashboard';
-import { desplazarFechaAnios, diferenciaTemporadas, inicioPeriodo, type NivelRetail } from '../fechasRetail';
+import { aProducto, agruparProductos, clavesGrupos, texto, type GrupoProductos, type Producto } from '../productosRetail';
 import estilos from './CatalogoTemporadaPage.module.css';
+import { CabeceraFija } from '../../../ui/CabeceraFija';
 
-const INICIO = '2026-12-01';
-const FIN = '2026-12-07';
-const NUMERO = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
-const DECIMAL = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-const FECHA = new Intl.DateTimeFormat('es-ES', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const ENTERO = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
+const FECHA = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const FECHA_HORA = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' });
 
-type Producto = {
-  codigo: string;
-  nombre: string;
-  familia: string;
-  categoria: string;
-  tienda: string;
-  tipoTienda: string;
-  proveedor: string;
-  precioLista: number | null;
-  ventas: number;
-  unidades: number;
-  imagen: string;
-  valoresNivel: string[];
-};
+type Grupo = GrupoProductos;
 
-type GrupoCatalogo = {
-  nombre: string;
-  clave: string;
-  nivel: CampoModelo;
-  profundidad: number;
-  productos: Producto[];
-  hijos: GrupoCatalogo[];
-};
-
-function texto(fila: FilaResultado, campo: string): string {
-  const valor = fila[campo];
-  return typeof valor === 'string' ? valor : '';
+function euros(valor: number): string {
+  return `${ENTERO.format(valor)} €`;
 }
 
-function numero(fila: FilaResultado, campo: string): number {
-  const valor = fila[campo];
-  if (typeof valor === 'number') return Number.isFinite(valor) ? valor : 0;
-  if (typeof valor === 'string') return Number.parseFloat(valor) || 0;
-  return 0;
-}
-
-function eur(valor: number): string {
-  return `${NUMERO.format(valor)} €`;
-}
-
-function fechaRefresco(valor: string | undefined): string {
-  if (!valor) return 'Actualización del modelo no disponible';
-  const fecha = new Date(valor);
-  if (Number.isNaN(fecha.getTime())) return 'Actualización del modelo no disponible';
-  return `Actualizado ${FECHA.format(fecha)} a las ${new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' }).format(fecha)}`;
-}
-
-function importeProducto(producto: Producto): number {
-  return producto.ventas;
-}
-
+/**
+ * Ranking de productos de Retail: el catálogo con foto de los más vendidos de
+ * cada grupo, en una temporada (ranking único) o en dos lado a lado (comparar).
+ */
 export function CatalogoTemporadaPage() {
+  const [modo] = useModoRanking();
+  const selector = <SelectorModoRanking />;
+  return modo === 'comparar' ? <ComparacionTemporadasPage selector={selector} /> : <RankingUnico selector={selector} />;
+}
+
+function RankingUnico({ selector }: { selector: ReactNode }) {
   const { cargando: cargandoPermisos, permitido } = useSgiRetailPageAccess('catalogo');
+  const api = useSgiRetail();
+  const { filtros } = useFiltrosRetail();
   const [metadatos, setMetadatos] = useState<MetadatosDesempeno | null>(null);
   const [errorInicial, setErrorInicial] = useState<string | null>(null);
   const [errorConsulta, setErrorConsulta] = useState<string | null>(null);
-  const [temporada, setTemporada] = useState('S26');
-  const [niveles, setNiveles] = useState<[CampoModelo | null, CampoModelo | null, CampoModelo | null]>([null, null, null]);
-  const [categoria, setCategoria] = useState('Todas');
-  const [desde, setDesde] = useState(INICIO);
-  const [hasta, setHasta] = useState(FIN);
-  const [nivel, setNivel] = useState<NivelRetail>('Mes');
   const [busqueda, setBusqueda] = useState('');
   const [productos, setProductos] = useState<Producto[]>([]);
+  const [truncado, setTruncado] = useState(false);
   const [cargandoDatos, setCargandoDatos] = useState(false);
-  const [abiertos, setAbiertos] = useState<Set<string>>(() => new Set());
-  const [actualizado, setActualizado] = useState('');
+  const [cerrados, setCerrados] = useState<Set<string>>(() => new Set());
   const secuencia = useRef(0);
 
+  const niveles = useMemo(() => nivelesActivos(filtros, metadatos), [filtros, metadatos]);
+  const dimensiones = useMemo(() => niveles.filter((nivel): nivel is CampoModelo => nivel !== null), [niveles]);
+  const { desde, hasta } = rangoFechas(filtros, metadatos);
+  const modelo = useMemo(() => filtrosModelo(filtros, metadatos), [filtros, metadatos]);
+
   useEffect(() => {
-    if (cargandoPermisos || !permitido) return;
+    if (cargandoPermisos || !permitido) return undefined;
     let vivo = true;
-    void cargarMetadatosDesempeno().then((resultado) => {
-      if (!vivo) return;
-      setMetadatos(resultado);
-      setNiveles(nivelesB2CIniciales(resultado));
-      setTemporada(resultado.temporadas.includes('S26') ? 'S26' : resultado.temporadas[0] ?? '');
-      setActualizado(fechaRefresco(resultado.salud.ultimoRefresco?.endTime));
-    }).catch((error: unknown) => {
+    void api.metadatos().then((resultado) => { if (vivo) setMetadatos(resultado); }).catch((error: unknown) => {
       if (vivo) setErrorInicial(error instanceof Error ? error.message : 'No se pudo leer el modelo semántico.');
     });
     return () => { vivo = false; };
-  }, [cargandoPermisos, permitido]);
+  }, [api, cargandoPermisos, permitido]);
 
   useEffect(() => {
-    if (!metadatos || !temporada || niveles.some((nivel) => nivel === null) || desde > hasta) return;
+    if (!metadatos || !dimensiones.length || !hasta || desde > hasta) return undefined;
     const id = ++secuencia.current;
     setCargandoDatos(true);
     setErrorConsulta(null);
-    setProductos([]);
     const espera = window.setTimeout(() => {
-      const dimensiones = niveles.filter((nivel): nivel is CampoModelo => nivel !== null);
-      const filtros = {
-        desde, hasta, temporada, categoria,
-        nivel1: dimensiones[0]!, nivel2: dimensiones[1] ?? null, nivel3: dimensiones[2] ?? null, limite: 300,
-      };
-      void consultarModelo(crearConsultaProductos(metadatos, filtros)).then(async (filas) => {
-        const codigos = [...new Set(filas.map((fila) => texto(fila, 'ItemCode')).filter(Boolean))];
-        let imagenes: FilaResultado[] = [];
-        if (codigos.length) {
-          try {
-            imagenes = await consultarModelo(crearConsultaImagenes(codigos));
-          } catch {
-            // Una imagen ausente no impide mostrar el producto ni sus medidas.
-            imagenes = [];
-          }
-        }
+      void api.productos({
+        desde, hasta, ...modelo,
+        nivel1: dimensiones[0]!, nivel2: dimensiones[1] ?? null, nivel3: dimensiones[2] ?? null,
+        porGrupo: filtros.topN, limite: MAX_FILAS_CATALOGO,
+      }).then(async (filas) => {
+        const codigos = filas.map((fila) => texto(fila, 'ItemCode')).filter(Boolean);
+        // Una imagen ausente no impide enseñar el producto ni sus cifras.
+        const imagenes = await api.imagenes(codigos).catch(() => []);
         if (secuencia.current !== id) return;
         const porCodigo = new Map(imagenes.map((fila) => [texto(fila, 'ItemCode'), texto(fila, 'Imagen')]));
-        const resultado = filas.map((fila) => ({
-          codigo: texto(fila, 'ItemCode'),
-          nombre: texto(fila, 'Descripcion_modelo') || texto(fila, 'ItemCode'),
-          familia: texto(fila, 'Nombre_familia'),
-          categoria: texto(fila, 'Categoria'),
-          tienda: texto(fila, 'NombreTienda'),
-          tipoTienda: texto(fila, 'TipoTienda'),
-          proveedor: texto(fila, 'Nombre_de_Proveedor'),
-          precioLista: numero(fila, 'PVP_ESPANA_Y_PORTUGAL') || null,
-          ventas: numero(fila, 'VentaNeta'),
-          unidades: numero(fila, 'Cantidad'),
-          imagen: porCodigo.get(texto(fila, 'ItemCode')) ?? '',
-          valoresNivel: dimensiones.map((dimension) => texto(fila, dimension.columna)),
-        } satisfies Producto));
-        setProductos(resultado);
-        setAbiertos(new Set());
+        setProductos(filas.map((fila, indice) => aProducto(fila, dimensiones, porCodigo, indice)));
+        setTruncado(filas.length >= MAX_FILAS_CATALOGO);
         setCargandoDatos(false);
       }).catch((error: unknown) => {
         if (secuencia.current !== id) return;
-        setErrorConsulta(error instanceof Error ? error.message : 'No se pudo consultar el catálogo.');
+        setErrorConsulta(error instanceof Error ? error.message : 'No se pudo consultar el ranking.');
         setCargandoDatos(false);
       });
     }, 180);
@@ -159,233 +95,148 @@ export function CatalogoTemporadaPage() {
       window.clearTimeout(espera);
       if (secuencia.current === id) secuencia.current += 1;
     };
-  }, [metadatos, temporada, desde, hasta, categoria, niveles]);
+  }, [api, metadatos, dimensiones, desde, hasta, modelo, filtros.topN]);
 
-  const productosFiltrados = useMemo(() => {
+  const visibles = useMemo(() => {
     const termino = busqueda.trim().toLocaleLowerCase('es');
-    return [...productos]
-      .filter((producto) => !termino || `${producto.codigo} ${producto.nombre} ${producto.familia}`.toLocaleLowerCase('es').includes(termino))
-      .sort((a, b) => b.ventas - a.ventas);
+    return termino
+      ? productos.filter((p) => `${p.codigo} ${p.nombre} ${p.familia}`.toLocaleLowerCase('es').includes(termino))
+      : productos;
   }, [productos, busqueda]);
+  const grupos = useMemo(() => agruparProductos(visibles, dimensiones), [visibles, dimensiones]);
+  const todas = useMemo(() => clavesGrupos(grupos), [grupos]);
+  const referencias = new Set(visibles.map((p) => p.codigo)).size;
+  const totalVisible = visibles.reduce((suma, p) => suma + p.ventas, 0);
+  const refresco = metadatos?.salud.ultimoRefresco?.endTime;
 
-  const dimensionesActivas = niveles.filter((nivel): nivel is CampoModelo => nivel !== null);
-  const grupos = useMemo(
-    () => construirJerarquia(productosFiltrados, dimensionesActivas),
-    [productosFiltrados, dimensionesActivas],
-  );
-
-  const cambiarDimension = (indice: number, valor: string) => {
-    const opcion = opcionesNivelB2C(metadatos, niveles, indice).find((campo) => claveDimension(campo) === valor) ?? null;
-    if (!opcion) return;
-    setNiveles((actuales) => {
-      const siguiente = [...actuales] as typeof actuales;
-      siguiente[indice] = opcion;
-      return siguiente;
-    });
-  };
-
-  const cambiarNivel = useCallback((siguiente: NivelRetail) => {
-    setNivel(siguiente);
-    setDesde(inicioPeriodo(siguiente, hasta));
-  }, [hasta]);
-
-  const cambiarTemporada = (siguiente: string) => {
-    const diferencia = diferenciaTemporadas(temporada, siguiente);
-    setTemporada(siguiente);
-    if (diferencia) {
-      setDesde((fecha) => desplazarFechaAnios(fecha, diferencia));
-      setHasta((fecha) => desplazarFechaAnios(fecha, diferencia));
-    }
-  };
-
-  const alternar = (clave: string) => setAbiertos((actuales) => {
+  const alternar = (clave: string) => setCerrados((actuales) => {
     const nuevo = new Set(actuales);
     if (nuevo.has(clave)) nuevo.delete(clave);
     else nuevo.add(clave);
     return nuevo;
   });
 
-  const maxVenta = Math.max(1, ...productosFiltrados.map(importeProducto));
-  const totalMostrado = productosFiltrados.reduce((suma, producto) => suma + producto.ventas, 0);
-  const refresco = actualizado || fechaRefresco(metadatos?.salud.ultimoRefresco?.endTime);
-
-  if (cargandoPermisos) return <SgiRetailShell><div className={estilos.estado}>Comprobando acceso al catálogo…</div></SgiRetailShell>;
-  if (!permitido) return <SgiRetailShell><div className={estilos.estado}><h1>No tienes acceso a este catálogo</h1><Link to="/">Volver al portal</Link></div></SgiRetailShell>;
+  if (cargandoPermisos) return <SgiRetailShell><div className={estilos.estado}>Comprobando acceso al ranking…</div></SgiRetailShell>;
+  if (!permitido) return <SgiRetailShell><div className={estilos.estado}><h1>No tienes acceso a este panel</h1><Link to="/">Volver al portal</Link></div></SgiRetailShell>;
 
   return (
-    <SgiRetailShell>
+    <SgiRetailShell metadatos={metadatos}>
       <div className={estilos.pagina}>
-        <header className={estilos.cabecera}>
-          <div>
-            <h1>Ranking de productos</h1>
-            <p>{FECHA.format(new Date(`${desde}T00:00:00Z`))} a {FECHA.format(new Date(`${hasta}T00:00:00Z`))} · {refresco}</p>
-          </div>
-          <div className={estilos.niveles} role="group" aria-label="Periodo del catálogo">
-            {(['Año', 'Trimestre', 'Mes', 'Semana', 'Día'] as const).map((opcion) => (
-              <button key={opcion} type="button" className={nivel === opcion ? estilos.nivelActivo : ''} onClick={() => cambiarNivel(opcion)}>{opcion}</button>
-            ))}
-          </div>
-        </header>
+        <CabeceraFija>
+          <header className={estilos.cabecera}>
+            <div>
+              <span className={estilos.antetitulo}>Retail</span>
+              <h1>Ranking de productos</h1>
+            </div>
+            {selector}
+            <p className={estilos.periodo}>
+              {hasta ? <strong>{FECHA.format(parsearFechaISO(desde))} – {FECHA.format(parsearFechaISO(hasta))}</strong> : 'Cargando periodo…'}
+              <span>{refresco ? `Datos actualizados el ${FECHA_HORA.format(new Date(refresco))}` : 'Actualización del modelo no disponible'}</span>
+            </p>
+          </header>
 
-        {errorInicial ? <ErrorConsulta mensaje={errorInicial} inicio /> : null}
-        {errorConsulta ? <ErrorConsulta mensaje={errorConsulta} /> : null}
+          <BarraFiltrosRetail metadatos={metadatos} conTopN />
+        </CabeceraFija>
 
-        <section className={estilos.filtros} aria-label="Filtros del catálogo">
-          <label className={estilos.control}>
-            <span>Temporada</span>
-            <span className={estilos.selectWrap}><select value={temporada} onChange={(evento) => cambiarTemporada(evento.target.value)}>
-              {metadatos?.temporadas.map((valor) => <option key={valor} value={valor}>{valor}</option>)}
-            </select><ChevronDown size={16} aria-hidden="true" /></span>
-          </label>
-          {([0, 1, 2] as const).map((indice) => (
-            <label className={estilos.control} key={indice}>
-              <span>{`Dimensión ${indice + 1}`}</span>
-              <span className={estilos.selectWrap}><select
-                aria-label={`Dimensión B2C ${indice + 1}`}
-                value={niveles[indice] ? claveDimension(niveles[indice]!) : ''}
-                onChange={(evento) => cambiarDimension(indice, evento.target.value)}
-              >
-                {opcionesNivelB2C(metadatos, niveles, indice).map((campo) => (
-                  <option key={claveDimension(campo)} value={claveDimension(campo)}>{campo.etiqueta}</option>
-                ))}
-              </select><ChevronDown size={16} aria-hidden="true" /></span>
-            </label>
-          ))}
-          <label className={estilos.control}>
-            <span>Categoría</span>
-            <span className={estilos.selectWrap}><select value={categoria} onChange={(evento) => setCategoria(evento.target.value)}>
-              <option value="Todas">Todas</option>{metadatos?.categorias.map((valor) => <option key={valor} value={valor}>{valor}</option>)}
-            </select><ChevronDown size={16} aria-hidden="true" /></span>
-          </label>
-          <div className={estilos.fechas}>
-            <strong>Visualizar datos hasta:</strong>
-            <label><span>Desde</span><CalendarDays size={14} aria-hidden="true" /><input aria-label="Fecha desde" type="date" value={desde} max={hasta} onChange={(evento) => setDesde(evento.target.value)} /></label>
-            <label><span>Hasta</span><CalendarDays size={14} aria-hidden="true" /><input aria-label="Fecha hasta" type="date" value={hasta} min={desde} onChange={(evento) => setHasta(evento.target.value)} /></label>
-          </div>
-        </section>
+        {errorInicial ? <Aviso titulo="No se pudo conectar al modelo SgiRetail" mensaje={errorInicial} /> : null}
+        {errorConsulta ? <Aviso titulo="La consulta del ranking ha fallado" mensaje={errorConsulta} /> : null}
 
         <div className={estilos.resumen}>
-          <div><strong>{NUMERO.format(productosFiltrados.length)}</strong><span>productos mostrados</span></div>
-          <div><strong>{eur(totalMostrado)}</strong><span>ventas de los productos visibles</span></div>
-          <label className={estilos.buscar}><Search size={16} aria-hidden="true" /><input value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} placeholder="Buscar producto o referencia" /></label>
+          <div className={estilos.cifra}><strong>{ENTERO.format(referencias)}</strong><span>referencias en el ranking</span></div>
+          <div className={estilos.cifra}><strong>{euros(totalVisible)}</strong><span>venta de los productos mostrados</span></div>
+          <div className={estilos.cifra}><strong>Top {filtros.topN}</strong><span>más vendidos de cada {textoDesglose(niveles) || 'grupo'}</span></div>
+          <div className={estilos.accionesResumen}>
+            <label className={estilos.buscar}>
+              <Search size={16} aria-hidden="true" />
+              <input type="search" value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} placeholder="Buscar en el ranking: nombre o referencia" aria-label="Buscar en el ranking" />
+            </label>
+            {todas.length ? (
+              <button type="button" className={estilos.botonSecundario} onClick={() => setCerrados(cerrados.size ? new Set() : new Set(grupos.map((g) => g.clave)))}>
+                {cerrados.size ? <ChevronsUpDown size={15} aria-hidden="true" /> : <ChevronsDownUp size={15} aria-hidden="true" />}
+                {cerrados.size ? 'Expandir todo' : 'Contraer todo'}
+              </button>
+            ) : null}
+          </div>
         </div>
 
-        <section className={estilos.catalogo} aria-label={`Productos de la temporada ${temporada}`}>
-          {cargandoDatos ? <div className={estilos.cargando}><RefreshCw size={17} /> Cargando artículos de {temporada}…</div> : null}
-          {!cargandoDatos && !productosFiltrados.length && !errorInicial && !errorConsulta ? (
-            <div className={estilos.vacio}><PackageSearch size={30} /><strong>No hay productos para estos filtros</strong><span>Prueba otra temporada o amplía el periodo.</span></div>
+        <section className={`${estilos.catalogo} ${cargandoDatos && productos.length ? estilos.atenuado : ''}`} aria-label="Ranking de productos" aria-busy={cargandoDatos}>
+          {cargandoDatos && !productos.length ? <div className={estilos.cargando}><RefreshCw size={17} aria-hidden="true" /> Cargando el ranking…</div> : null}
+          {!cargandoDatos && !visibles.length && !errorInicial && !errorConsulta && metadatos ? (
+            <div className={estilos.vacio}>
+              <PackageSearch size={30} aria-hidden="true" />
+              <strong>{busqueda ? `Ningún producto del ranking coincide con «${busqueda}»` : 'No hay ventas de productos para estos filtros'}</strong>
+              <span>{busqueda ? 'Prueba con otra referencia o borra la búsqueda.' : 'Amplía el periodo o quita algún filtro.'}</span>
+            </div>
           ) : null}
           {grupos.map((grupo) => (
-            <GrupoCatalogo
-              key={grupo.clave}
-              grupo={grupo}
-              abiertos={abiertos}
-              alternar={alternar}
-              maxVenta={maxVenta}
-            />
+            <GrupoVista key={grupo.clave} grupo={grupo} cerrados={cerrados} alternar={alternar} />
           ))}
-          {productos.length >= 300 ? <p className={estilos.limite}>Se muestran los 300 productos con más venta para estos filtros.</p> : null}
+          {truncado ? <p className={estilos.nota}>El ranking llega al máximo de {ENTERO.format(MAX_FILAS_CATALOGO)} productos: algunos grupos con menos venta pueden quedar fuera. Reduce el top o añade filtros.</p> : null}
         </section>
+        <p className={estilos.nota}>Los importes de cada grupo suman solo los productos de su ranking, no toda la venta del grupo.</p>
       </div>
     </SgiRetailShell>
   );
 }
 
-function construirJerarquia(productos: Producto[], dimensiones: CampoModelo[]): GrupoCatalogo[] {
-  type NodoTemporal = Omit<GrupoCatalogo, 'hijos'> & { hijos: Map<string, NodoTemporal> };
-  const raices = new Map<string, NodoTemporal>();
-
-  for (const producto of productos) {
-    let nivelActual = raices;
-    let ruta = '';
-    dimensiones.forEach((dimension, indice) => {
-      const nombre = producto.valoresNivel[indice]?.trim() || 'Sin valor';
-      ruta += `/${claveDimension(dimension)}=${nombre}`;
-      let nodo = nivelActual.get(nombre);
-      if (!nodo) {
-        nodo = {
-          nombre,
-          clave: ruta,
-          nivel: dimension,
-          profundidad: indice,
-          productos: [],
-          hijos: new Map(),
-        };
-        nivelActual.set(nombre, nodo);
-      }
-      nodo.productos.push(producto);
-      nivelActual = nodo.hijos;
-    });
-  }
-
-  const materializar = (nodos: Map<string, NodoTemporal>): GrupoCatalogo[] => [...nodos.values()].map((nodo) => ({
-    ...nodo,
-    hijos: materializar(nodo.hijos),
-  }));
-  return materializar(raices);
-}
-
-function GrupoCatalogo({
-  grupo,
-  abiertos,
-  alternar,
-  maxVenta,
-}: {
-  grupo: GrupoCatalogo;
-  abiertos: Set<string>;
-  alternar: (clave: string) => void;
-  maxVenta: number;
-}) {
-  const contraido = abiertos.has(grupo.clave);
-  const importe = grupo.productos.reduce((suma, producto) => suma + producto.ventas, 0);
-  const refs = new Set(grupo.productos.map((producto) => producto.codigo)).size;
-  const claseCabecera = grupo.profundidad === 0 ? estilos.cabeceraGrupo : estilos.cabeceraSubgrupo;
-
+function GrupoVista({ grupo, cerrados, alternar }: { grupo: Grupo; cerrados: Set<string>; alternar: (clave: string) => void }) {
+  const cerrado = cerrados.has(grupo.clave);
+  const importe = grupo.productos.reduce((suma, p) => suma + p.ventas, 0);
+  const maximo = Math.max(1, ...grupo.productos.map((p) => p.ventas));
+  const esHoja = !grupo.hijos.length;
   return (
-    <section className={grupo.profundidad === 0 ? estilos.grupo : estilos.subgrupo}>
-      <button type="button" className={claseCabecera} onClick={() => alternar(grupo.clave)} aria-expanded={!contraido}>
-        <span>{contraido ? <ChevronRight size={14} /> : <ChevronDown size={14} />}</span>
-        <strong>{grupo.profundidad > 0 ? `${grupo.nivel.etiqueta}: ${grupo.nombre}` : grupo.nombre}</strong>
-        {grupo.profundidad === 0 ? <small>{refs} ref.</small> : null}
-        <b>{eur(importe)}</b>
+    <section className={`${estilos.grupo} ${estilos[`nivel${grupo.profundidad + 1}`] ?? ''}`}>
+      <button type="button" className={estilos.cabeceraGrupo} onClick={() => alternar(grupo.clave)} aria-expanded={!cerrado}>
+        {cerrado ? <ChevronRight size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+        <span className={estilos.nivelGrupo}>{etiquetaCampo(grupo.nivel)}</span>
+        <strong>{grupo.nombre}</strong>
+        <small>{esHoja ? `${grupo.productos.length} ${grupo.productos.length === 1 ? 'producto' : 'productos'}` : `${grupo.hijos.length} ${grupo.hijos.length === 1 ? 'grupo' : 'grupos'}`}</small>
+        <b>{euros(importe)}</b>
       </button>
-      {!contraido ? grupo.hijos.length ? grupo.hijos.map((hijo) => (
-        <GrupoCatalogo key={hijo.clave} grupo={hijo} abiertos={abiertos} alternar={alternar} maxVenta={maxVenta} />
-      )) : (
-        <div className={estilos.productos}>
-          {grupo.productos.map((producto, indice) => (
-            <TarjetaProducto key={`${producto.codigo}-${producto.tienda}-${indice}`} producto={producto} puesto={indice + 1} maxVenta={maxVenta} />
-          ))}
-        </div>
+      {!cerrado ? (
+        esHoja ? (
+          <div className={estilos.productos}>
+            {grupo.productos.map((producto) => <TarjetaProducto key={`${producto.codigo}-${producto.puesto}`} producto={producto} maximo={maximo} />)}
+          </div>
+        ) : (
+          <div className={estilos.hijos}>
+            {grupo.hijos.map((hijo) => <GrupoVista key={hijo.clave} grupo={hijo} cerrados={cerrados} alternar={alternar} />)}
+          </div>
+        )
       ) : null}
     </section>
   );
 }
 
-function TarjetaProducto({ producto, puesto, maxVenta }: { producto: Producto; puesto: number; maxVenta: number }) {
+function TarjetaProducto({ producto, maximo }: { producto: Producto; maximo: number }) {
   const [imagenFallida, setImagenFallida] = useState(false);
   return (
     <article className={estilos.producto}>
-      <div className={estilos.insignias}><span>{puesto}</span>{producto.categoria ? <small>{producto.categoria}</small> : null}</div>
       <div className={estilos.imagen}>
-        {producto.imagen && !imagenFallida ? <img src={producto.imagen} alt={producto.nombre} loading="lazy" onError={() => setImagenFallida(true)} /> : <Image size={24} strokeWidth={1.5} aria-label="Imagen de producto no disponible" />}
+        <span className={`${estilos.puesto} ${producto.puesto <= 3 ? estilos.podio : ''}`} aria-label={`Puesto ${producto.puesto}`}>{producto.puesto}</span>
+        {producto.imagen && !imagenFallida
+          ? <img src={producto.imagen} alt="" loading="lazy" onError={() => setImagenFallida(true)} />
+          : <Image size={26} strokeWidth={1.4} aria-label="Sin imagen" />}
       </div>
-      <code>{producto.codigo}</code>
-      <strong className={estilos.nombreProducto}>{producto.nombre}</strong>
-      <span className={estilos.familia}>{producto.familia || producto.categoria}</span>
-      <strong className={estilos.ventasProducto}>{eur(producto.ventas)}</strong>
-      <div className={estilos.barraVenta}><span style={{ width: `${Math.min(100, (producto.ventas / maxVenta) * 100)}%` }} /></div>
-      <div className={estilos.pieProducto}><span>{DECIMAL.format(producto.unidades)} uds</span><span>{producto.precioLista === null ? 'PVP —' : `PVP ${eur(producto.precioLista)}`}</span></div>
+      <div className={estilos.datosProducto}>
+        <strong className={estilos.nombreProducto} title={producto.nombre}>{producto.nombre}</strong>
+        <span className={estilos.referencia}>{producto.codigo}{producto.familia ? ` · ${producto.familia}` : ''}</span>
+        <div className={estilos.ventasProducto}>
+          <strong>{euros(producto.ventas)}</strong>
+          <span>{ENTERO.format(producto.unidades)} uds</span>
+        </div>
+        <div className={estilos.barraVenta} aria-hidden="true"><span style={{ width: `${Math.max(2, (producto.ventas / maximo) * 100)}%` }} /></div>
+        <span className={estilos.pvp}>{producto.precioLista === null ? 'PVP no disponible' : `PVP ${euros(producto.precioLista)}`}</span>
+      </div>
     </article>
   );
 }
 
-function ErrorConsulta({ mensaje, inicio = false }: { mensaje: string; inicio?: boolean }) {
+function Aviso({ titulo, mensaje }: { titulo: string; mensaje: string }) {
   return (
     <div className={estilos.error} role="alert">
-      <strong>{inicio ? 'No se pudo conectar al modelo SgiRetail.' : 'La consulta de catálogo ha fallado.'}</strong>
+      <strong>{titulo}</strong>
       <span>{mensaje}</span>
-      {inicio ? <span>Inicia la API desde <code>api</code> con <code>func start</code> y comprueba la sesión de Azure CLI.</span> : null}
     </div>
   );
 }

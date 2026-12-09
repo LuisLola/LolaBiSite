@@ -1,0 +1,592 @@
+/* Filtros compartidos de Retail. Solo tokens del tema. */
+
+.barra {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-tarjeta);
+  background: var(--tarjeta);
+}
+
+.filaControles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--espacio-3) var(--espacio-4);
+  padding: var(--espacio-3) var(--espacio-4);
+}
+
+.filaDesglose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-2) var(--espacio-4);
+  padding: var(--espacio-2) var(--espacio-4);
+  border-top: 1px solid var(--divisor);
+  border-radius: 0 0 var(--radio-tarjeta) var(--radio-tarjeta);
+  background: var(--fila-alterna);
+}
+
+/* ------------------------------------------------------------ campos */
+
+.campo {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.campoAncho {
+  width: 100%;
+}
+
+.rotulo,
+.rotuloLinea {
+  color: var(--texto-secundario);
+  font: var(--label-01);
+  letter-spacing: var(--tracking-versal);
+  text-transform: uppercase;
+}
+
+.control {
+  position: relative;
+  min-width: 132px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--divisor-fuerte);
+  border-radius: var(--radio-boton);
+  background: var(--tarjeta);
+  color: var(--texto-secundario);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.control:hover {
+  border-color: var(--texto-terciario);
+}
+
+.control:focus-within {
+  border-color: var(--primario);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primario) 16%, transparent);
+}
+
+.controlActivo {
+  border-color: var(--primario);
+  background: color-mix(in srgb, var(--primario-suave) 35%, var(--tarjeta));
+}
+
+.control select,
+.control input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--texto);
+  font: var(--body-normal);
+  appearance: none;
+  cursor: pointer;
+}
+
+.control select {
+  padding-right: 18px;
+}
+
+.control > svg:last-child {
+  position: absolute;
+  right: 9px;
+  pointer-events: none;
+}
+
+.control input[type='date'] {
+  font-variant-numeric: tabular-nums;
+}
+
+.control input[type='search'] {
+  cursor: text;
+}
+
+.botonControl {
+  justify-content: space-between;
+  color: var(--texto);
+  font: var(--body-normal);
+  text-align: left;
+  cursor: pointer;
+}
+
+.botonControl:focus-visible {
+  outline: 0;
+  border-color: var(--primario);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primario) 16%, transparent);
+}
+
+/* ------------------------------------------------------------ periodo */
+
+.segmentos {
+  height: 36px;
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--divisor-fuerte);
+  border-radius: var(--radio-boton);
+  background: var(--fila-alterna);
+}
+
+.segmentos button {
+  min-width: 56px;
+  padding: 0 var(--espacio-2);
+  border: 0;
+  border-radius: var(--radio-chip);
+  background: transparent;
+  color: var(--texto-secundario);
+  font: var(--body-normal);
+  cursor: pointer;
+}
+
+.segmentos button:hover {
+  color: var(--texto);
+}
+
+.segmentos button:focus-visible {
+  outline: 2px solid var(--primario);
+  outline-offset: -2px;
+}
+
+.segmentos .segmentoActivo {
+  background: var(--primario);
+  color: var(--primario-texto);
+  font: var(--body-bold);
+}
+
+/* ------------------------------------------------------------ canales */
+
+.selectorCanales {
+  position: relative;
+}
+
+.desplegableCanales {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 220px;
+  padding: var(--espacio-2);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-tarjeta);
+  background: var(--tarjeta);
+  box-shadow: 0 10px 24px var(--sombra-modal);
+}
+
+.listaCanales {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.buscarLista {
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 32px;
+  margin-bottom: var(--espacio-1);
+  padding: 0 var(--espacio-2);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-boton);
+  background: var(--tarjeta);
+  color: var(--texto);
+  font: inherit;
+}
+
+.opcionCanal {
+  flex-shrink: 0;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  padding: 0 var(--espacio-2);
+  border-radius: var(--radio-chip);
+  color: var(--texto);
+  font: var(--body-normal);
+  cursor: pointer;
+}
+
+.opcionCanal:hover {
+  background: var(--fila-alterna);
+}
+
+.opcionCanal input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.casilla {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--divisor-fuerte);
+  border-radius: var(--radio-chip);
+  background: var(--tarjeta);
+  color: var(--primario-texto);
+}
+
+.opcionMarcada .casilla {
+  border-color: var(--primario);
+  background: var(--primario);
+}
+
+.opcionCanal:has(input:focus-visible) {
+  outline: 2px solid var(--primario);
+  outline-offset: -2px;
+}
+
+.ayudaCanales {
+  margin: var(--espacio-1) var(--espacio-2) 0;
+  color: var(--texto-terciario);
+  font: var(--helper-text-01);
+}
+
+/* ---------------------------------------------------------- más filtros */
+
+.botonMas {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 0 var(--espacio-3);
+  border: 1px solid var(--divisor-fuerte);
+  border-radius: var(--radio-boton);
+  background: var(--tarjeta);
+  color: var(--texto);
+  font: var(--body-bold);
+  cursor: pointer;
+}
+
+.botonMas:hover {
+  border-color: var(--primario);
+  color: var(--primario);
+}
+
+.botonMas:focus-visible {
+  outline: 2px solid var(--primario);
+  outline-offset: 2px;
+}
+
+.contador {
+  min-width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: var(--radio-pildora);
+  background: var(--primario);
+  color: var(--primario-texto);
+  font: var(--label-01);
+}
+
+/* ------------------------------------------------------------ desglose */
+
+.desglose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.rotuloLinea {
+  margin-right: var(--espacio-2);
+}
+
+.nivel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.separador {
+  margin: 0 2px;
+  color: var(--texto-terciario);
+}
+
+.numeroNivel {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--primario);
+  color: var(--primario-texto);
+  font: var(--label-01);
+}
+
+.controlNivel {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.controlNivel select {
+  height: 28px;
+  padding: 0 24px 0 var(--espacio-2);
+  border: 1px solid transparent;
+  border-radius: var(--radio-boton);
+  background: transparent;
+  color: var(--texto);
+  font: var(--body-bold);
+  appearance: none;
+  cursor: pointer;
+}
+
+.controlNivel select:hover {
+  border-color: var(--divisor-fuerte);
+  background: var(--tarjeta);
+}
+
+.controlNivel select:focus-visible {
+  outline: 2px solid var(--primario);
+  outline-offset: 0;
+}
+
+.controlNivel svg {
+  position: absolute;
+  right: 6px;
+  color: var(--texto-secundario);
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------- filtros activos */
+
+.activos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.etiqueta {
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px 0 10px;
+  border: 1px solid color-mix(in srgb, var(--primario) 30%, var(--tarjeta));
+  border-radius: var(--radio-pildora);
+  background: var(--tarjeta);
+  color: var(--texto-secundario);
+  font: var(--body-small);
+  cursor: pointer;
+}
+
+.etiqueta strong {
+  color: var(--texto);
+  font: var(--body-small-bold);
+}
+
+.etiqueta svg {
+  margin-left: 2px;
+  color: var(--texto-terciario);
+}
+
+.etiqueta:hover {
+  border-color: var(--primario);
+}
+
+.etiqueta:hover svg {
+  color: var(--negativo);
+}
+
+.etiqueta:focus-visible,
+.limpiar:focus-visible {
+  outline: 2px solid var(--primario);
+  outline-offset: 1px;
+}
+
+.limpiar {
+  padding: 0 var(--espacio-1);
+  border: 0;
+  background: transparent;
+  color: var(--primario);
+  font: var(--body-small-bold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.sinFiltros {
+  color: var(--texto-terciario);
+  font: var(--body-small);
+}
+
+/* ------------------------------------------------------- panel lateral */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+
+.ayudaPanel {
+  margin: 0;
+  color: var(--texto-secundario);
+  font: var(--body-small);
+}
+
+.grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  margin: 0;
+  padding: var(--espacio-4);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-tarjeta);
+  background: var(--tarjeta);
+}
+
+.grupo legend {
+  padding: 0 var(--espacio-1);
+  color: var(--texto-secundario);
+  font: var(--h5);
+}
+
+.restablecer {
+  height: 40px;
+  border: 1px solid var(--primario);
+  border-radius: var(--radio-boton);
+  background: transparent;
+  color: var(--primario);
+  font: var(--body-bold);
+  cursor: pointer;
+}
+
+.restablecer:hover:not(:disabled) {
+  background: var(--primario);
+  color: var(--primario-texto);
+}
+
+.restablecer:disabled {
+  border-color: var(--divisor-fuerte);
+  color: var(--texto-terciario);
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .control {
+    transition: none;
+  }
+}
+
+/* -------------------------------------- panel lateral: menú sobre burdeos */
+/* El cajón es del color de la marca: rótulos claros y controles blancos y
+   compactos, uno debajo de otro. Las listas largas se abren en su sitio. */
+
+.panel {
+  gap: var(--espacio-5);
+}
+
+.panel .ayudaPanel {
+  color: var(--sobre-primario-medio);
+}
+
+.panel .grupo {
+  gap: 14px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.panel .grupo legend {
+  padding: 0 0 var(--espacio-3);
+  color: var(--acento);
+  font: var(--label-02);
+  letter-spacing: var(--tracking-versal);
+  text-transform: uppercase;
+}
+
+.panel .campo {
+  width: 100%;
+  gap: 6px;
+}
+
+.panel .rotulo {
+  color: var(--primario-texto);
+  font: var(--body-small-bold);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.panel .control {
+  width: 100%;
+  height: 34px;
+  border-color: transparent;
+  border-radius: 6px;
+  background: var(--tarjeta);
+}
+
+.panel .control:hover {
+  border-color: transparent;
+}
+
+.panel .control:focus-within,
+.panel .botonControl:focus-visible {
+  border-color: transparent;
+  box-shadow: 0 0 0 3px var(--sobre-primario-borde);
+}
+
+.panel .controlActivo {
+  border-color: transparent;
+  background: var(--tarjeta);
+  box-shadow: inset 4px 0 0 var(--acento);
+}
+
+.panel .control select,
+.panel .control input,
+.panel .botonControl {
+  font: var(--body-small);
+}
+
+.panel .desplegableCanales {
+  position: static;
+  min-width: 0;
+  margin-top: 2px;
+  padding: var(--espacio-2);
+  border: 0;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.panel .listaCanales {
+  max-height: 240px;
+}
+
+.panel .opcionCanal {
+  min-height: 30px;
+  font: var(--body-small);
+}
+
+.panel .restablecer {
+  height: 36px;
+  border-color: var(--sobre-primario-borde);
+  color: var(--primario-texto);
+  font: var(--body-small-bold);
+}
+
+.panel .restablecer:hover:not(:disabled) {
+  border-color: var(--primario-texto);
+  background: var(--sobre-primario-velo);
+  color: var(--primario-texto);
+}
+
+.panel .restablecer:disabled {
+  border-color: var(--sobre-primario-divisor);
+  color: var(--sobre-primario-suave);
+}

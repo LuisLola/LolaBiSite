@@ -1,136 +1,179 @@
-import { ArrowLeft, CalendarDays, ChevronRight, RefreshCw, Store } from 'lucide-react';
+/*
+ * Retail en el móvil. NO es la vista de escritorio encogida: es otra forma de
+ * leer los mismos datos, pensada para el pulgar y para bajar de nivel.
+ *
+ * Tres niveles, siempre en este orden y siempre a la vista en la barra de
+ * niveles:
+ *
+ *   1. Tipo de tienda   (TipoTienda)
+ *   2. Tienda           (NombreTienda)
+ *   3. A elegir         (las opciones del parámetro DimensionesB2C3 del modelo)
+ *
+ * Cada nivel pide al modelo su propio resumen con los filtros de los niveles de
+ * arriba: los ratios (ticket medio, UPT, conversión) son los del modelo, no una
+ * suma de filas hecha aquí. El nivel vive en la URL (?canal=&tienda=&campo=&item=),
+ * así que el botón «atrás» del móvil sube un nivel en vez de salir del panel.
+ */
+import { ArrowDownRight, ArrowLeft, ArrowUpRight, ChevronDown, ChevronRight, Minus, RefreshCw, Store } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { inicioPeriodo, type NivelRetail } from '../fechasRetail';
+import { useSgiRetailPageAccess } from '../ReportShell';
 import {
-  cargarMetadatosDesempeno,
-  consultarModelo,
-  crearConsultaKpis,
-  crearConsultaResumen,
+  claveDimension,
   type CampoModelo,
   type FilaResultado,
   type FiltrosPanel,
   type MetadatosDesempeno,
+  useSgiRetail,
 } from '../sgiretailDashboard';
-import { inicioPeriodo, type NivelRetail } from '../fechasRetail';
-import { useSgiRetailPageAccess } from '../ReportShell';
 import estilos from './MovilRetailPage.module.css';
+import { Leopardo } from '../../../ui/MarcaLC';
 
-const FECHA_INICIAL = '2026-12-05';
-const NIVELES: NivelRetail[] = ['Día', 'Semana', 'Mes'];
+const PERIODOS: NivelRetail[] = ['Día', 'Semana', 'Mes', 'Año'];
 const NUMERO = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
-const DECIMAL = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
-const PORCENTAJE_CERO_DECIMALES = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGrouping: false });
-const PORCENTAJE_UN_DECIMAL = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false });
-const PORCENTAJE_DOS_DECIMALES = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 2, useGrouping: false });
-const FECHA = new Intl.DateTimeFormat('es-ES', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
-
-type FilaMovil = FilaResultado & {
-  VentaNeta?: number | null;
-  Objetivo?: number | null;
-  VentaAA?: number | null;
-  VentasEvolucion?: number | null;
-  Tickets?: number | null;
-  TicketMedio?: number | null;
-  UPT?: number | null;
-  Conversion?: number | null;
-  Atraccion?: number | null;
-};
-
-type GrupoMovil = { nombre: string; filas: FilaMovil[]; agregado: FilaMovil };
+const DECIMAL = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const DOS_DECIMALES = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const FECHA_CORTA = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const FECHA_LARGA = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const ACTUALIZADO = new Intl.DateTimeFormat('es-ES', {
+  day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid',
+});
 
 interface EventoInstalacion extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
-function valor(fila: FilaResultado | null | undefined, clave: string): number | null {
-  const numero = fila?.[clave];
-  if (typeof numero === 'number' && Number.isFinite(numero)) return numero;
-  if (typeof numero === 'string' && numero.trim()) {
-    const convertido = Number(numero);
-    return Number.isFinite(convertido) ? convertido : null;
-  }
-  return null;
+interface Fila {
+  nombre: string;
+  venta: number | null;
+  ventaAA: number | null;
+  evolucion: number | null;
+  objetivo: number | null;
 }
 
-function texto(fila: FilaResultado, clave: string): string {
-  const dato = fila[clave];
-  return typeof dato === 'string' && dato.trim() ? dato : 'Sin nombre';
+// ----------------------------------------------------------------- formato
+
+function numero(fila: FilaResultado | null | undefined, clave: string): number | null {
+  const valor = fila?.[clave];
+  return typeof valor === 'number' && Number.isFinite(valor) ? valor : null;
 }
 
-function dinero(cantidad: number | null | undefined): string {
-  if (cantidad == null || !Number.isFinite(cantidad)) return '—';
-  if (Math.abs(cantidad) >= 1_000_000) return `${DECIMAL.format(cantidad / 1_000_000)} M €`;
-  if (Math.abs(cantidad) >= 10_000) return `${DECIMAL.format(cantidad / 1_000)} mil €`;
-  return `${NUMERO.format(cantidad)} €`;
+function dinero(valor: number | null): string {
+  if (valor === null) return '—';
+  const absoluto = Math.abs(valor);
+  if (absoluto >= 1_000_000) return `${DOS_DECIMALES.format(valor / 1_000_000)} M€`;
+  if (absoluto >= 10_000) return `${DECIMAL.format(valor / 1_000)} mil €`;
+  return `${NUMERO.format(valor)} €`;
 }
 
-function porcentaje(cantidad: number | null | undefined, decimales: 0 | 1 | 2 = 2): string {
-  if (cantidad == null || !Number.isFinite(cantidad)) return '—';
-  const formato = decimales === 0
-    ? PORCENTAJE_CERO_DECIMALES
-    : decimales === 1
-      ? PORCENTAJE_UN_DECIMAL
-      : PORCENTAJE_DOS_DECIMALES;
-  return `${formato.format(cantidad * 100)}%`;
+function porcentaje(valor: number | null, decimales = 1): string {
+  if (valor === null) return '—';
+  const formato = decimales === 0 ? NUMERO : DECIMAL;
+  return `${formato.format(valor * 100)} %`;
 }
 
-function cambioTexto(cantidad: number | null | undefined): string {
-  if (cantidad == null || !Number.isFinite(cantidad)) return 'Sin comparativa disponible';
-  const valorCambio = cantidad * 100;
-  return `${valorCambio >= 0 ? '+' : '−'}${NUMERO.format(Math.abs(Math.round(valorCambio)))}% frente al año anterior`;
+function conSigno(valor: number): string {
+  const redondeado = Math.round(valor * 1000) / 10;
+  return `${redondeado > 0 ? '+' : redondeado < 0 ? '−' : ''}${DECIMAL.format(Math.abs(redondeado))} %`;
 }
 
-function agregar(filas: FilaMovil[]): FilaMovil {
-  const sumar = (campo: string) => {
-    const valores = filas.map((fila) => valor(fila, campo)).filter((dato): dato is number => dato !== null);
-    return valores.length ? valores.reduce((total, dato) => total + dato, 0) : null;
-  };
-  const venta = sumar('VentaNeta');
-  const ventaAA = sumar('VentaAA');
-  const tickets = sumar('Tickets');
-  const cantidad = sumar('Cantidad');
+/**
+ * La conversión del modelo es tickets / entradas de tráfico. Con el tráfico
+ * casi vacío (dic. 2026: 90 entradas en todo el año) sale 1.487, que pintado
+ * como porcentaje es 148.721 %. Un ratio así no es un dato: es la ausencia de
+ * él, y se enseña como tal.
+ */
+function conversionFiable(valor: number | null): number | null {
+  return valor !== null && valor >= 0 && valor <= 1 ? valor : null;
+}
+
+function rango(desde: string, hasta: string): string {
+  if (!hasta) return 'Cargando periodo…';
+  const fin = FECHA_LARGA.format(new Date(`${hasta}T00:00:00Z`));
+  return desde === hasta ? fin : `${FECHA_CORTA.format(new Date(`${desde}T00:00:00Z`))} – ${fin}`;
+}
+
+function aFila(fila: FilaResultado, columna: string): Fila {
+  const nombre = fila[columna];
+  const venta = numero(fila, 'VentaNeta');
+  const ventaAA = numero(fila, 'VentaAA');
   return {
-    VentaNeta: venta,
-    Objetivo: sumar('Objetivo'),
-    VentaAA: ventaAA,
-    VentasEvolucion: venta !== null && ventaAA ? venta / ventaAA - 1 : null,
-    Tickets: tickets,
-    TicketMedio: venta !== null && tickets ? venta / tickets : null,
-    UPT: cantidad !== null && tickets ? cantidad / tickets : null,
+    nombre: typeof nombre === 'string' && nombre.trim() ? nombre : 'Sin valor',
+    venta,
+    ventaAA,
+    evolucion: numero(fila, 'VentasEvolucion') ?? (venta !== null && ventaAA ? venta / ventaAA - 1 : null),
+    objetivo: numero(fila, 'Objetivo'),
   };
 }
 
-function fechaPeriodo(desde: string, hasta: string): string {
-  const primero = FECHA.format(new Date(`${desde}T00:00:00Z`));
-  const ultimo = FECHA.format(new Date(`${hasta}T00:00:00Z`));
-  return desde === hasta ? primero : `${primero} – ${ultimo}`;
+/** Campos elegibles para el tercer nivel: el parámetro del modelo, sin repetir los dos fijos. */
+function opcionesTercerNivel(metadatos: MetadatosDesempeno | null): CampoModelo[] {
+  const fijos = new Set(['TipoTienda', 'NombreTienda']);
+  return (metadatos?.dimensionesB2C[2] ?? []).filter((campo) => !(campo.tabla === 'LOL_PBITIENDAS' && fijos.has(campo.columna)));
 }
 
-function buscarDimension(metadatos: MetadatosDesempeno, columna: string): CampoModelo | null {
-  return metadatos.dimensiones.find((dimension) => dimension.columna === columna) ?? null;
+/** Nombre legible del campo: el parámetro trae nombres de columna («Descripcion_familia_agregada»). */
+function etiquetaCampo(campo: CampoModelo): string {
+  const legibles: Record<string, string> = {
+    Categoria: 'Categoría',
+    Descripcion_familia_agregada: 'Familia',
+    Nombre_familia: 'Familia detallada',
+    Subfamilia: 'Subfamilia',
+    GrupodeArt: 'Grupo de artículo',
+    ResponsableTienda: 'Responsable',
+    AreaManager: 'Area manager',
+    Territorio: 'Territorio',
+    MesTexto: 'Mes',
+    NombreSemana: 'Semana',
+    NombreDíaCorto: 'Día de la semana',
+    Año: 'Año',
+  };
+  return legibles[campo.columna] ?? campo.etiqueta.replace(/_/gu, ' ');
 }
+
+/** «Lola - LC VALENCIA Jorge Juan» → «VALENCIA Jorge Juan»: en móvil el prefijo común solo resta. */
+function nombreCorto(nombre: string | null): string | null {
+  return nombre ? nombre.replace(/^Lola\s*-\s*(LC\s+)?/iu, '') || nombre : nombre;
+}
+
+// ------------------------------------------------------------------- página
 
 export function MovilRetailPage() {
-  const { cargando: cargandoPermiso, permitido } = useSgiRetailPageAccess('desempeno');
+  const { cargando: cargandoPermiso, permitido } = useSgiRetailPageAccess('movil');
+  const api = useSgiRetail();
+  const [parametros, setParametros] = useSearchParams();
   const [metadatos, setMetadatos] = useState<MetadatosDesempeno | null>(null);
-  const [dimensionCanal, setDimensionCanal] = useState<CampoModelo | null>(null);
-  const [dimensionTienda, setDimensionTienda] = useState<CampoModelo | null>(null);
-  const [filas, setFilas] = useState<FilaMovil[]>([]);
-  const [kpis, setKpis] = useState<FilaMovil | null>(null);
-  const [nivel, setNivel] = useState<NivelRetail>('Día');
-  const [hasta, setHasta] = useState(FECHA_INICIAL);
-  const [canal, setCanal] = useState<string | null>(null);
-  const [tienda, setTienda] = useState<string | null>(null);
+  const [periodo, setPeriodo] = useState<NivelRetail>('Día');
+  const [hasta, setHasta] = useState('');
+  const [filas, setFilas] = useState<Fila[]>([]);
+  const [kpis, setKpis] = useState<FilaResultado | null>(null);
+  const [cargandoLista, setCargandoLista] = useState(false);
+  const [cargandoKpis, setCargandoKpis] = useState(false);
   const [errorInicial, setErrorInicial] = useState<string | null>(null);
   const [errorConsulta, setErrorConsulta] = useState<string | null>(null);
-  const [cargandoResumen, setCargandoResumen] = useState(false);
-  const [cargandoKpis, setCargandoKpis] = useState(false);
-  const [actualizado, setActualizado] = useState<string | null>(null);
   const [eventoInstalacion, setEventoInstalacion] = useState<EventoInstalacion | null>(null);
-  const secuenciaResumen = useRef(0);
+  const secuenciaLista = useRef(0);
   const secuenciaKpis = useRef(0);
-  const desde = useMemo(() => inicioPeriodo(nivel, hasta), [nivel, hasta]);
+
+  const canal = parametros.get('canal');
+  const tienda = canal ? parametros.get('tienda') : null;
+  const item = tienda ? parametros.get('item') : null;
+  const nivel = tienda ? 2 : canal ? 1 : 0;
+  const desde = useMemo(() => (hasta ? inicioPeriodo(periodo, hasta) : ''), [periodo, hasta]);
+
+  const campoCanal = metadatos?.filtrosModelo.canal ?? null;
+  const campoTienda = metadatos?.filtrosModelo.nombreTienda ?? null;
+  const opciones3 = useMemo(() => opcionesTercerNivel(metadatos), [metadatos]);
+  const campo3 = useMemo(() => {
+    const pedido = parametros.get('campo');
+    return opciones3.find((campo) => campo.columna === pedido)
+      ?? opciones3.find((campo) => campo.columna === 'Categoria')
+      ?? opciones3[0]
+      ?? null;
+  }, [opciones3, parametros]);
+  const campoLista = [campoCanal, campoTienda, campo3][nivel] ?? null;
 
   useEffect(() => {
     const capturar = (evento: Event) => {
@@ -144,122 +187,103 @@ export function MovilRetailPage() {
   useEffect(() => {
     if (cargandoPermiso || !permitido) return;
     let vigente = true;
-    void cargarMetadatosDesempeno()
+    void api.metadatos()
       .then((resultado) => {
         if (!vigente) return;
-        const canalReal = buscarDimension(resultado, 'TipoTienda');
-        const tiendaReal = buscarDimension(resultado, 'NombreTienda');
         setMetadatos(resultado);
-        setDimensionCanal(canalReal ?? tiendaReal);
-        setDimensionTienda(tiendaReal && tiendaReal.columna !== canalReal?.columna ? tiendaReal : null);
-        setActualizado(resultado.salud.ultimoRefresco?.endTime ?? null);
+        setHasta((actual) => actual || resultado.fechaMaxima);
       })
       .catch((error: unknown) => {
         if (vigente) setErrorInicial(error instanceof Error ? error.message : 'No se pudo leer el modelo semántico.');
       });
     return () => { vigente = false; };
-  }, [cargandoPermiso, permitido]);
+  }, [api, cargandoPermiso, permitido]);
+
+  /** Filtros de los niveles por encima del que se lista (y, para los KPI, el elemento elegido). */
+  const filtrosPadre = useCallback((incluirItem: boolean): FiltrosPanel['dimensionesFiltradas'] => {
+    const filtros: NonNullable<FiltrosPanel['dimensionesFiltradas']> = [];
+    if (canal && campoCanal) filtros.push({ campo: campoCanal, valor: canal });
+    if (tienda && campoTienda) filtros.push({ campo: campoTienda, valor: tienda });
+    if (incluirItem && item && campo3) filtros.push({ campo: campo3, valor: item });
+    return filtros;
+  }, [canal, tienda, item, campoCanal, campoTienda, campo3]);
 
   useEffect(() => {
-    if (!metadatos || !dimensionCanal || desde > hasta) return;
-    const id = ++secuenciaResumen.current;
-    const filtros: FiltrosPanel = {
-      desde,
-      hasta,
-      periodo: nivel,
-      categoria: 'Todas',
-      principal: dimensionCanal,
-      secundario: dimensionTienda,
-    };
-    setCargandoResumen(true);
+    if (!metadatos || !campoLista || !hasta || desde > hasta) return;
+    const id = ++secuenciaLista.current;
+    setCargandoLista(true);
     setErrorConsulta(null);
-    void consultarModelo(crearConsultaResumen(metadatos, filtros))
+    void api.resumen({
+      desde, hasta, periodo, categoria: 'Todas',
+      principal: campoLista, secundario: null,
+      dimensionesFiltradas: filtrosPadre(false),
+    })
       .then((resultado) => {
-        if (secuenciaResumen.current !== id) return;
-        setFilas(resultado as FilaMovil[]);
-        setCargandoResumen(false);
+        if (secuenciaLista.current !== id) return;
+        setFilas(resultado.map((fila) => aFila(fila, campoLista.columna)).sort((a, b) => (b.venta ?? 0) - (a.venta ?? 0)));
+        setCargandoLista(false);
       })
       .catch((error: unknown) => {
-        if (secuenciaResumen.current !== id) return;
-        setErrorConsulta(error instanceof Error ? error.message : 'No se pudo consultar el resumen de tiendas.');
-        setCargandoResumen(false);
+        if (secuenciaLista.current !== id) return;
+        setFilas([]);
+        setErrorConsulta(error instanceof Error ? error.message : 'No se pudo consultar este nivel.');
+        setCargandoLista(false);
       });
-    return () => { if (secuenciaResumen.current === id) secuenciaResumen.current += 1; };
-  }, [metadatos, dimensionCanal, dimensionTienda, desde, hasta, nivel]);
-
-  const filtrosKpis = useMemo<FiltrosPanel | null>(() => {
-    if (!metadatos || !dimensionCanal) return null;
-    const dimensionesFiltradas: Array<{ campo: CampoModelo; valor: string }> = [];
-    if (canal) dimensionesFiltradas.push({ campo: dimensionCanal, valor: canal });
-    if (tienda && dimensionTienda) dimensionesFiltradas.push({ campo: dimensionTienda, valor: tienda });
-    return {
-      desde,
-      hasta,
-      periodo: nivel,
-      categoria: 'Todas',
-      principal: dimensionCanal,
-      secundario: null,
-      dimensionesFiltradas,
-    };
-  }, [metadatos, dimensionCanal, dimensionTienda, desde, hasta, nivel, canal, tienda]);
+    return () => { if (secuenciaLista.current === id) secuenciaLista.current += 1; };
+  }, [api, metadatos, campoLista, desde, hasta, periodo, filtrosPadre]);
 
   useEffect(() => {
-    if (!metadatos || !filtrosKpis) return;
+    if (!metadatos || !campoCanal || !hasta || desde > hasta) return;
     const id = ++secuenciaKpis.current;
     setCargandoKpis(true);
-    void consultarModelo(crearConsultaKpis(metadatos, filtrosKpis))
+    void api.kpis({
+      desde, hasta, periodo, categoria: 'Todas',
+      principal: campoCanal, secundario: null,
+      dimensionesFiltradas: filtrosPadre(true),
+    })
       .then((resultado) => {
         if (secuenciaKpis.current !== id) return;
-        setKpis((resultado[0] as FilaMovil | undefined) ?? null);
+        setKpis(resultado[0] ?? null);
         setCargandoKpis(false);
       })
       .catch((error: unknown) => {
         if (secuenciaKpis.current !== id) return;
+        setKpis(null);
         setErrorConsulta(error instanceof Error ? error.message : 'No se pudieron consultar los indicadores.');
         setCargandoKpis(false);
       });
     return () => { if (secuenciaKpis.current === id) secuenciaKpis.current += 1; };
-  }, [metadatos, filtrosKpis]);
+  }, [api, metadatos, campoCanal, desde, hasta, periodo, filtrosPadre]);
 
-  const grupos = useMemo<GrupoMovil[]>(() => {
-    if (!dimensionCanal) return [];
-    const gruposPorNombre = new Map<string, FilaMovil[]>();
-    for (const fila of filas) {
-      const nombre = texto(fila, dimensionCanal.columna);
-      const grupo = gruposPorNombre.get(nombre) ?? [];
-      grupo.push(fila);
-      gruposPorNombre.set(nombre, grupo);
+  // ------------------------------------------------------------ navegación
+
+  /** Bajar de nivel apila historial; cambiar de campo o de elemento lo sustituye. */
+  const navegar = useCallback((cambios: Record<string, string | null>, apilar: boolean) => {
+    const siguiente = new URLSearchParams(parametros);
+    for (const [clave, valor] of Object.entries(cambios)) {
+      if (valor === null) siguiente.delete(clave);
+      else siguiente.set(clave, valor);
     }
-    return [...gruposPorNombre.entries()]
-      .map(([nombre, filasCanal]) => ({ nombre, filas: filasCanal, agregado: agregar(filasCanal) }))
-      .sort((a, b) => (valor(b.agregado, 'VentaNeta') ?? 0) - (valor(a.agregado, 'VentaNeta') ?? 0));
-  }, [filas, dimensionCanal]);
+    setParametros(siguiente, { replace: !apilar });
+  }, [parametros, setParametros]);
 
-  const grupoSeleccionado = grupos.find((grupo) => grupo.nombre === canal) ?? null;
-  const tiendas = useMemo<GrupoMovil[]>(() => {
-    if (!grupoSeleccionado || !dimensionTienda) return [];
-    const tiendasPorNombre = new Map<string, FilaMovil[]>();
-    for (const fila of grupoSeleccionado.filas) {
-      const nombre = texto(fila, dimensionTienda.columna);
-      const grupo = tiendasPorNombre.get(nombre) ?? [];
-      grupo.push(fila);
-      tiendasPorNombre.set(nombre, grupo);
-    }
-    return [...tiendasPorNombre.entries()]
-      .map(([nombre, filasTienda]) => ({ nombre, filas: filasTienda, agregado: agregar(filasTienda) }))
-      .sort((a, b) => (valor(b.agregado, 'VentaNeta') ?? 0) - (valor(a.agregado, 'VentaNeta') ?? 0));
-  }, [grupoSeleccionado, dimensionTienda]);
-
-  const totalVentas = valor(kpis, 'VentaNeta');
-  const actualizacion = actualizado
-    ? new Intl.DateTimeFormat('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' }).format(new Date(actualizado))
-    : 'Actualización del modelo no disponible';
-
-  const cambiarNivel = useCallback((siguiente: NivelRetail) => setNivel(siguiente), []);
-  const volverAtras = () => {
-    if (tienda) setTienda(null);
-    else setCanal(null);
+  const irANivel = (destino: 0 | 1) => {
+    if (destino === 0) navegar({ canal: null, tienda: null, item: null }, true);
+    else navegar({ tienda: null, item: null }, true);
   };
+
+  const tocarFila = (nombre: string) => {
+    if (nivel === 0) navegar({ canal: nombre, tienda: null, item: null }, true);
+    else if (nivel === 1) navegar({ tienda: nombre, item: null }, true);
+    else navegar({ item: item === nombre ? null : nombre }, false);
+  };
+
+  const subir = () => {
+    if (nivel === 2 && item) navegar({ item: null }, false);
+    else if (nivel === 2) irANivel(1);
+    else irANivel(0);
+  };
+
   const instalar = async () => {
     if (!eventoInstalacion) return;
     await eventoInstalacion.prompt();
@@ -267,131 +291,225 @@ export function MovilRetailPage() {
     setEventoInstalacion(null);
   };
 
-  if (cargandoPermiso) return <div className={`${estilos.raiz} ${estilos.estado} portalBiRaiz`}><span className={estilos.spinner} />Comprobando acceso a Retail…</div>;
-  if (!permitido) return <div className={`${estilos.raiz} ${estilos.estado} portalBiRaiz`}><h1>Acceso no disponible</h1><p>Tu usuario no tiene acceso al panel de desempeño de SgiRetail.</p><Link to="/">Volver al portal</Link></div>;
+  // ---------------------------------------------------------------- vista
 
-  const datos = (kpis ?? {}) as FilaMovil;
-  const objetivo = valor(datos, 'Objetivo');
-  const ventaAA = valor(datos, 'VentaAA');
-  const evolucion = valor(datos, 'VentasEvolucion') ?? (ventaAA && totalVentas !== null ? totalVentas / ventaAA - 1 : null);
-  const desviacionObjetivo = totalVentas !== null && objetivo ? totalVentas / objetivo - 1 : null;
-  const nombreSeleccion = tienda ?? canal;
+  if (cargandoPermiso) {
+    return <div className={`${estilos.raiz} ${estilos.estado} portalBiRaiz`}><span className={estilos.spinner} />Comprobando acceso a Retail…</div>;
+  }
+  if (!permitido) {
+    return (
+      <div className={`${estilos.raiz} ${estilos.estado} portalBiRaiz`}>
+        <h1>Acceso no disponible</h1>
+        <p>Tu usuario no tiene acceso al panel de desempeño de Retail.</p>
+        <Link to="/">Volver al portal</Link>
+      </div>
+    );
+  }
+
+  const venta = numero(kpis, 'VentaNeta');
+  const objetivo = numero(kpis, 'Objetivo');
+  const ventaAA = numero(kpis, 'VentaAA');
+  const evolucion = numero(kpis, 'VentasEvolucion') ?? (venta !== null && ventaAA ? venta / ventaAA - 1 : null);
+  const avanceObjetivo = venta !== null && objetivo ? venta / objetivo : null;
+  const conversion = conversionFiable(numero(kpis, 'Conversion'));
+  const ambito = item ?? nombreCorto(tienda) ?? canal ?? 'Total Retail';
+  const totalLista = filas.reduce((suma, fila) => suma + Math.max(0, fila.venta ?? 0), 0);
+  const maximoLista = Math.max(1, ...filas.map((fila) => fila.venta ?? 0));
+  const refresco = metadatos?.salud.ultimoRefresco?.endTime;
+  const tituloLista = nivel === 0
+    ? 'Por tipo de tienda'
+    : nivel === 1
+      ? `Tiendas · ${canal}`
+      : `${campo3 ? etiquetaCampo(campo3) : 'Detalle'} · ${nombreCorto(tienda)}`;
 
   return (
-    <div className={`${estilos.raiz} ${canal === null ? estilos.homeCompacta : ''} portalBiRaiz`}>
-      <main className={estilos.dispositivo}>
+    <div className={`${estilos.raiz} portalBiRaiz`}>
+      <main className={estilos.app}>
         <header className={estilos.cabecera}>
-          <Link to="/desempeno-ventas" className={estilos.marca} aria-label="Volver al panel de desempeño">LC</Link>
-          {nombreSeleccion ? (
-            <button type="button" className={estilos.volver} onClick={volverAtras} aria-label="Volver al nivel anterior"><ArrowLeft size={22} /></button>
-          ) : <span className={estilos.espaciador} />}
-          <h1>LOLA CASADEMUNT</h1>
-          {eventoInstalacion ? <button type="button" className={estilos.instalar} onClick={() => void instalar()}>Instalar</button> : <span className={estilos.espaciador} />}
+          {nivel > 0 || item ? (
+            <button type="button" className={estilos.botonIcono} onClick={subir} aria-label="Subir un nivel">
+              <ArrowLeft size={20} aria-hidden="true" />
+            </button>
+          ) : (
+            <Link to="/desempeno-ventas" className={estilos.marca} aria-label="Abrir el panel completo de desempeño"><Leopardo className={estilos.marcaLeopardo} /></Link>
+          )}
+          <div className={estilos.cabeceraTexto}>
+            <strong>Retail</strong>
+            <span>{rango(desde, hasta)}</span>
+          </div>
+          {eventoInstalacion ? (
+            <button type="button" className={estilos.instalar} onClick={() => void instalar()}>Instalar</button>
+          ) : <span className={estilos.botonIcono} aria-hidden="true" />}
         </header>
 
-        <div className={estilos.cuerpo}>
-          <section className={estilos.controles} aria-label="Periodo de consulta">
-            <label className={estilos.selectorNivel}>
-              <span className={estilos.soloLectores}>Agrupar periodo</span>
-              <select value={nivel} onChange={(evento) => cambiarNivel(evento.target.value as NivelRetail)}>
-                {NIVELES.map((opcion) => <option key={opcion} value={opcion}>{opcion}</option>)}
+        <nav className={estilos.niveles} aria-label="Niveles de detalle">
+          <Paso
+            numero={1}
+            etiqueta="Tipo tienda"
+            valor={canal ?? 'Todos'}
+            estado={nivel === 0 ? 'actual' : 'hecho'}
+            onClick={nivel > 0 ? () => irANivel(0) : undefined}
+          />
+          <ChevronRight className={estilos.separadorPaso} size={14} aria-hidden="true" />
+          <Paso
+            numero={2}
+            etiqueta="Tienda"
+            valor={nombreCorto(tienda) ?? (canal ? 'Todas' : '—')}
+            estado={nivel === 1 ? 'actual' : nivel > 1 ? 'hecho' : 'pendiente'}
+            onClick={nivel > 1 ? () => irANivel(1) : undefined}
+          />
+          <ChevronRight className={estilos.separadorPaso} size={14} aria-hidden="true" />
+          <div className={`${estilos.paso} ${nivel === 2 ? estilos.pasoActual : estilos.pasoPendiente} ${estilos.pasoSelector}`} aria-current={nivel === 2 ? 'step' : undefined}>
+            <span className={estilos.pasoNumero}>3</span>
+            <label className={estilos.pasoTexto}>
+              <span className={estilos.pasoEtiqueta}>Nivel 3 <ChevronDown size={11} aria-hidden="true" /></span>
+              <select
+                aria-label="Campo del tercer nivel"
+                value={campo3 ? claveDimension(campo3) : ''}
+                onChange={(evento) => {
+                  const elegido = opciones3.find((campo) => claveDimension(campo) === evento.target.value);
+                  if (elegido) navegar({ campo: elegido.columna, item: null }, false);
+                }}
+              >
+                {opciones3.map((campo) => (
+                  <option key={claveDimension(campo)} value={claveDimension(campo)}>{etiquetaCampo(campo)}</option>
+                ))}
               </select>
-              <ChevronRight className={estilos.chevronSelector} size={16} aria-hidden="true" />
             </label>
-            <label className={estilos.fechaControl}>
-              <span className={estilos.soloLectores}>Fecha hasta</span>
-              <input type="date" value={hasta} onChange={(evento) => setHasta(evento.target.value)} aria-label="Fecha hasta" />
-              <CalendarDays size={15} aria-hidden="true" />
+          </div>
+        </nav>
+
+        <div className={estilos.cuerpo}>
+          <section className={estilos.controles} aria-label="Periodo">
+            <div className={estilos.segmentos} role="group" aria-label="Agrupar periodo">
+              {PERIODOS.map((opcion) => (
+                <button key={opcion} type="button" aria-pressed={periodo === opcion} className={periodo === opcion ? estilos.segmentoActivo : ''} onClick={() => setPeriodo(opcion)}>
+                  {opcion}
+                </button>
+              ))}
+            </div>
+            <label className={estilos.fecha}>
+              <input
+                type="date"
+                aria-label="Datos hasta"
+                value={hasta}
+                min={metadatos?.fechaMinima || undefined}
+                max={metadatos?.fechaMaxima || undefined}
+                onChange={(evento) => evento.target.value && setHasta(evento.target.value)}
+              />
             </label>
           </section>
 
-          <div className={`${estilos.hero} ${nombreSeleccion ? estilos.heroCanal : ''}`}>
-            <div className={estilos.heroMeta}>
-              <span>VENTA NETA · {nombreSeleccion ? nombreSeleccion.toUpperCase() : 'TOTAL'}</span>
-              <span>{fechaPeriodo(desde, hasta)}</span>
+          <section className={estilos.hero} aria-live="polite" aria-busy={cargandoKpis}>
+            <div className={estilos.heroCabecera}>
+              <span className={estilos.heroAmbito}>{ambito}</span>
+              {item && campo3 ? <span className={estilos.heroFiltro}>{etiquetaCampo(campo3)}</span> : null}
             </div>
-            <strong className={estilos.ventaHero}>{cargandoKpis ? 'Consultando…' : dinero(totalVentas)}</strong>
-            <div className={estilos.comparativas}>
-              <div><span>Objetivo</span><strong>{dinero(objetivo)}</strong><small>{desviacionObjetivo === null ? '—' : `${desviacionObjetivo >= 0 ? '+' : ''}${porcentaje(desviacionObjetivo)} frente al objetivo`}</small></div>
-              <div><span>Año anterior</span><strong className={evolucion !== null && evolucion < 0 ? estilos.negativo : estilos.positivo}>{cambioTexto(evolucion)}</strong><small>{dinero(ventaAA)} mismo periodo</small></div>
+            <span className={estilos.heroEtiqueta}>Venta neta con IVA</span>
+            <strong className={`${estilos.heroCifra} ${cargandoKpis ? estilos.atenuado : ''}`}>{dinero(venta)}</strong>
+            <div className={estilos.heroComparativas}>
+              <div>
+                <span>vs año anterior</span>
+                <Variacion valor={evolucion} sobreOscuro />
+                <small>{dinero(ventaAA)}</small>
+              </div>
+              <div>
+                <span>Objetivo</span>
+                <strong>{avanceObjetivo === null ? '—' : porcentaje(avanceObjetivo, 0)}</strong>
+                <small>{dinero(objetivo)}</small>
+              </div>
             </div>
-          </div>
+            {avanceObjetivo !== null ? (
+              <div
+                className={estilos.medidor}
+                role="meter"
+                aria-label="Avance sobre el objetivo"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(Math.min(avanceObjetivo, 1) * 100)}
+              >
+                <span style={{ width: `${Math.min(avanceObjetivo, 1) * 100}%` }} />
+              </div>
+            ) : null}
+          </section>
 
           <section className={estilos.indicadores} aria-label="Indicadores del periodo">
-            <Indicador titulo="Ticket medio" valor={dinero(valor(datos, 'TicketMedio'))} />
-            <Indicador titulo="UPT" valor={valor(datos, 'UPT') === null ? '—' : DECIMAL.format(valor(datos, 'UPT')!)} />
-            <Indicador titulo="Conversión" valor={porcentaje(valor(datos, 'Conversion'), 1)} />
-            <Indicador titulo="Atracción" valor={porcentaje(valor(datos, 'Atraccion'), 1)} />
+            <Indicador titulo="Ticket medio" valor={dinero(numero(kpis, 'TicketMedio'))} evolucion={numero(kpis, 'TicketMedioEvolucion')} cargando={cargandoKpis} />
+            <Indicador titulo="UPT" valor={numero(kpis, 'UPT') === null ? '—' : DOS_DECIMALES.format(numero(kpis, 'UPT')!)} evolucion={numero(kpis, 'UPTEvolucion')} cargando={cargandoKpis} />
+            <Indicador titulo="Tickets" valor={numero(kpis, 'Tickets') === null ? '—' : NUMERO.format(numero(kpis, 'Tickets')!)} evolucion={numero(kpis, 'TicketsEvolucion')} cargando={cargandoKpis} />
+            <Indicador
+              titulo="Conversión"
+              valor={conversion === null ? '—' : porcentaje(conversion)}
+              nota={conversion === null ? 'Sin datos de tráfico' : undefined}
+              cargando={cargandoKpis}
+            />
           </section>
 
           {errorInicial || errorConsulta ? (
             <div className={estilos.error} role="alert">
-              <strong>{errorInicial ? 'No se pudo conectar al modelo SgiRetail.' : 'No se pudo actualizar este periodo.'}</strong>
+              <strong>{errorInicial ? 'No se pudo conectar al modelo SgiRetail' : 'No se pudo actualizar este nivel'}</strong>
               <p>{errorInicial ?? errorConsulta}</p>
-              {errorInicial ? <Link to="/desempeno-ventas">Abrir diagnóstico del panel</Link> : null}
             </div>
           ) : null}
 
-          {canal === null ? (
-            <section className={estilos.listaSeccion} aria-labelledby="titulo-canales">
-              <div className={estilos.tituloLista}>
-                <h2 id="titulo-canales">POR CANAL</h2>
-                {cargandoResumen ? <EstadoCarga cargando /> : <span className={estilos.actualizadoCorto}>{actualizacion}</span>}
+          <section className={estilos.lista} aria-labelledby="titulo-lista">
+            <div className={estilos.listaCabecera}>
+              <div>
+                <span className={estilos.listaNivel}>Nivel {nivel + 1} de 3</span>
+                <h2 id="titulo-lista">{tituloLista}</h2>
               </div>
-              <div className={estilos.listaCanales}>
-                {grupos.map((grupo) => {
-                  const evolucionCanal = valor(grupo.agregado, 'VentasEvolucion');
-                  const ventaCanal = valor(grupo.agregado, 'VentaNeta') ?? 0;
-                  const participacionCanal = totalVentas ? ventaCanal / totalVentas : 0;
-                  return (
-                    <button key={grupo.nombre} type="button" className={estilos.tarjetaCanal} onClick={() => { setCanal(grupo.nombre); setTienda(null); }}>
-                      <div className={estilos.encabezadoTarjeta}>
-                        <strong>{grupo.nombre}<span className={estilos.iconoCanal}>{grupo.nombre.toLowerCase().includes('online') ? ' ◉' : ' ▤'}</span></strong>
-                        <span>{porcentaje(participacionCanal, 0)}</span>
-                        <ChevronRight size={16} aria-hidden="true" />
-                      </div>
-                      <div className={estilos.resumenCanal}>
-                        <strong className={estilos.ventaCanal}>{dinero(ventaCanal)}<small>Ventas</small></strong>
-                        <span className={estilos.datoCanal}><small>Objetivo</small><strong>{dinero(valor(grupo.agregado, 'Objetivo'))}</strong></span>
-                        <span className={estilos.datoCanal}><small>Año ant.</small><strong className={evolucionCanal !== null && evolucionCanal < 0 ? estilos.negativo : estilos.positivo}>{porcentaje(evolucionCanal, 0)}</strong></span>
-                      </div>
-                      <span className={estilos.barraParticipacion} aria-hidden="true"><span style={{ width: `${Math.min(100, Math.max(0, participacionCanal * 100))}%` }} /></span>
-                    </button>
-                  );
-                })}
-              </div>
-              {!cargandoResumen && grupos.length === 0 ? <p className={estilos.vacio}>No hay ventas para este periodo.</p> : null}
-            </section>
-          ) : tienda === null ? (
-            <section className={estilos.listaSeccion} aria-labelledby="titulo-tiendas">
-              <div className={estilos.tituloLista}><h2 id="titulo-tiendas">{dimensionTienda ? `POR TIENDA · ${canal}` : canal.toUpperCase()}</h2><EstadoCarga cargando={cargandoResumen} /></div>
-              {tiendas.map((item) => (
-                <button key={item.nombre} type="button" className={estilos.tarjetaTienda} onClick={() => setTienda(item.nombre)}>
-                  <span className={estilos.iconoTienda}><Store size={17} aria-hidden="true" /></span>
-                  <span className={estilos.nombreTienda}>{item.nombre}<small>Nombre de tienda</small></span>
-                  <span className={estilos.ventaTienda}>{dinero(valor(item.agregado, 'VentaNeta'))}<small>Ventas</small></span>
-                  <ChevronRight className={estilos.chevronTienda} size={18} aria-hidden="true" />
-                </button>
-              ))}
-              {!cargandoResumen && tiendas.length === 0 ? <p className={estilos.vacio}>No hay tiendas para este canal en las fechas elegidas.</p> : null}
-            </section>
-          ) : (
-            <section className={estilos.detalleTienda} aria-labelledby="titulo-detalle-tienda">
-              <div className={estilos.tituloLista}><h2 id="titulo-detalle-tienda">RESUMEN DE TIENDA</h2><EstadoCarga cargando={cargandoKpis} /></div>
-              <article className={estilos.tarjetaDetalle}>
-                <div><span>{canal}</span><strong>{tienda}</strong></div>
-                <div className={estilos.detallePrincipal}><span>Ventas del periodo</span><strong>{dinero(totalVentas)}</strong></div>
-                <div className={estilos.detalleSecundario}><span>Objetivo</span><strong>{dinero(objetivo)}</strong></div>
-                <div className={estilos.detalleSecundario}><span>Año anterior</span><strong className={evolucion !== null && evolucion < 0 ? estilos.negativo : estilos.positivo}>{cambioTexto(evolucion)}</strong></div>
-              </article>
-              <p className={estilos.rangoDetalle}>{fechaPeriodo(desde, hasta)}</p>
-            </section>
-          )}
+              {cargandoLista
+                ? <span className={estilos.actualizando}><RefreshCw size={13} aria-hidden="true" /> Actualizando</span>
+                : <span className={estilos.listaCuenta}>{filas.length} · por venta</span>}
+            </div>
+            {nivel === 2 ? (
+              <p className={estilos.listaAyuda}>{item ? `Indicadores filtrados por «${item}». Tócalo otra vez para quitar el filtro.` : 'Toca una fila para ver sus indicadores arriba.'}</p>
+            ) : null}
 
-          <footer className={`${estilos.piePagina} ${canal === null ? estilos.pieCompacto : ''}`}>
-            <span>ACTUALIZADO · {actualizacion}</span>
+            <ol className={`${estilos.filas} ${cargandoLista ? estilos.atenuado : ''}`}>
+              {filas.map((fila) => {
+                const cuota = totalLista && fila.venta !== null && fila.venta > 0 ? fila.venta / totalLista : null;
+                const seleccionada = nivel === 2 && item === fila.nombre;
+                return (
+                  <li key={fila.nombre}>
+                    <button
+                      type="button"
+                      className={`${estilos.fila} ${seleccionada ? estilos.filaSeleccionada : ''}`}
+                      aria-pressed={nivel === 2 ? seleccionada : undefined}
+                      onClick={() => tocarFila(fila.nombre)}
+                    >
+                      <span className={estilos.filaNombre}>
+                        {nivel === 1 ? <Store size={14} aria-hidden="true" /> : null}
+                        <span>{nivel === 1 ? nombreCorto(fila.nombre) : fila.nombre}</span>
+                      </span>
+                      <span className={estilos.filaVenta}>{dinero(fila.venta)}</span>
+                      <span className={estilos.barra} aria-hidden="true">
+                        <span style={{ width: `${Math.max(0, (fila.venta ?? 0) / maximoLista) * 100}%` }} />
+                      </span>
+                      <span className={estilos.filaDatos}>
+                        <span>{cuota === null ? (fila.venta !== null && fila.venta < 0 ? 'Más devoluciones que ventas' : 'Sin ventas') : `${porcentaje(cuota)} del total`}</span>
+                        <Variacion valor={fila.evolucion} compacta />
+                      </span>
+                      {nivel < 2 ? <ChevronRight className={estilos.filaFlecha} size={18} aria-hidden="true" /> : null}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+            {!cargandoLista && !filas.length && !errorConsulta && !errorInicial ? (
+              <p className={estilos.vacio}>No hay ventas en este nivel para el periodo elegido.</p>
+            ) : null}
+          </section>
+
+          <footer className={estilos.pie}>
+            <span>{refresco ? `Datos actualizados ${ACTUALIZADO.format(new Date(refresco))}` : 'Actualización del modelo no disponible'}</span>
             <Link to="/desempeno-ventas">Panel completo</Link>
-            {!eventoInstalacion ? <details><summary>Añadir al inicio del móvil</summary><p>En iPhone: abre Compartir en Safari y toca «Añadir a pantalla de inicio». En Android: abre el menú del navegador y elige «Instalar aplicación» o «Añadir a pantalla de inicio».</p></details> : null}
+            {!eventoInstalacion ? (
+              <details>
+                <summary>Añadir a la pantalla de inicio</summary>
+                <p>iPhone: en Safari, Compartir → «Añadir a pantalla de inicio». Android: menú del navegador → «Instalar aplicación».</p>
+              </details>
+            ) : null}
           </footer>
         </div>
       </main>
@@ -399,10 +517,75 @@ export function MovilRetailPage() {
   );
 }
 
-function Indicador({ titulo, valor: contenido }: { titulo: string; valor: string }) {
-  return <article className={estilos.indicador}><span>{titulo}</span><strong>{contenido}</strong></article>;
+// ------------------------------------------------------------ componentes
+
+function Paso({
+  numero: posicion,
+  etiqueta,
+  valor,
+  estado,
+  onClick,
+}: {
+  numero: number;
+  etiqueta: string;
+  valor: string;
+  estado: 'hecho' | 'actual' | 'pendiente';
+  onClick?: () => void;
+}) {
+  const clase = `${estilos.paso} ${estado === 'actual' ? estilos.pasoActual : estado === 'hecho' ? estilos.pasoHecho : estilos.pasoPendiente}`;
+  const contenido = (
+    <>
+      <span className={estilos.pasoNumero}>{posicion}</span>
+      <span className={estilos.pasoTexto}>
+        <span className={estilos.pasoEtiqueta}>{etiqueta}</span>
+        <span className={estilos.pasoValor}>{valor}</span>
+      </span>
+    </>
+  );
+  return onClick ? (
+    <button type="button" className={clase} onClick={onClick} aria-label={`Volver a ${etiqueta}: ${valor}`}>{contenido}</button>
+  ) : (
+    <div className={clase} aria-current={estado === 'actual' ? 'step' : undefined}>{contenido}</div>
+  );
 }
 
-function EstadoCarga({ cargando }: { cargando: boolean }) {
-  return cargando ? <span className={estilos.actualizando}><RefreshCw size={13} aria-hidden="true" /> Actualizando</span> : null;
+function Variacion({ valor, compacta = false, sobreOscuro = false }: { valor: number | null; compacta?: boolean; sobreOscuro?: boolean }) {
+  const clase = [
+    estilos.variacion,
+    compacta ? estilos.variacionCompacta : '',
+    sobreOscuro ? estilos.variacionOscuro : '',
+    valor === null ? estilos.neutra : valor >= 0 ? estilos.sube : estilos.baja,
+  ].join(' ');
+  if (valor === null) {
+    return <span className={clase} aria-label="Sin comparativa"><Minus size={12} aria-hidden="true" />—</span>;
+  }
+  const Icono = valor >= 0 ? ArrowUpRight : ArrowDownRight;
+  return (
+    <span className={clase} aria-label={`${conSigno(valor)} frente al año anterior`}>
+      <Icono size={compacta ? 12 : 14} aria-hidden="true" />
+      {conSigno(valor)}
+    </span>
+  );
+}
+
+function Indicador({
+  titulo,
+  valor,
+  evolucion = null,
+  nota,
+  cargando,
+}: {
+  titulo: string;
+  valor: string;
+  evolucion?: number | null;
+  nota?: string;
+  cargando: boolean;
+}) {
+  return (
+    <article className={`${estilos.indicador} ${cargando ? estilos.atenuado : ''}`}>
+      <span className={estilos.indicadorTitulo}>{titulo}</span>
+      <strong>{valor}</strong>
+      {nota ? <small className={estilos.indicadorNota}>{nota}</small> : <Variacion valor={evolucion} compacta />}
+    </article>
+  );
 }
