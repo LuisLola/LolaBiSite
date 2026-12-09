@@ -177,7 +177,21 @@ export default class PortalBiWebPart extends BaseClientSideWebPart<IPortalBiWebP
     return {
       base,
       pedir: async (url, init) => {
-        cliente = cliente ?? this.context.aadHttpClientFactory.getClient(audiencia);
+        // El catch borra la cache: sin el, una promesa RECHAZADA se queda
+        // guardada aqui y toda llamada posterior espera a ese mismo rechazo.
+        // El sintoma es «Token request previously failed» en todos los
+        // paneles, repetido para siempre, tapando el motivo del primer fallo.
+        // ApiPanelRepository.obtenerCliente() hace lo mismo, y por lo mismo.
+        if (!cliente) {
+          cliente = this.context.aadHttpClientFactory.getClient(audiencia).catch((error: unknown) => {
+            cliente = undefined;
+            throw new Error(
+              `No se ha podido obtener un token para «${audiencia}». Comprueba que el permiso ` +
+                'de API está aprobado en Administración de SharePoint → Avanzado → Acceso a API, ' +
+                `y que el App ID URI coincide. Detalle: ${String(error)}`,
+            );
+          });
+        }
         const respuesta = await (await cliente).fetch(url, AadHttpClient.configurations.v1, init);
         // HttpClientResponse envuelve la Response nativa: el cliente solo usa
         // status, ok y json(), que tiene igual.
