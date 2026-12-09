@@ -2,7 +2,8 @@
  * Los últimos paneles React abiertos, para «Seguir donde lo dejaste» en la home.
  * Solo en este navegador (localStorage), como los recientes de Power BI.
  */
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect } from 'react';
+import { useSyncExternalStore } from '../hooks/reactCompat';
 import { useLocation } from 'react-router-dom';
 import { CATALOGO_REACT, type EntradaCatalogo } from './catalogoReact';
 

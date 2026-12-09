@@ -181,7 +181,7 @@ export class ClientePlan {
   }
 
   async resumen(c: ConsultaPlan): Promise<CifrasPlan | null> {
-    return ((await this.informe('resumen', parametrosPlan(c)))[0] as CifrasPlan | undefined) ?? null;
+    return ((await this.informe('resumen', parametrosPlan(c)))[0] as unknown as CifrasPlan | undefined) ?? null;
   }
 
   async agrupado(c: ConsultaPlan, nivel: NivelPlan, limite = 500): Promise<FilaPlan[]> {

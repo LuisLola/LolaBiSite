@@ -4,7 +4,8 @@
  * agrupados por tipo y al elegir uno se abre su vista 360.
  */
 import { Building2, ImageOff, Loader2, ReceiptText, Search, Shirt, Store, UserRound, X } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useId } from '../../hooks/reactCompat';
 import { useNavigate } from 'react-router-dom';
 import { euros } from '../Stock/analisisStock';
 import { useCliente360 } from './cliente360';

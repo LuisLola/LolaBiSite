@@ -249,11 +249,24 @@ export interface ConexionSgiRetail {
   pedir?: (url: string, init: RequestInit) => Promise<Response>;
 }
 
+let baseLocal = '';
+
+/**
+ * La fija el arranque local (`src/main.tsx`) desde VITE_API_SGIRETAIL. Dentro
+ * de SPFx no se llama nunca: la conexión llega por propiedad del web part.
+ *
+ * Es una función y no `import.meta.env` aquí porque este fichero lo compilan
+ * las dos cadenas, y `import.meta` es de Vite: webpack lo empaqueta en AMD y
+ * no existe.
+ */
+export function fijarBaseLocalSgiRetail(base: string | undefined): void {
+  baseLocal = (base?.trim() || '').replace(/\/$/u, '');
+}
+
 export function conexionPorDefecto(): ConexionSgiRetail {
-  // Sin VITE_API_SGIRETAIL se usa el mismo origen: en desarrollo Vite reenvía
-  // /api a la Function local (vite.config.ts); publicado, la API va detrás del sitio.
-  const base = (import.meta.env.VITE_API_SGIRETAIL?.trim() || '').replace(/\/$/u, '');
-  return { base };
+  // Sin base se usa el mismo origen: en desarrollo Vite reenvía /api a la
+  // Function local (vite.config.ts); publicado, la API va detrás del sitio.
+  return { base: baseLocal };
 }
 
 /**

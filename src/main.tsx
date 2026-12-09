@@ -6,12 +6,14 @@ import { ExcelPanelRepository } from './data/excel/ExcelPanelRepository';
 import { IdentidadSimulada } from './data/identidad/IdentidadSimulada';
 import { DepartamentosLocalRepository } from './data/local/DepartamentosLocalRepository';
 import type { ServiciosPortal } from './data/ServiciosProvider';
+import { fijarBaseLocalSgiRetail } from './ReportsPBI/SgiRetail/sgiretailDashboard';
 
 /**
  * Arranque local (Vite). Aqui, y solo aqui, se decide el origen de datos de la
  * fase 1. El web part de SPFx hace lo mismo con SharePointPanelRepository.
  */
 const origen = import.meta.env.VITE_DATA_SOURCE ?? 'excel';
+fijarBaseLocalSgiRetail(import.meta.env.VITE_API_SGIRETAIL);
 
 const contenedor = document.getElementById('root');
 if (!contenedor) throw new Error('No existe #root');

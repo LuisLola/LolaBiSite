@@ -320,7 +320,7 @@ function RepartoPedido({ r, temporada, comparada }: { r: FilaDocumentos | null |
         {actual.map((t, i) => (
           <li key={t.clave}>
             <span className={`${estilos.muestra} ${estilos[t.clave]}`} aria-hidden="true" />
-            <span className={estilos.leyendaNombre}>{t.etiqueta}</span>
+            <span>{t.etiqueta}</span>
             <strong>{euros(t.valor)}</strong>
             {comparada ? <span className={estilos.leyendaAnt}>{comparada} {euros(series[1]?.tramos[i]?.valor)}</span> : null}
           </li>
@@ -345,7 +345,7 @@ function Meses({ filas, temporada, comparada }: { filas: MesDocumentos[] | null;
   const maximo = Math.max(1, ...meses.flatMap((m) => [m.actual?.facturado ?? 0, m.comparada?.facturado ?? 0]));
   const elegido = meses.find((m) => m.mes === activo) ?? null;
   return (
-    <section className={`${base.panel} ${estilos.meses}`}>
+    <section className={base.panel}>
       <header className={estilos.mesesCabecera}>
         <div>
           <h2 className={estilos.titulo}>Facturación por mes</h2>

@@ -5,7 +5,8 @@
  *
  * Temporada `null` = la de más cartera pendiente (la que da el servidor).
  */
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback } from 'react';
+import { useSyncExternalStore } from '../../../hooks/reactCompat';
 import type { ClaveFiltroPlan, ConsultaPlan, MetadatosPlan, ValorPlan } from './clientePlan';
 
 const CLAVE = 'portalbi.planServicio.filtros.v1';

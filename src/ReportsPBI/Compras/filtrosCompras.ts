@@ -4,7 +4,8 @@
  * entradas). Temporada `null` = la que se está comprando (la de más unidades
  * pendientes, la da el servidor); `''` = todas.
  */
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback } from 'react';
+import { useSyncExternalStore } from '../../hooks/reactCompat';
 import type { ClaveFiltroCompras, ConsultaCompras, MetadatosCompras } from './clienteCompras';
 
 const CLAVE = 'portalbi.compras.filtros.v1';

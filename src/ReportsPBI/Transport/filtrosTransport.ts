@@ -5,7 +5,8 @@
  * El periodo por defecto es el del informe de Power BI: el segmentador relativo
  * «últimos 2 meses» sobre Calendario[Date] (= fecha de lanzamiento del envío).
  */
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback } from 'react';
+import { useSyncExternalStore } from '../../hooks/reactCompat';
 import type { ClaveFiltroTransport, FiltrosConsultaTransport, MetadatosTransport } from './clienteTransport';
 
 const CLAVE = 'portalbi.transport.filtros.v1';

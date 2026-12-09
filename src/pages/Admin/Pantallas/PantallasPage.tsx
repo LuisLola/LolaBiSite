@@ -24,9 +24,9 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import fuenteManrope from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?inline';
-import leopardo from '../../../ui/marca/leopardo.png?inline';
-import logotipo from '../../../ui/marca/logo-lola-casademunt.png?inline';
+import { FUENTE_MANROPE_DATA_URI as fuenteManrope } from './fuenteManrope';
+import { LEOPARDO_DATA_URI as leopardo } from '../../../ui/marca/leopardo.datauri';
+import { LOGO_DATA_URI as logotipo } from '../../../ui/marca/logo.datauri';
 import { useB2B } from '../../../ReportsPBI/B2B/clienteB2B';
 import { pedirApi, useConexionApi, useSgiRetail, type FilaResultado } from '../../../ReportsPBI/SgiRetail/sgiretailDashboard';
 import { Badge } from '../../../ui/Badge';

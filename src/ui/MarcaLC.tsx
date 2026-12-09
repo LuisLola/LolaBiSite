@@ -1,7 +1,7 @@
 /* Marca Lola Casademunt: el leopardo solo (barras estrechas) y el logo completo. */
 import type { CSSProperties } from 'react';
-import leopardo from './marca/leopardo.png';
-import logo from './marca/logo-lola-casademunt.png';
+import { LEOPARDO_DATA_URI as leopardo } from './marca/leopardo.datauri';
+import { LOGO_DATA_URI as logo } from './marca/logo.datauri';
 import estilos from './MarcaLC.module.css';
 
 type Props = { className?: string };

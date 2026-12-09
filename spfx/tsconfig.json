@@ -9,7 +9,12 @@
     // El rig apunta a es5. El codigo compartido usa Object.entries, Promise
     // .finally, iteracion de Map/Set y \p{...} en expresiones regulares.
     "target": "es2019",
-    "lib": ["dom", "dom.iterable", "es2019"],
+
+    // `lib` va por delante del `target` a proposito: el emit se queda en es2019
+    // (sintaxis), pero el codigo compartido llama a metodos mas nuevos de la
+    // biblioteca estandar que los navegadores ya traen desde 2021: Array.at()
+    // e Intl.DisplayNames. Subir `lib` los declara sin cambiar lo que se emite.
+    "lib": ["dom", "dom.iterable", "es2022"],
 
     // src/compartido es un junction a /src. Sin esto TypeScript resuelve el
     // destino real, lo ve fuera de rootDir y vuelve a romper el emit.

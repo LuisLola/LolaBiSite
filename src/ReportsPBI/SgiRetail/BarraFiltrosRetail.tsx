@@ -7,7 +7,8 @@
  *   · PanelFiltrosRetail: todos los filtros, en el panel lateral del shell.
  */
 import { CalendarDays, Check, ChevronDown, ChevronRight, SlidersHorizontal, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useId } from '../../hooks/reactCompat';
 import {
   FILTROS_RETAIL_INICIALES,
   OPCIONES_TOP_N,

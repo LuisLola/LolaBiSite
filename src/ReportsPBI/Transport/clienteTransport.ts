@@ -195,7 +195,7 @@ export class ClienteTransport {
   }
 
   async resumen(f: FiltrosConsultaTransport): Promise<ResumenTransport | null> {
-    return ((await this.informe('resumen', parametrosTransport(f)))[0] as ResumenTransport | undefined) ?? null;
+    return ((await this.informe('resumen', parametrosTransport(f)))[0] as unknown as ResumenTransport | undefined) ?? null;
   }
 
   /** Una fila por valor de una o dos dimensiones (las primeras por envíos). */

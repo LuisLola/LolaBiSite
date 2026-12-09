@@ -7,7 +7,8 @@
  * cerrar la pestaña. Cada panel solo añade lo suyo: los paneles con fotos, el
  * tamaño del ranking (top N); la comparación, la segunda temporada.
  */
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback } from 'react';
+import { useSyncExternalStore } from '../../hooks/reactCompat';
 import { inicioPeriodo, type NivelRetail } from './fechasRetail';
 import {
   claveDimension,

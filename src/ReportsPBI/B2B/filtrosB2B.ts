@@ -7,7 +7,8 @@
  * agente, cliente, país, grupo de cliente, muestras, categoría, marca,
  * familias, Total Look y modelo-color.
  */
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback } from 'react';
+import { useSyncExternalStore } from '../../hooks/reactCompat';
 import { claveDimension, etiquetaCampo, type CampoModelo } from '../SgiRetail/sgiretailDashboard';
 import type { ClaveFiltroB2B, ClaveVista, MetadatosB2B, Muestrario, OrdenRanking, TotalLookCartera } from './clienteB2B';
 
