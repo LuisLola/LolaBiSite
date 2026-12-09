@@ -1,0 +1,539 @@
+/* Cancelaciones y devoluciones por motivo. Solo tokens del tema. */
+
+.contenido {
+  width: 100%;
+  max-width: var(--ancho-maximo);
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-5);
+  margin: 0 auto;
+  padding: var(--espacio-5) var(--espacio-6) var(--espacio-7);
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--espacio-3) var(--espacio-5);
+}
+
+.antetitulo {
+  color: var(--primario);
+  font: var(--label-02);
+  letter-spacing: var(--tracking-versal);
+  text-transform: uppercase;
+}
+
+.cabecera h1 {
+  margin: 2px 0 0;
+  color: var(--texto-secundario);
+  font: var(--h1);
+}
+
+.periodo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  color: var(--texto-secundario);
+  font: var(--body-small);
+  text-align: right;
+}
+
+.periodo strong {
+  color: var(--texto);
+  font: var(--body-bold);
+}
+
+.error {
+  padding: var(--espacio-3) var(--espacio-4);
+  border: 1px solid var(--aviso-borde);
+  border-left-width: 4px;
+  border-radius: var(--radio-tarjeta);
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
+}
+
+.error p {
+  margin: 4px 0 0;
+  color: var(--texto-secundario);
+  overflow-wrap: anywhere;
+}
+
+.estado {
+  min-height: 100vh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--espacio-3);
+  text-align: center;
+}
+
+.estado a {
+  color: var(--primario);
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  display: inline-block;
+  border: 3px solid var(--divisor-fuerte);
+  border-top-color: var(--primario);
+  border-radius: 50%;
+  animation: girar 0.8s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ------------------------------------------------------------ tarjetas */
+
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--espacio-3);
+}
+
+.tarjeta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-1);
+  padding: var(--espacio-3) var(--espacio-4);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-tarjeta);
+  background: var(--tarjeta);
+}
+
+.tarjeta:first-child {
+  border-top: 3px solid var(--primario);
+}
+
+.tarjetaEtiqueta {
+  color: var(--texto-secundario);
+  font: var(--label-02);
+  letter-spacing: var(--tracking-versal);
+  text-transform: uppercase;
+}
+
+.tarjeta strong {
+  color: var(--texto);
+  font: var(--h2);
+  font-variant-numeric: tabular-nums;
+}
+
+.tarjetaDetalle {
+  color: var(--texto-secundario);
+  font: var(--body-small);
+}
+
+.delta {
+  font: var(--body-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.delta em {
+  color: var(--texto-terciario);
+  font: var(--body-small);
+  font-style: normal;
+}
+
+.positivo {
+  color: var(--positivo) !important;
+}
+
+.negativo {
+  color: var(--negativo) !important;
+}
+
+.neutro {
+  color: var(--texto-secundario);
+}
+
+/* ------------------------------------------------------ nivel elegido */
+
+.nivelElegido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-2);
+  color: var(--texto-secundario);
+  font: var(--body-small);
+}
+
+.selector {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.selector select {
+  appearance: none;
+  min-height: 32px;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--divisor-fuerte);
+  border-radius: var(--radio-boton);
+  background: var(--tarjeta);
+  color: var(--texto);
+  font: var(--body-bold);
+  cursor: pointer;
+}
+
+.selector select:focus-visible {
+  outline: 2px solid var(--primario);
+  outline-offset: 1px;
+}
+
+.selector svg {
+  position: absolute;
+  right: 8px;
+  pointer-events: none;
+  color: var(--texto-secundario);
+}
+
+/* -------------------------------------------------------------- lados */
+
+.lados {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--espacio-4);
+}
+
+/* Treemap a la izquierda, tabla a la derecha; en pantallas estrechas, uno sobre otro. */
+.cuerpo {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(0, 2.2fr);
+  gap: var(--espacio-4);
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .cuerpo {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  padding: var(--espacio-4);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-tarjeta);
+  background: var(--tarjeta);
+}
+
+.panelCabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+}
+
+.panelCabecera h2 {
+  margin: 0;
+  color: var(--texto);
+  font: var(--h3);
+}
+
+.panelCabecera > div > span {
+  display: block;
+  max-width: 46ch;
+  margin-top: 2px;
+  color: var(--texto-terciario);
+  font: var(--body-small);
+}
+
+.panelTotal {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.panelTotal strong {
+  color: var(--texto);
+  font: var(--h2);
+  font-variant-numeric: tabular-nums;
+}
+
+.panelTotal span {
+  color: var(--texto-secundario);
+  font: var(--body-small);
+}
+
+/* ------------------------------------------------------------ treemap */
+
+.treemap {
+  position: sticky;
+  top: var(--espacio-3);
+  height: 340px;
+  overflow: hidden;
+  border-radius: var(--radio-chip);
+}
+
+.treemapVacio {
+  display: grid;
+  min-height: 48px;
+  place-items: center;
+  color: var(--texto-terciario);
+  font: var(--body-small);
+}
+
+.caja {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 2px;
+  overflow: hidden;
+  padding: 6px 8px;
+  border: 0;
+  /* 2px de separación entre cajas con el fondo de la tarjeta. */
+  box-shadow: inset 0 0 0 1px var(--tarjeta);
+  color: var(--tarjeta);
+  font: var(--body-small);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cajaClara {
+  color: var(--texto);
+}
+
+.caja:hover,
+.caja:focus-visible {
+  outline: 2px solid var(--texto);
+  outline-offset: -3px;
+}
+
+.cajaAbierta {
+  outline: 2px solid var(--texto);
+  outline-offset: -3px;
+}
+
+.cajaNombre {
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cajaValor {
+  font-variant-numeric: tabular-nums;
+}
+
+/* -------------------------------------------------------------- tabla */
+
+/* Cabecera y total fijos arriba al desplazar. */
+.tablaDesplazable {
+  max-height: 62vh;
+  /* Que quepa entera bajo la cabecera fija (ui/CabeceraFija). */
+  max-height: max(320px, calc(100vh - var(--local-alto-cabecera-fija, 0px) - 96px));
+  overflow: auto;
+  border-top: 1px solid var(--divisor);
+}
+
+.tabla {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font: var(--body-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabla th,
+.tabla td {
+  padding: 0 var(--espacio-2);
+  white-space: nowrap;
+}
+
+.tabla td {
+  height: 34px;
+  border-bottom: 1px solid var(--divisor);
+  color: var(--texto);
+  text-align: right;
+}
+
+.tabla thead th,
+.tabla thead td {
+  position: sticky;
+  z-index: 3;
+  background: var(--tarjeta);
+}
+
+.tabla thead tr.grupos th {
+  top: 0;
+  height: 24px;
+  color: var(--texto-terciario);
+  font: var(--label-01);
+  letter-spacing: var(--tracking-versal);
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.tabla thead tr:nth-child(2) th {
+  top: 24px;
+  height: 30px;
+  border-bottom: 1px solid var(--divisor-fuerte);
+  color: var(--texto-secundario);
+  font: var(--body-small);
+  text-align: right;
+}
+
+.tabla thead tr:nth-child(2) th:first-child {
+  text-align: left;
+}
+
+.tabla thead tr.total th,
+.tabla thead tr.total td {
+  top: 54px;
+  height: 36px;
+  border-bottom: 2px solid var(--divisor-fuerte);
+  background: var(--fila-alterna);
+  color: var(--texto);
+  font: var(--body-bold);
+  text-align: right;
+}
+
+.tabla thead tr.total th {
+  text-align: left;
+}
+
+.tabla tbody th {
+  max-width: 300px;
+  height: 34px;
+  border-bottom: 1px solid var(--divisor);
+  color: var(--texto);
+  font: var(--body-small);
+  text-align: left;
+}
+
+.tabla tbody th button,
+.hoja {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tabla tbody th button span,
+.hoja {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tabla tbody th button:hover {
+  color: var(--primario);
+}
+
+.tabla tbody th button:focus-visible {
+  outline: 2px solid var(--primario);
+  outline-offset: 1px;
+}
+
+.hoja {
+  cursor: default;
+}
+
+.nivel0 th {
+  font-weight: 700 !important;
+}
+
+.nivel1 th {
+  padding-left: 26px !important;
+}
+
+.nivel1 td,
+.nivel1 th,
+.nivel2 td,
+.nivel2 th {
+  background: var(--fila-alterna);
+}
+
+.nivel2 th {
+  padding-left: 48px !important;
+  color: var(--texto-secundario) !important;
+}
+
+.nivel2 td {
+  color: var(--texto-secundario);
+}
+
+.tabla tbody tr:hover td,
+.tabla tbody tr:hover th {
+  background: color-mix(in srgb, var(--primario-suave) 30%, var(--tarjeta));
+}
+
+.separadorCol {
+  border-left: 1px solid var(--divisor);
+}
+
+.suave {
+  color: var(--texto-terciario) !important;
+}
+
+.cuota {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 64px;
+  height: 18px;
+}
+
+.cuotaBarra {
+  position: absolute;
+  left: 0;
+  height: 6px;
+  border-radius: 0 3px 3px 0;
+  background: var(--primario);
+  opacity: 0.35;
+}
+
+.cuotaApagada {
+  background: var(--texto-terciario);
+}
+
+.cuotaTexto {
+  position: relative;
+}
+
+.cargandoFila {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--texto-terciario);
+}
+
+.cargandoFila svg {
+  animation: girar 1s linear infinite;
+}
+
+.errorFila {
+  color: var(--negativo) !important;
+  text-align: left !important;
+}
+
+.nota {
+  margin: 0;
+  max-width: 110ch;
+  color: var(--texto-terciario);
+  font: var(--body-small);
+}
