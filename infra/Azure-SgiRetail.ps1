@@ -432,6 +432,11 @@ try {
         if (-not (Test-Path $origen)) { throw "falta $f en api/" }
         Copy-Item $origen $stage
     }
+    # Los modulos de informes se descubren solos. La lista fija de arriba se
+    # quedo en los seis ficheros originales y dejo fuera los once que anadio
+    # Luis: la Function se desplego sin ModuleNotFoundError visible aqui y
+    # arranco con cero rutas registradas.
+    Get-ChildItem $RaizApi -Filter 'informes*.py' | ForEach-Object { Copy-Item $_.FullName $stage }
     $destinoShared = Join-Path $stage 'shared'
     New-Item -ItemType Directory -Force -Path $destinoShared | Out-Null
     Get-ChildItem (Join-Path $RaizApi 'shared') -Filter '*.py' |
