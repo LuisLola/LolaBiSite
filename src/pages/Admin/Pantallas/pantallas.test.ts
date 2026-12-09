@@ -282,7 +282,7 @@ describe('secuencia y HTML', () => {
     datos.vistas[p.diapositivas[0]!.id]!.productos[0]!.alias = '</script><b>';
     const html = htmlPantalla(p, datos);
     expect(html.startsWith('<!DOCTYPE html>')).toBe(true);
-    expect(html).not.toMatch(/\/api\/|fetch\(|XMLHttpRequest|<link /u);
+    expect(html).not.toMatch(/\/api\/|fetch\(|XMLHttpRequest|<link (?![^>]*href="data:)/u);
     expect(html).not.toContain('</script><b>');
     expect(html).toContain('\\u003c/script\\u003e');
     expect(html).toContain('--img-leo:url("data:image/png;base64,AAAA")');

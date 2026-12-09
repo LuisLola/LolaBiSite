@@ -18,6 +18,9 @@ import {
 import type { DatosPantalla, VistaPantalla } from './datosPantalla';
 import { CSS_PANTALLA, JS_PANTALLA } from './runtimePantalla';
 
+/** Favicon (monograma LC, 32 px) incrustado para que el fichero HTML sea autónomo. Origen: docs/favicon.png. */
+const FAVICON = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAOjSURBVFhH7VZJKLVhFL5mykahEAsLU5IhMyFSiCKxEZJIGTYWFsiUTCEW5mGBSOYp00LmeZYVYmEhJSmUev7Oqft2fReff/P/m/vUm/ud837nPO95n3M+CvxnKKSGfw0NAQ0BDQFZAnt7e1hYWMDy8jKOj4+lbjXQ/q6uLlRXV6O9vR07OzvSLZ8gS8DOzg7m5ubQ09ODt7e31C0wMTEBd3d3KBQKtUX2mZkZ6SsMWQKOjo6Ijo6Gs7MzfH19pW5GZWWlSJaTk4OzszM8PDzg9PQUeXl5wtfc3Cx9VZ6Avb09/Pz8+BRfERgZGREJqOxfob6+XuxZWVn55JMl4ODggMDAQDg5OcHf3/+T7/X1FTY2NhzYw8ODbW9vb5ibm8PFxQXe39/FXvLTPi8vL5UIvyBAFSACyr+qmJ6eFicbHBxkW1NTE8rKyjA7O4vu7m58fHywvaGhQezd3d0VMWQJ0MljYmLg5uYGFxcXjI2NYXx8nEuZkJAggvb09KCurg61tbW4vLzE+fk5+vr6sLW1xXEODg44hqurK0ZHR0X8XxGIiIiAp6cnLC0t+Z5JTJQoKSkJkZGRiIqKQklJCdra2nB1dYWamhp+rqio4Kv4CbIEqAtIfHR3tra22NjYwMnJCZaWlrgaq6urXG6qyPz8PNuJwN3dHZ6enqTh1PAjgZeXF5iZmSE0NJS7gNbAwADfNw0n0sDw8DATWVtbQ29vL1paWlj1v8WPBEg4BgYGCAoK4vujoRQQEMDXQUJbXFzE0dERi4pI9Pf3c3IiKQVpID09HWlpaUxWCUGAJlV4eDien5/5eXJyEikpKVwBaiEioKWlhdTUVA5C911aWsqDp7y8HBkZGSzOoqIiHB4eigRK5ObmCsFub28LuyCwv78PU1NTxMXFobi4GImJiRzUxMQEYWFhvIgAnZQqo4S1tTX79PX1ufwkUvpuqILmhYWFhfwcIMXm5+ejoKAAU1NTqKqq4u9AcHAwQkJCuAsKCwu5va6vr3Fzc8MdQVWh4FZWVujo6FDTQFZW1t9Pwvv7e241Y2NjxMbGcrvp6upCW1sbRkZG/JsWVSkzMxOGhoacwMfHhytBiejrmZycLJLTkJLiWwKbm5ssNHqRqkCnVwZSXTQjsrOzORHphGzx8fFcRR0dHX4m0dJ4/grfEnh8fGQhtra28oSj3m5sbFRbpPihoSF0dnbi9vaW1U4jeH19nVuU/j/4Cd8S+FfQENAQ0BD4A/q27jU8FFimAAAAAElFTkSuQmCC';
+
 /** Cada escena es un momento de la secuencia; una fase puede tener varias (podio: 3-2 y luego el 1). */
 export type Escena = 'portada' | 'cuenta' | 'podio' | 'uno' | 'rejilla';
 
@@ -173,6 +176,7 @@ export function htmlPantalla(pantalla: Pantalla, datos: DatosPantalla): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="Portal BI · pantallas">
+<link rel="icon" type="image/png" href="${FAVICON}">
 <title>${escaparHtml(`${pantalla.nombre} · ${pantalla.titulo}`)}</title>
 <style>${fuenteCss}:root{${raiz}}</style>
 <style>${CSS_PANTALLA}</style>
