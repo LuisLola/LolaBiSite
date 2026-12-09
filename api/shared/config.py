@@ -1,8 +1,8 @@
 """Configuracion de la API de pruebas del Portal BI. Solo lectura.
 
 Copiada y recortada de `Lola-Seguimiento-Compras/api/shared/config.py`, que es la
-API que ya lee modelos semanticos en produccion. Aqui sobra casi todo: un solo
-modelo (`SgiRetail`) y ninguna decision de negocio.
+API que ya lee modelos semanticos en produccion. Aqui sobra casi todo: dos modelos
+(`SgiRetail` y `B2BSalesOrder`) y ninguna decision de negocio.
 
 IDENTIDAD, por orden de preferencia (lo resuelve `powerbi._token_valido`):
 
@@ -26,6 +26,18 @@ GRUPO_TEST = "ada8506c-8d95-45ab-a86b-962ad287a785"
 
 #: El modelo que sirve esta API. Listado el 24/11/2026 en `PowerBI Lola :: Test`.
 DATASET_SGIRETAIL = "d60342f1-11a2-44a3-a79f-c4851b49d859"
+
+#: `B2BSalesOrder`, pedidos de venta B2B. Listado el 08/12/2026 en la misma área.
+DATASET_B2B = "96734227-73a9-4f5b-8619-7a2094330e58"
+#: TransportsTracking: seguimiento de envíos B2B y B2C (informe «LC - Analisis Transportes»).
+DATASET_TRANSPORT = "026b01c0-4edb-42be-a414-bcc370a453d5"
+#: «Plan de Servicio B2B» (cartera pendiente y su cobertura por quincena).
+DATASET_SERVICEPLAN = "bef6e96c-03d1-45e9-b35e-a2f93720d04a"
+#: `PurchaseOrders`: compras, entradas, traslados y estado RMT. Listado el 08/12/2026.
+DATASET_COMPRAS = "cec58152-88d0-4b08-bc4b-3a633ffc9a7f"
+#: «Finanzas»: apuntes contables y planes de cuentas (PyG legal y de gestión, balance).
+DATASET_FINANZAS = "f40939af-1b68-4202-a2d4-2573f8e6eb84"
+DATASET_STOCK = "2931e099-2833-4273-b97d-691ed619394f"
 
 #: Nombre de tabla aceptable antes de mirar el modelo. Es el primer filtro, no el
 #: unico: el de verdad es la lista blanca que sale de `INFO.VIEW.TABLES()`.
@@ -58,8 +70,23 @@ class Config:
     #: Deja pasar sin identidad. SÓLO para desarrollo local, donde no hay Easy
     #: Auth delante. Si aparece en Azure, el endpoint queda abierto a cualquiera.
     permitir_sin_auth: bool = False
+    #: Habilita `POST /api/sgiretail/consulta` (DAX escrito por quien llama).
+    #: Apagado por defecto: el portal usa los informes con nombre, que validan
+    #: cada parámetro. Encenderlo da a cualquier usuario autorizado el modelo
+    #: entero con la identidad de la Function. Sólo para diagnóstico.
+    dax_libre: bool = False
+    #: Ejecuta cada consulta como la persona que llama (`impersonatedUserName`),
+    #: para que apliquen los roles RLS del modelo. Sólo funciona si el modelo
+    #: TIENE roles RLS; si no, Power BI rechaza la consulta.
+    impersonar: bool = False
     grupo: str = GRUPO_TEST
     dataset: str = DATASET_SGIRETAIL
+    dataset_b2b: str = DATASET_B2B
+    dataset_transport: str = DATASET_TRANSPORT
+    dataset_serviceplan: str = DATASET_SERVICEPLAN
+    dataset_compras: str = DATASET_COMPRAS
+    dataset_finanzas: str = DATASET_FINANZAS
+    dataset_stock: str = DATASET_STOCK
     #: Tope de reintentos ante 429. La API devuelve `Retry-After`; se respeta.
     reintentos: int = 3
     #: Modo local: sin secreto, el token sale de `az`. Nunca debe ser True en Azure.
@@ -77,6 +104,8 @@ def cargar() -> Config:
     sintetico = os.environ.get("SGIRETAIL_SINTETICO", "").strip().lower() in ("1", "true", "si")
     audiencia = os.environ.get("API_AUDIENCE", "").strip()
     sin_auth = os.environ.get("PERMITIR_SIN_AUTH", "").strip().lower() in ("1", "true", "si")
+    dax_libre = os.environ.get("PERMITIR_DAX_LIBRE", "").strip().lower() in ("1", "true", "si")
+    impersonar = os.environ.get("IMPERSONAR_USUARIO", "").strip().lower() in ("1", "true", "si")
 
     avisos: list[str] = []
     por_az = not (tenant and cliente and secreto)
@@ -84,6 +113,10 @@ def cargar() -> Config:
     if sin_auth:
         avisos.append(
             "PERMITIR_SIN_AUTH activo: se sirve sin identidad. Sólo vale en local."
+        )
+    if dax_libre:
+        avisos.append(
+            "PERMITIR_DAX_LIBRE activo: /consulta acepta DAX arbitrario de quien llame"
         )
     if sintetico:
         avisos.append(
@@ -101,8 +134,16 @@ def cargar() -> Config:
         client_secret=secreto,
         audiencia=audiencia,
         permitir_sin_auth=sin_auth,
+        dax_libre=dax_libre,
+        impersonar=impersonar,
         grupo=os.environ.get("GRUPO_POWERBI", GRUPO_TEST).strip() or GRUPO_TEST,
         dataset=os.environ.get("DATASET_SGIRETAIL", DATASET_SGIRETAIL).strip() or DATASET_SGIRETAIL,
+        dataset_b2b=os.environ.get("DATASET_B2B", DATASET_B2B).strip() or DATASET_B2B,
+        dataset_transport=os.environ.get("DATASET_TRANSPORT", DATASET_TRANSPORT).strip() or DATASET_TRANSPORT,
+        dataset_serviceplan=os.environ.get("DATASET_SERVICEPLAN", DATASET_SERVICEPLAN).strip() or DATASET_SERVICEPLAN,
+        dataset_compras=os.environ.get("DATASET_COMPRAS", DATASET_COMPRAS).strip() or DATASET_COMPRAS,
+        dataset_finanzas=os.environ.get("DATASET_FINANZAS", DATASET_FINANZAS).strip() or DATASET_FINANZAS,
+        dataset_stock=os.environ.get("DATASET_STOCK", DATASET_STOCK).strip() or DATASET_STOCK,
         reintentos=_entero("REINTENTOS_429", 3),
         token_por_az=por_az,
         sintetico=sintetico,

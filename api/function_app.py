@@ -1,10 +1,19 @@
-"""API del Portal BI: lee el modelo semántico SgiRetail. Azure Functions v2.
+"""API del Portal BI: lee los modelos semánticos SgiRetail y B2BSalesOrder. Azure Functions v2.
 
     GET  /api/sgiretail                  las tablas del modelo, con sus columnas
     GET  /api/sgiretail/{tabla}          filas          (?top=100)
     GET  /api/sgiretail/{tabla}/esquema  sólo columnas y tipos
-    POST /api/sgiretail/consulta         DAX propio     {"dax": "EVALUATE ..."}
+    POST /api/sgiretail/consulta         DAX propio (APAGADO salvo PERMITIR_DAX_LIBRE)
+    GET  /api/informes/{modelo}/metadatos          lo que un panel necesita al abrir
+    POST /api/informes/{modelo}/{nombre}           informe con nombre y parámetros
+                                                   ({modelo}: sgiretail | b2b)
     GET  /api/salud                      identidad, modelo y último refresco
+
+EL DAX LO ESCRIBE EL SERVIDOR
+-----------------------------
+Los paneles no mandan DAX: mandan parámetros a un informe con nombre
+(`informes.py`), que los valida contra la lista blanca del modelo y escribe el
+DAX con plantillas fijas. `/consulta` queda para diagnóstico y apagada.
 
 SÓLO LEE. Mismo camino que `/api/ops/compras` de la API de Operaciones:
 `POST executeQueries`, que sólo admite `EVALUATE`. La API de Power BI rechaza
@@ -51,6 +60,13 @@ from functools import lru_cache
 import azure.functions as func
 
 import datos
+import informes
+import informes_b2b
+import informes_compras
+import informes_finanzas
+import informes_stock
+import informes_serviceplan
+import informes_transport
 import modelo
 from shared.config import NOMBRE_TABLA, Config, ConfigError, cargar
 from shared.powerbi import ClientePowerBI, PowerBIError
@@ -61,6 +77,30 @@ app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
 
 _cfg: Config | None = None
 _cliente: ClientePowerBI | None = None
+
+
+#: Modelos con informes con nombre y su módulo de plantillas. Cada módulo expone
+#: `construir_metadatos`, `publico`, `INFORMES`, `dax_informe` y `clave_cache`.
+MODELOS = {
+    "sgiretail": informes,
+    "b2b": informes_b2b,
+    "transport": informes_transport,
+    "serviceplan": informes_serviceplan,
+    "compras": informes_compras,
+    "finanzas": informes_finanzas,
+    "stock": informes_stock,
+}
+
+
+def _dataset(cfg: Config, nombre_modelo: str) -> str:
+    return {
+        "b2b": cfg.dataset_b2b,
+        "transport": cfg.dataset_transport,
+        "serviceplan": cfg.dataset_serviceplan,
+        "compras": cfg.dataset_compras,
+        "finanzas": cfg.dataset_finanzas,
+        "stock": cfg.dataset_stock,
+    }.get(nombre_modelo, cfg.dataset)
 
 
 def _servicio() -> tuple[Config, ClientePowerBI]:
@@ -144,7 +184,7 @@ def _fallo(e: Exception) -> func.HttpResponse:
     return _json({"error": "error interno"}, 500)
 
 
-def _sello(cliente: ClientePowerBI, cfg: Config) -> tuple[str, dict]:
+def _sello(cliente: ClientePowerBI, cfg: Config, dataset: str | None = None) -> tuple[str, dict]:
     """Clave de cache: el `endTime` del último refresco COMPLETADO.
 
     `or`, no el defecto de `.get`: si la clave existe valiendo None, el sello
@@ -153,7 +193,7 @@ def _sello(cliente: ClientePowerBI, cfg: Config) -> tuple[str, dict]:
     """
     if cfg.sintetico:
         return "sintetico", {}
-    refresco = cliente.ultimo_refresco(cfg.dataset) or {}
+    refresco = cliente.ultimo_refresco(dataset or cfg.dataset) or {}
     return str(refresco.get("endTime") or "sin-refresco"), refresco
 
 
@@ -173,17 +213,23 @@ def _top(req: func.HttpRequest, defecto: int = 100) -> int:
 # ---------------------------------------------------------------------- cache
 
 
-@lru_cache(maxsize=4)
 def _inventario(sello: str) -> dict:
-    """Tablas y columnas del modelo. Dos consultas por refresco, no por petición.
+    """Tablas y columnas de SgiRetail (o las sintéticas)."""
+    cfg, _ = _servicio()
+    if cfg.sintetico:
+        return datos.inventario()
+    return _inventario_de(cfg.dataset, sello)
+
+
+@lru_cache(maxsize=8)
+def _inventario_de(dataset: str, sello: str) -> dict:
+    """Tablas y columnas de un modelo. Dos consultas por refresco, no por petición.
 
     `sello` no se usa dentro: está en la firma para formar la clave de cache.
     """
-    cfg, cliente = _servicio()
-    if cfg.sintetico:
-        return datos.inventario()
-    tablas = cliente.consultar(cfg.dataset, modelo.INFO_TABLAS)
-    columnas = cliente.consultar(cfg.dataset, modelo.INFO_COLUMNAS)
+    _, cliente = _servicio()
+    tablas = cliente.consultar(dataset, modelo.INFO_TABLAS)
+    columnas = cliente.consultar(dataset, modelo.INFO_COLUMNAS)
     return modelo.inventario(tablas.filas, columnas.filas)
 
 
@@ -194,6 +240,54 @@ def _filas(tabla: str, top: int, sello: str) -> tuple[list, float]:
         return datos.filas(tabla, top=top), 0.0
     r = cliente.consultar(cfg.dataset, modelo.dax_filas(tabla, top))
     return modelo.limpiar(r.filas), r.segundos
+
+
+@lru_cache(maxsize=8)
+def _metadatos(nombre_modelo: str, sello: str, usuario: str) -> dict:
+    """Metadatos de los paneles. Una vez por refresco (y por persona con RLS)."""
+    cfg, cliente = _servicio()
+    if cfg.sintetico:
+        raise ConfigError("los informes necesitan el modelo real: SGIRETAIL_SINTETICO está activo")
+    dataset = _dataset(cfg, nombre_modelo)
+    inv = _inventario_de(dataset, sello)
+    return MODELOS[nombre_modelo].construir_metadatos(
+        inv, lambda dax: cliente.consultar(dataset, dax, usuario or None).filas
+    )
+
+
+@lru_cache(maxsize=256)
+def _informe(
+    nombre_modelo: str, sello: str, usuario: str, quien: str, nombre: str, parametros: str
+) -> tuple[list, float, bool]:
+    """Un informe con nombre. Mismos parámetros y mismo refresco = misma respuesta.
+
+    `parametros` es el JSON canónico (`clave_cache`): forma parte de la clave,
+    y se vuelve a leer aquí para no fiarse de nada que no sea texto. `quien`
+    sólo llega relleno si el modelo filtra por persona (`_quien_filtra`).
+    """
+    cfg, cliente = _servicio()
+    md = _metadatos(nombre_modelo, sello, usuario)
+    if nombre_modelo != "sgiretail":
+        dax = MODELOS[nombre_modelo].dax_informe(nombre, json.loads(parametros), md, quien)
+    else:
+        dax = informes.dax_informe(nombre, json.loads(parametros), md)
+    r = cliente.consultar(_dataset(cfg, nombre_modelo), dax, usuario or None)
+    return modelo.limpiar(r.filas), r.segundos, r.truncado
+
+
+def _quien_filtra(nombre_modelo: str, quien: str) -> str:
+    """Identidad para `informes_b2b.filtros_de_usuario`. Vacía mientras no se
+    filtre por persona: así la cache no se parte por usuario sin necesidad."""
+    return quien if nombre_modelo == "b2b" and informes_b2b.FILTRA_POR_USUARIO else ""
+
+
+def _usuario_rls(cfg: Config, quien: str) -> str:
+    """Con quién se evalúa la consulta. Vacío = con la identidad de la Function."""
+    if not cfg.impersonar:
+        return ""
+    if "@" not in quien:
+        raise ConfigError("IMPERSONAR_USUARIO necesita un usuario de Entra con UPN")
+    return quien
 
 
 def _tabla_valida(nombre: str, inventario: dict) -> str:
@@ -254,6 +348,11 @@ def consulta(req: func.HttpRequest) -> func.HttpResponse:
             return error
         if cfg.sintetico:
             raise ConfigError("en modo sintético no hay motor DAX que consultar")
+        if not cfg.dax_libre:
+            return _json(
+                {"error": "el DAX libre está desactivado; usa /api/informes/sgiretail/{nombre}"},
+                403,
+            )
 
         cuerpo = req.get_json() if req.get_body() else {}
         dax = str(cuerpo.get("dax", "")).strip().lstrip("﻿")
@@ -263,7 +362,7 @@ def consulta(req: func.HttpRequest) -> func.HttpResponse:
             raise ConfigError("el DAX tiene que empezar por EVALUATE o DEFINE")
 
         log.info("consulta DAX quien=%s", quien)
-        r = cliente.consultar(cfg.dataset, dax)
+        r = cliente.consultar(cfg.dataset, dax, _usuario_rls(cfg, quien) or None)
         return _json(
             {
                 "segundosConsulta": round(r.segundos, 3),
@@ -331,6 +430,83 @@ def tabla(req: func.HttpRequest) -> func.HttpResponse:
         return _fallo(e)
 
 
+def _modelo_no_existe(nombre_modelo: str) -> func.HttpResponse:
+    return _json({"error": f"no existe el modelo '{nombre_modelo}'", "modelos": list(MODELOS)}, 404)
+
+
+@app.route(route="informes/{modelo}/metadatos", methods=["GET"])
+def metadatos(req: func.HttpRequest) -> func.HttpResponse:
+    """Campos, opciones de filtro, temporadas y fechas de datos, en una llamada."""
+    try:
+        cfg, cliente = _servicio()
+        quien, error = _autorizar(req, cfg)
+        if error:
+            return error
+        nombre_modelo = req.route_params.get("modelo", "")
+        if nombre_modelo not in MODELOS:
+            return _modelo_no_existe(nombre_modelo)
+        dataset = _dataset(cfg, nombre_modelo)
+        sello, refresco = _sello(cliente, cfg, dataset)
+        md = _metadatos(nombre_modelo, sello, _usuario_rls(cfg, quien))
+        return _json(
+            {
+                **MODELOS[nombre_modelo].publico(md),
+                "salud": {
+                    "ok": True,
+                    "origen": "modelo semantico",
+                    "dataset": dataset,
+                    "ultimoRefresco": refresco or None,
+                },
+            }
+        )
+    except Exception as e:  # noqa: BLE001
+        return _fallo(e)
+
+
+@app.route(route="informes/{modelo}/{nombre}", methods=["POST"])
+def informe(req: func.HttpRequest) -> func.HttpResponse:
+    """Un informe con nombre. El cuerpo son parámetros, nunca DAX."""
+    try:
+        cfg, cliente = _servicio()
+        quien, error = _autorizar(req, cfg)
+        if error:
+            return error
+        nombre_modelo = req.route_params.get("modelo", "")
+        if nombre_modelo not in MODELOS:
+            return _modelo_no_existe(nombre_modelo)
+        plantillas = MODELOS[nombre_modelo]
+        nombre = req.route_params.get("nombre", "")
+        if nombre not in plantillas.INFORMES:
+            return _json({"error": f"no existe el informe '{nombre}'", "informes": list(plantillas.INFORMES)}, 404)
+        try:
+            parametros = req.get_json() if req.get_body() else {}
+        except ValueError:
+            raise ConfigError("el cuerpo no es JSON válido") from None
+
+        sello, refresco = _sello(cliente, cfg, _dataset(cfg, nombre_modelo))
+        usuario = _usuario_rls(cfg, quien)
+        antes = _informe.cache_info().hits
+        filas, segundos, truncado = _informe(
+            nombre_modelo, sello, usuario, _quien_filtra(nombre_modelo, quien), nombre,
+            plantillas.clave_cache(parametros),
+        )
+        de_cache = _informe.cache_info().hits > antes
+        log.info("informe=%s/%s filas=%s cache=%s quien=%s", nombre_modelo, nombre, len(filas), de_cache, quien)
+        return _json(
+            {
+                "informe": nombre,
+                "filas": len(filas),
+                "truncado": truncado,
+                "deCache": de_cache,
+                "datoHasta": refresco.get("endTime"),
+                "segundosConsulta": round(segundos, 3),
+                "valor": filas,
+            }
+        )
+    except Exception as e:  # noqa: BLE001
+        return _fallo(e)
+
+
 @app.route(route="salud", methods=["GET"])
 def salud(req: func.HttpRequest) -> func.HttpResponse:
     """Sin datos de negocio: dice con qué identidad lee y cuándo refrescó el modelo.
@@ -355,7 +531,15 @@ def salud(req: func.HttpRequest) -> func.HttpResponse:
             ),
             "grupo": cfg.grupo,
             "dataset": cfg.dataset,
+            "datasetB2B": cfg.dataset_b2b,
+            "datasetTransport": cfg.dataset_transport,
+            "datasetServicePlan": cfg.dataset_serviceplan,
+            "datasetCompras": cfg.dataset_compras,
+            "datasetFinanzas": cfg.dataset_finanzas,
+            "datasetStock": cfg.dataset_stock,
             "avisos": list(cfg.avisos),
+            "daxLibre": cfg.dax_libre,
+            "impersonacion": cfg.impersonar,
         }
         if not cfg.sintetico:
             try:

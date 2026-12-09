@@ -34,6 +34,12 @@
     ],
     "GRUPO_POWERBI": "ada8506c-8d95-45ab-a86b-962ad287a785",
     "DATASET_SGIRETAIL": "d60342f1-11a2-44a3-a79f-c4851b49d859",
+    "DATASET_B2B": "96734227-73a9-4f5b-8619-7a2094330e58",
+    "DATASET_TRANSPORT": "026b01c0-4edb-42be-a414-bcc370a453d5",
+    "DATASET_SERVICEPLAN": "bef6e96c-03d1-45e9-b35e-a2f93720d04a",
+    "DATASET_COMPRAS": "cec58152-88d0-4b08-bc4b-3a633ffc9a7f",
+    "DATASET_FINANZAS": "f40939af-1b68-4202-a2d4-2573f8e6eb84",
+    "DATASET_STOCK": "2931e099-2833-4273-b97d-691ed619394f",
 
     "SGIRETAIL_SINTETICO": "false",
 
@@ -46,6 +52,15 @@
       "API_AUDIENCE solo se enseña en /api/salud, para diagnosticar."
     ],
     "PERMITIR_SIN_AUTH": "true",
+
+    "_comentario_informes": [
+      "PERMITIR_DAX_LIBRE enciende POST /api/sgiretail/consulta (DAX escrito por",
+      "quien llama). Sólo para explorar en local: los paneles usan los informes con",
+      "nombre. IMPERSONAR_USUARIO aplica el RLS del modelo a quien llama; sólo vale",
+      "si el modelo tiene roles RLS."
+    ],
+    "PERMITIR_DAX_LIBRE": "false",
+    "IMPERSONAR_USUARIO": "false",
     "API_AUDIENCE": "api://f643ee67-75ad-44b0-aff5-703abe2a0aed"
   },
   "Host": {

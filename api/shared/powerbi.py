@@ -197,20 +197,22 @@ class ClientePowerBI:
 
     # --------------------------------------------------------------- lecturas
 
-    def consultar(self, dataset: str, dax: str) -> Resultado:
+    def consultar(self, dataset: str, dax: str, usuario: str | None = None) -> Resultado:
         """Ejecuta un `EVALUATE` y devuelve filas y segundos.
 
         Reintenta el 429 respetando `Retry-After`. Si recibe 401 o un 403 con
         `TokenExpired`, descarta el token y obtiene uno nuevo una vez.
         """
         url = f"{API}/groups/{self._cfg.grupo}/datasets/{dataset}/executeQueries"
-        cuerpo = json.dumps(
-            {
-                "queries": [{"query": dax}],
-                "serializerSettings": {"includeNulls": True},
-            },
-            ensure_ascii=False,
-        ).encode("utf-8")
+        peticion: dict[str, Any] = {
+            "queries": [{"query": dax}],
+            "serializerSettings": {"includeNulls": True},
+        }
+        if usuario:
+            # RLS: la consulta se evalúa con los roles de esta persona. Sólo vale
+            # para modelos con roles; ver `Config.impersonar`.
+            peticion["impersonatedUserName"] = usuario
+        cuerpo = json.dumps(peticion, ensure_ascii=False).encode("utf-8")
 
         reintentos_token = 1
         for intento in range(self._cfg.reintentos + 1):

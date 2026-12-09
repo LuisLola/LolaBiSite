@@ -60,7 +60,9 @@ param(
     [string] $GrupoPowerBI    = 'ada8506c-8d95-45ab-a86b-962ad287a785',
 
     #: Origenes que pueden llamar desde un navegador. El resto, 403 del propio Azure.
-    [string[]] $Cors = @('http://localhost:5173', 'http://localhost:4321'),
+    #: El de SharePoint es el del web part del portal: sin él, el navegador
+    #: bloquea las vistas de Retail dentro de la intranet.
+    [string[]] $Cors = @('http://localhost:5173', 'http://localhost:4321', 'https://lolacasademunt.sharepoint.com'),
 
     #: App registration que expone este API. Es la audiencia que valida Easy Auth.
     [string] $AppRegistro = 'lc-portalbi-sgiretail-api',

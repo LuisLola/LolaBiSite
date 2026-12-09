@@ -72,7 +72,7 @@ class ClienteFalso:
     def ultimo_refresco(self, ds):
         return {"endTime": "2026-12-07T07:19:43Z", "status": "Completed", "enCurso": False}
 
-    def consultar(self, ds, dax):
+    def consultar(self, ds, dax, usuario=None):
         self.consultas.append(dax)
         if "INFO.VIEW.TABLES" in dax:
             return Resultado(
@@ -110,8 +110,10 @@ def _reiniciar(cliente, **entorno) -> None:
     """Config y caches a cero, con el entorno que pida cada bloque."""
     os.environ.update(entorno)
     fa._cfg = None
-    fa._inventario.cache_clear()
+    fa._inventario_de.cache_clear()
     fa._filas.cache_clear()
+    fa._metadatos.cache_clear()
+    fa._informe.cache_clear()
     fa._servicio()
     fa._cliente = cliente
 
@@ -130,7 +132,7 @@ def prueba_sintetico() -> None:
 
 def prueba_modelo() -> ClienteFalso:
     falso = ClienteFalso()
-    _reiniciar(falso, SGIRETAIL_SINTETICO="false", PERMITIR_SIN_AUTH="true")
+    _reiniciar(falso, SGIRETAIL_SINTETICO="false", PERMITIR_SIN_AUTH="true", PERMITIR_DAX_LIBRE="true")
 
     e, b = pide(fa.catalogo)
     assert e == 200 and b["origen"] == "modelo semantico", b
@@ -162,6 +164,11 @@ def prueba_modelo() -> ClienteFalso:
 
     e, b = pide(fa.salud)
     assert e == 200 and b["ok"] and b["ultimoRefresco"]["status"] == "Completed", b
+    # apagado (el valor por defecto), el DAX libre no llega al modelo
+    _reiniciar(falso, PERMITIR_DAX_LIBRE="false")
+    n = len(falso.consultas)
+    assert pide(fa.consulta, body={"dax": 'EVALUATE ROW("uds", 7)'}, metodo="POST")[0] == 403
+    assert len(falso.consultas) == n
     print("OK · modelo semantico")
     return falso
 
