@@ -22,18 +22,21 @@ corporativos: **[docs/marca.md](docs/marca.md)**.
 ```
 /src            interfaz, dominio y capa de datos (código compartido)
   /app          raiz <PortalBI />, rutas y configuración del portal
+  /catalogo     catálogo de paneles React: área, ruta, modelo y quién los ve
   /components   piezas usadas por varias pantallas
   /config       departamentos, áreas de trabajo y tenant
   /data         repositorios e identidad: interfaz + implementación local + SharePoint
   /domain       tipos, parseo de URLs, orden, agrupación e higiene de datos
   /hooks        estado de servidor, acceso por equipo y «mis paneles»
   /layout       barra superior y armazón de página
-  /pages        Portada · Departamento · Panel · Administración · Accesos · Buscador
+  /pages        Portada · Departamento · Administración · Accesos · Pantallas · Buscador
+  /ReportsPBI   páginas de Power BI migradas a React, por modelo (ver su README)
   /tema         tokens editables, saneado y aplicación del tema
-  /ui           primitivos y tokens del sistema visual
+  /ui           primitivos y tokens del sistema visual; /ui/marca, leopardo y logo
+/api            Azure Function que lee los modelos de Power BI (ver api/README.md)
 /spfx           web part de SPFx + botón global, montan <PortalBI /> con datos de SharePoint
 /scripts/pnp    aprovisionamiento del sitio, las listas, el despliegue y la marca
-/docs           despliegue.md · marca.md
+/docs           despliegue.md · marca.md · pantallas-raspberry.md · puesta-en-produccion.md · informes-a-migrar.md
 ```
 
 ### Las dos fases, una sola interfaz
@@ -95,7 +98,8 @@ Hay dos formas de abrir un panel y el portal usa las dos, a propósito:
 |---|---|---|
 | Tarjetas, tablas, buscador, portada | `Url Panel` de la lista, tal cual (`reportEmbed…autoAuth=true`) | La página sola, limpia, sin el cromo de Power BI |
 | «Abrir en Power BI» de la vista de panel y de `/admin` | derivada (ver abajo) | El informe dentro del servicio, con filtros, exportar y suscribirse |
-| `<iframe>` de `#/panel/:id` | `Url Panel` | Igual que la primera, incrustada |
+| `<iframe>` del visor del portal (`VisorPanel`, un modal) | `Url Panel` | Igual que la primera, incrustada |
+| Tarjetas de los paneles React (portada, menús, buscador) | su ruta del catálogo (`#/stock/red`, `#/comite`…) | El panel hecho en React, con datos de la API; no abre Power BI |
 
 El encargo original pedía que ninguna tarjeta ni tabla enlazara a una URL de
 incrustación. **Se cambió a posta** después de comprobar en el navegador que esa
@@ -115,18 +119,63 @@ No lo pongas en `UrlDirecta`.
 
 ## Pantallas
 
-- **Portada** (`#/`): héroe burdeos con cifras y buscador, franja de estado de
-  los datos, tarjeta destacada, novedad, rejilla de departamentos y columna con
-  «Mis paneles», novedades y accesos directos.
+- **Portada** (`#/`): los paneles React del catálogo (`src/catalogo/catalogoReact.ts`)
+  agrupados por área, cada uno con su pregunta y sus cifras clave de hoy; debajo,
+  lo que aún vive en Power BI. Un fallo en las cifras de una tarjeta solo afecta
+  a esa tarjeta.
 - **Departamento** (`#/departamento/:slug`): ficha del área y tabla de informes
   con las páginas agrupadas bajo su informe.
-- **Panel** (`#/panel/:id`): un solo informe incrustado, a pantalla casi
-  completa.
+- **Visor**: un informe de Power BI se abre en un modal dentro del portal
+  (`src/ui/VisorPanel.tsx`), no en otra pestaña.
 - **Administración** (`#/admin`): todos los paneles en cualquier estado, con
   filtros, edición en línea, alta y edición en modal con validación, reordenar,
   duplicar, retirar (borrado lógico) e importar/exportar Excel. `#/admin?nuevo=1`
   abre directamente el formulario de alta.
+- **Pantallas de la oficina** (`#/admin/pantallas`, desde Administración): se
+  componen los rankings animados de las teles de la oficina y se descarga un
+  **HTML autónomo** por pantalla para la Raspberry. El fichero lleva los datos
+  dentro y no llama a la API, porque la Raspberry no tiene sesión. Cómo montarlo:
+  **[docs/pantallas-raspberry.md](docs/pantallas-raspberry.md)**.
 - **Buscador global**: `Ctrl/Cmd + K` en cualquier pantalla.
+
+### Paneles React
+
+Las páginas de Power BI migradas a React, por área. Cada una lee de su modelo a
+través de la API (`api/`); el detalle de cada vista está en
+**[src/ReportsPBI/README.md](src/ReportsPBI/README.md)**. Hoy todos ven todos los
+paneles (`puedeVerPanelReact`); el filtro por persona irá en el servidor.
+
+| Área | Ruta | Panel |
+|---|---|---|
+| Dirección | `#/comite` | Comité de dirección: páginas retail, multimarca, cancelaciones, finanzas y comprobaciones, a una misma fecha de corte |
+| Retail y online | `#/desempeno-ventas` | Desempeño de ventas |
+| | `#/catalogo-temporada` | Ranking de producto |
+| | `#/retail-movil` | Ventas en el móvil |
+| | `#/stock/tiendas` | Stock por tienda |
+| | `#/stock/centrales/retail` | Stock central para tiendas y online |
+| Multimarca | `#/b2b/ranking-productos` | Rankings de producto |
+| | `#/b2b/analisis-temporada` · `#/b2b/servicio` · `#/b2b/prevision-mes` | Análisis temporada, servicio por temporada, previsión del mes |
+| | `#/b2b/facturado-abierto` | Facturado y abierto |
+| | `#/b2b/plan-servicio` | Plan de servicio |
+| | `#/b2b/cancelaciones-devoluciones` | Cancelaciones y devoluciones |
+| | `#/stock/centrales/b2b` | Stock y compras multimarca, con la cartera |
+| Logística | `#/logistica/transportes` · `#/logistica/tiempos` · `#/logistica/transportistas` | Transportes, del pedido a la entrega, transportistas |
+| | `#/stock/centrales/logistica` | Stock en almacenes centrales, con la cartera |
+| Compras y almacén | `#/compras/pedidos` · `#/compras/entradas` | Pedidos de compra, análisis de entradas |
+| | `#/stock/red` | Stock en la red |
+| Finanzas | `#/finanzas/resultados` · `#/finanzas/balance` · `#/finanzas/margenes` | Cuenta de resultados, balance, márgenes por canal |
+
+- **Stock**: una foto del stock de ahora. Los centrales tienen tres entradas
+  (retail, multimarca, logística), cada una con los almacenes de su
+  departamento; multimarca y logística cruzan además la cartera B2B sin servir
+  con el stock y con las compras sin entrada.
+- **Ranking de producto** (Retail y B2B): un selector cambia entre «Ranking
+  único» y «Comparar temporadas» (`?modo=comparar`). `#/comparacion-temporadas`
+  redirige ahí.
+- **Vista 360** (`#/retail/360`, `#/b2b/360`): no está en el catálogo. Se abre
+  desde el **buscador de la cabecera** de los paneles de Retail (producto o
+  tienda) y de B2B (artículo, cliente, agente o pedido), y junta en una pantalla
+  lo de todos los modelos; cada bloque falla por su cuenta.
 
 ## Permisos: un área, un grupo de SharePoint
 
@@ -209,6 +258,14 @@ de SharePoint; el hover, los velos y los tintes de los chips se derivan del colo
 de marca con `color-mix()`, así que siguen al cambio solos. Cómo se toca eso está
 en **[docs/marca.md](docs/marca.md)**.
 
+**La marca va dentro del paquete.** El leopardo solo y el logo completo de Lola
+Casademunt están en `src/ui/marca/` y se pintan con `<Leopardo />` y
+`<LogoLC />` (`src/ui/MarcaLC.tsx`). Se dibujan con **máscara CSS**: la imagen
+solo da la forma y el color es `currentColor`, así que el mismo PNG sale crema
+sobre la barra granate o granate sobre fondo claro, y sigue al tema. El
+leopardo va en la barra de navegación de cada panel React; el logo, en la barra
+superior cuando la lista `Marca LC` no pone otro en su celda `logo`.
+
 ## Añadir cosas sin tocar código
 
 - **Un panel**: `#/admin` → «Nuevo panel».
@@ -222,4 +279,20 @@ en **[docs/marca.md](docs/marca.md)**.
 
 Lo que falta para que el portal esté en manos de la empresa está en
 **[docs/puesta-en-produccion.md](docs/puesta-en-produccion.md)**, en orden y con
-quién lo hace.
+quién lo hace. De los paneles React queda:
+
+- **Rehacer «Facturado y abierto» B2B por fecha.** Hoy va por temporada. Tiene
+  que ir por calendario (año a hoy contra el año anterior) y por documento,
+  cliente, agente y país.
+- **Cuadrar el Comité**: la deuda a corto y largo plazo, la caja y los periodos
+  medios, con las cuentas y la fórmula del Power BI del usuario. Hoy salen de
+  los prefijos 170, 520 y 57 y de la fórmula de `informes_finanzas.py`.
+- **Tráfico de retail.** La tabla de tráfico del modelo SgiRetail está vacía:
+  tráfico, entradas, atracción y conversión salen «No disponible» en el Comité.
+- **Primera carga lenta de la vista 360 B2B**: más de 70 s sin caché.
+- **El HTML de las pantallas se regenera a mano.** Los datos no se actualizan
+  solos: hay que descargarlo otra vez y cambiarlo en la Raspberry.
+- **Motivos de devolución 6, 8, 9, 10 y 14 por aclarar.**
+  El modelo no trae nombres de motivo: los que hay (`MOTIVOS_DEVOLUCION` en
+  `api/informes_b2b_motivos.py`) salieron de cruzar importes con Bi2Go, y
+  estos salen como «Motivo N».

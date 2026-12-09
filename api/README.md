@@ -1,8 +1,8 @@
-# API del Portal BI · modelo semántico SgiRetail
+# API del Portal BI · modelos semánticos SgiRetail, B2BSalesOrder, TransportsTracking, Plan de Servicio B2B, PurchaseOrders, Finanzas y Stock
 
-Azure Function (Python, modelo v2) que lee el **modelo semántico SgiRetail** de
-Power BI y lo sirve como JSON, para poder programar el portal en React sin
-tocar Power BI desde el navegador.
+Azure Function (Python, modelo v2) que lee los **modelos semánticos de Power
+BI** del portal y los sirve como JSON, para poder programar el portal en React
+sin tocar Power BI desde el navegador.
 
 Mismo camino que `/api/ops/compras` de la API de Operaciones
 (`Lola-Seguimiento-Compras`): `POST executeQueries`, que **sólo admite
@@ -11,6 +11,17 @@ no expone ningún método que escriba.
 
 - Área de trabajo: `PowerBI Lola :: Test` (`ada8506c-…`)
 - Modelo: `SgiRetail` (`d60342f1-…`), 25 tablas, refresco programado
+- Modelo: `B2BSalesOrder` (`96734227-…`, `DATASET_B2B`), pedidos de venta B2B
+- Modelo: `TransportsTracking` (`026b01c0-…`, `DATASET_TRANSPORT`), envíos B2B y B2C
+- Modelo: Plan de Servicio B2B (`bef6e96c-…`, `DATASET_SERVICEPLAN`), cartera pendiente
+- Modelo: `PurchaseOrders` (`cec58152-…`, `DATASET_COMPRAS`), pedidos a proveedor y recepción
+- Modelo: Finanzas (`f40939af-…`, `DATASET_FINANZAS`), apuntes contables
+- Modelo: Stock (`2931e099-…`, `DATASET_STOCK`), foto del stock de la red
+
+Cada modelo con informes es un módulo `informes_*.py` registrado en `MODELOS`
+de `function_app.py`: `sgiretail` → `informes.py`, `b2b`, `transport`,
+`serviceplan`, `compras`, `finanzas` y `stock`. El comité de dirección no es un
+modelo: `informes_comite.py` añade informes a `sgiretail` y a `b2b`.
 
 ## Endpoints
 
@@ -19,8 +30,451 @@ no expone ningún método que escriba.
 | `GET /api/sgiretail` | las tablas del modelo: nombre, oculta, nº de columnas |
 | `GET /api/sgiretail/{tabla}` | filas · `?top=100` (máximo 1000) |
 | `GET /api/sgiretail/{tabla}/esquema` | columnas y tipos de esa tabla |
-| `POST /api/sgiretail/consulta` | DAX propio: `{"dax": "EVALUATE ..."}` |
+| `GET /api/informes/sgiretail/metadatos` | todo lo que un panel necesita al abrir (ver abajo) |
+| `POST /api/informes/sgiretail/{nombre}` | un informe con nombre: `resumen`, `kpis`, `tendencia`, `productos`, `imagenes`, `buscar`, `ficha`, `pantalla` y los del comité `ventasComite`, `trafico`, `meses` |
+| `GET /api/informes/b2b/metadatos` | temporadas, fechas, opciones de `DimensionB2B1..3` y de los filtros B2B |
+| `POST /api/informes/b2b/{nombre}` | informe B2B con nombre: `productos`, `tabla`, `totales`, `motivos`, `documentos`, `pedido`, `buscar`, `pantalla` y `organica` (ver «Informes B2B») |
+| `GET /api/informes/transport/metadatos` | rango de fechas, valores de los filtros y dimensiones de transportes |
+| `POST /api/informes/transport/{nombre}` | informe de transportes: `resumen`, `agrupado`, `envios`, `ciclo`, `transportistas` (ver «Informes de transportes») |
+| `POST /api/informes/serviceplan/{nombre}` | plan de servicio: `resumen`, `agrupado`, `lineas` |
+| `POST /api/informes/stock/{nombre}` | stock: `resumen`, `agrupado`, `modelos`, `reposicion`, `tallas`, `cobertura`, `modelo` |
+| `POST /api/informes/compras/{nombre}` | compras: `resumen`, `agrupado`, `calendario`, `plazos`, `rmt`, `tiemposRmt`, `pedido`, `abiertas` |
+| `POST /api/informes/finanzas/{nombre}` | finanzas: `cuenta`, `balance`, `balanceMeses`, `periodosMedios`, `saldos` |
+
+Todo modelo de `MODELOS` tiene su `GET /api/informes/{modelo}/metadatos`. Un
+informe que no existe devuelve 404 con la lista de los que hay.
+| `POST /api/sgiretail/consulta` | DAX propio · **apagado** salvo `PERMITIR_DAX_LIBRE=true` (403) |
 | `GET /api/salud` | identidad con la que lee, modelo y último refresco |
+
+### Informes con nombre: el DAX lo escribe el servidor
+
+Los paneles React **no mandan DAX**: mandan parámetros, y `informes.py` los
+valida y escribe el DAX con plantillas fijas. Antes el navegador construía el
+DAX y lo enviaba a `/consulta`, lo que daba a cualquier usuario autorizado el
+modelo entero con la identidad de la Function.
+
+```jsonc
+// POST /api/informes/sgiretail/resumen
+{
+  "desde": "2026-01-01", "hasta": "2026-12-07", "periodo": "Año",
+  "categoria": "Todas",
+  "agrupar":  [{ "tabla": "LOL_PBITIENDAS", "columna": "TipoTienda" }],
+  "filtros":  [{ "campo": { "tabla": "LOL_PBITIENDAS", "columna": "TipoTienda" }, "valores": ["TIENDA", "ONLINE"] }],
+  "contiene": [{ "campo": { "tabla": "LOL_PBITIENDAS", "columna": "NombreTienda" }, "texto": "Gran Vía" }]
+}
+```
+
+`filtros`, `contiene`, `categoria` y `temporada` valen igual en todos los
+informes. `productos` admite además `limite` (tope total de filas, hasta 1500)
+y `porGrupo` (1–100): con él, el ranking es por grupo (los N más vendidos de
+cada combinación de `agrupar`, columna `Puesto`) en vez de un TOPN global.
+
+- **Lista blanca.** Un campo sólo entra si está entre los que publica
+  `metadatos` (parámetros de campo `DimensionesB2C1..3` y filtros del panel);
+  una temporada, si existe en el modelo. Todo lo demás es 400 **antes** de
+  escribir DAX. Los textos se escapan (`"` → `""`).
+- **Contrato de medidas.** Se piden por nombre exacto (`informes.CONTRATO`),
+  verificado contra `INFO.VIEW.MEASURES()` el 07/12/2026. Si falta una
+  obligatoria (`Ventas`, `Ventas_YTD`…), `metadatos` falla diciendo cuál; si
+  falta una opcional, su columna sale vacía y se avisa en `metadatos.avisos`.
+  Antes se buscaban por expresión regular y un renombrado podía colar otra.
+- **Cache por refresco.** `metadatos` e informes se guardan con el `endTime` del
+  último refresco en la clave: mismos parámetros (en cualquier orden) = cero
+  consultas a Power BI hasta el siguiente refresco.
+- **Fechas del modelo.** `metadatos` trae `fechaMaxima` (último día con ventas),
+  `fechaMinima` y `temporadaActual` (la que más vende en las últimas 4 semanas):
+  los paneles ya no llevan fechas fijas en el código.
+
+Medido contra el modelo real el 07/12/2026: `metadatos` ~2 s (una docena de
+consultas en paralelo, una vez por refresco), `resumen` 0,65 s, `kpis` 0,66 s,
+`tendencia` 0,42 s, `productos` 0,33 s.
+
+### Informes B2B (`informes_b2b.py`)
+
+Mismas reglas (lista blanca, escapado, cache por refresco), sobre el hecho en
+vez de medidas, replicando la medida `'HTML Catálogo B2B'` del informe PBIR:
+importe bruto (`ImporteBruto`), unidades (`VALUE(Qty)`), fuera `Canceled = "Y"`
+e `IsIncidence = "Y"`, `DocDate <= hasta`.
+
+```jsonc
+// POST /api/informes/b2b/productos
+{
+  "hasta": "2026-12-07", "temporada": "S26",          // desde: opcional
+  "agrupar": [{ "tabla": "LOL_PBIMODELITEM", "columna": "Categoria" }],
+  "orden": "ventas",                                  // | "unidades" | "pvp"
+  "porGrupo": 10, "limite": 1500,
+  "filtros":  [{ "campo": { "tabla": "LOL_PBIMODELITEM", "columna": "GrupodeArt" }, "valores": ["MAITE"] }],
+  "contiene": [{ "campo": { "tabla": "LOL_PBICLIENTES", "columna": "RazonSocial" }, "texto": "MODA" }]
+}
+```
+
+Devuelve por modelo-color `VentaNeta`, `Cantidad`, `PVP` (numérico: el texto
+«229.000000» se convierte con coma, porque `VALUE` en el modelo es-ES lo leería
+como 229 millones), `Puesto`, `Articulo`, `Imagen`, `Tipo` y `Marca`.
+Medido el 08/12/2026: `metadatos` ~6 s (una vez por refresco), `productos`
+0,3–0,5 s; con «cliente contiene» ~5 s (325.000 clientes).
+
+#### Vistas de medidas: `tabla` y `totales`
+
+Las páginas Análisis temporada, Análisis servicio por temporada, Previsión del
+mes e Incidencias y devoluciones usan **las medidas del modelo** por nombre
+(`VISTAS` en `informes_b2b.py`: columnas, tarjetas, formato y niveles por
+defecto de cada una). El contexto replica los segmentadores del informe:
+temporada en `LOL_PBISEASON[Code]` y `TemporadasUsadas[Code]` (de ahí lee
+`[TemporadaSeleccionada]`), y `Calendario[Date] <= hasta` (de ahí
+`[FechaLimiteSeleccionada]`). Previsión no lleva fecha: sus medidas van con el
+mes de hoy. Una medida que falta en el modelo sale `BLANK()` y un aviso en
+`metadatos`; los nombres de medida no llegan al navegador.
+
+```jsonc
+// POST /api/informes/b2b/tabla   (totales: igual, sin agrupar)
+{
+  "vista": "servicio",                        // temporada | servicio | prevision | incidencias
+  "hasta": "2026-12-07", "temporada": "F26",  // obligatoria en temporada e incidencias
+  "agrupar": [{ "tabla": "PedidosB2B", "columna": "NumeroPedido" }],
+  // el padre desplegado va como un filtro más; Año y similares, como número
+  "filtros": [{ "campo": { "tabla": "Calendario", "columna": "Año" }, "valores": [2025] }]
+}
+```
+
+`tabla` devuelve una fila por valor del nivel (alias de columna como clave);
+`totales`, una fila con las columnas y las tarjetas (`t_<alias>`). El front
+pide cada nivel al desplegar. Medido el 08/12/2026: primer nivel 0,4–4 s
+(servicio por agente es la más lenta), niveles de detalle 0,3–1 s.
+
+**Accesos.** El modelo no tiene roles RLS y, por ahora, todos ven todo. El
+enganche para filtrar por persona es `informes_b2b.filtros_de_usuario` +
+`FILTRA_POR_USUARIO`: al encenderlo, `function_app` le pasa la identidad y la
+cache de informes se parte por usuario.
+
+### Muestrario (B2B)
+
+`muestrario` en `productos`, `tabla`, `totales`, `motivos` y `documentos`: `""` (incluido), `"sin"` o
+`"solo"`. Muestrario = clientes del grupo **Agents** (las cuentas «(Muestrario)»
+de los agentes y Ferias Sms) **y** lo servido desde los almacenes de muestras
+`4-C002L` / `4-C402L` (en pedidos, albaranes, facturas, abonos, devoluciones y
+solicitudes). Sustituye a la columna `EsMuestra`, que se dejaba Ferias Sms y
+marcaba por error a «Sms SRL». El front lo deja fuera por defecto: lo servido
+sin facturar es casi todo muestrario (las muestras no se facturan).
+
+Previsión del mes admite además `servicioHasta` (AAAA-MM-DD; por defecto, el fin
+del mes en curso: el segmentador «Hasta Fecha Servicio» sobre `Fecha Fin pedido
+venta`, sin fechas en blanco) y `totalLook` (`"solo"` / `"sin"`, el interruptor
+`MostrarTotalLook`). Sus niveles propios (fecha fin de servicio, disponibilidad
+del artículo, lanzamiento de picking, bloqueado) llegan en
+`metadatos.vistas.prevision.dimensiones`.
+
+### Cancelaciones y devoluciones por motivo: `motivos` (`informes_b2b_motivos.py`)
+
+El cuadro de Bi2Go «Cancelaciones / Devoluciones F26 vs F25», temporada completa
+contra su comparable (`CompareSeason`, si no `TemporadaAnterior`):
+
+```jsonc
+{ "tipo": "cancelacion",          // o "devolucion"
+  "temporada": "F26",
+  "motivo": "Calidad",            // opcional: para bajar de nivel
+  "nivel": { "tabla": "…", "columna": "…" },  // o "documento" (pedido / abono)
+  "total": true,                  // opcional: una fila con el total
+  "muestrario": "sin", "filtros": [ … ], "contiene": [ … ] }
+```
+
+Cancelación = `VentasIncidencias[ImporteNetoML]` por `IncidenciaMotivo`;
+devolución = `−LOL_PBICREDITNOTESSALES[NetAmt_EUR]` por `RMAMotiveCod` (el código
+se traduce a nombre en el servidor: 1 Deferencia comercial, 2 Calidad, 3 Error en
+servicio, 4 Fuera de plazo, 5 Cambio de temporada, 7 Refacturación; el resto,
+«Motivo N»; en blanco o texto libre, «Sin motivo»). Cada fila trae `actual`,
+`comparada`, `documentos`, `documentosComparada` y, salvo en el documento, el
+pedido neto vivo de las dos temporadas para el «% ped.».
+
+### Facturado y abierto: `documentos` (`informes_b2b_documentos.py`)
+
+La temporada vista desde el documento final. `modo`:
+
+- `resumen`: una fila con facturado, abonado, neto, nº de facturas y abonos,
+  facturas abiertas (DocStatus «O»: sin cobrar) y vencidas, servido sin facturar
+  y pendiente de servir (medidas de cadena del modelo), pedido final y
+  solicitudes de devolución abiertas; cada una con su «…Comparada»;
+- `niveles` (con `nivel`): lo mismo por un campo (cliente, agente, país…);
+- `documentos`: facturas, abonos y albaranes de la cadena con la línea abierta,
+  uno por fila (nº, fecha, vencimiento, estado Abierta / Vencida / Cerrada,
+  importe, unidades, líneas), los más recientes primero;
+- `meses`: facturado, abonado y abierto por mes de la factura, de las dos
+  temporadas (`serie` = `actual` / `comparada`).
+
+Cuadrado el 08/12/2026 (F26, sin muestrario): 15,29 M€ netos, 7,94 M€ sin cobrar
+(2,33 M€ vencidos), 17 k€ servidos sin facturar y 0,90 M€ por servir. Con el
+muestrario, lo servido sin facturar sube a 0,92 M€: son las muestras.
+
+### Ficha de pedido: `pedido` (`informes_b2b_pedido.py`)
+
+`{"pedido": "264038903"}` → una fila por línea del pedido (cabecera repetida):
+cliente, fechas, estado, almacén, artículo (modelo, color, talla, familia),
+unidades y pendiente (`Qty` / `OpenQty` con VALUE), importe (`LineTotal_Num`),
+anulada / incidencia y, de `LOL_PLANMATERIAL` (1:1 por `KPedidoLinea`),
+picking, asignado, tránsito, disponibilidad y fin de servicio. Sin filtros de
+la vista: es el pedido entero. Es el último escalón de las vistas de medidas.
+
+### Informes de transportes (`informes_transport.py`)
+
+Sustituyen a la página «Seguimiento Transportes» de TransportsTracking. Las
+cifras son las medidas del modelo (`Envios Totales`, `% A Tiempo`, `Tasa
+Incidencias`…). La fecha es `Calendario[Date]` (= fecha de lanzamiento del
+envío). Filtros de lista: `estado` (`estado_grupo`, el estado fiable), `segmento`,
+`transportista`, `pais`, `origen` (`TipoOrigen` del picking; `""` = sin picking).
+
+```jsonc
+// POST /api/informes/transport/agrupado
+{ "desde": "2026-10-08", "hasta": "2026-12-08",          // como mucho 800 días
+  "filtros": { "segmento": ["B2B"], "origen": [""] },
+  "por": ["mes", "estado"], "limite": 500 }               // 1-2 de DIMENSIONES
+// resumen: las tarjetas (una fila) · envios: detalle con todos los hitos,
+// "orden": "recientes" | "lentos", "buscar": albarán, tracking, cliente o picking
+```
+
+Sin RLS (el modelo no tiene roles). Medido el 08/12/2026: 0,3 s por consulta;
+el detalle con búsqueda, unos 2 s.
+
+### Plan de servicio (`informes_serviceplan.py`, modelo `serviceplan`)
+
+Dataset «Plan de Servicio B2B» (`DATASET_SERVICEPLAN`). Una tabla,
+`LOL_PLANMATERIAL`: cada línea de pedido pendiente con lo que la cubre (picking,
+asignado en almacén, tránsito) y cuándo llega. Informes:
+
+- `resumen`: pendiente, original, entregado, picking, asignado, tránsito,
+  `q1` / `q2` / `q30` (las medidas «Valor Servicio … (Importe Real)», replicadas
+  para poder darlas también en unidades), cubierto, faltas, retrasado, y nº de
+  líneas, pedidos, clientes y referencias;
+- `agrupado` (`nivel`: cliente, pedido, representante, país, temporada, almacén,
+  semana, fechaFin, fechaEntrega, disponibilidad, clasificacion, modelo,
+  modeloColor, articulo, proveedor, ordenCompra) con los `padres` ya abiertos
+  (`{nivel, valor}`; modeloColor lleva `[modelo, color]`);
+- `lineas`: las líneas del pedido (ficha), con orden de compra, proveedor,
+  entrada de mercancías y fechas.
+
+Comunes: `medida` (`importe` | `unidades`), `filtros` ({temporada, representante,
+pais, almacen, tipoPedido, ph, autorizado, bloqueado, lanzamiento, retraso,
+cubierta, semana}: [valores]), `muestrario` (almacenes de muestras),
+`entregaDesde` / `entregaHasta` (el «Horizonte» del informe) y `buscar`.
+Cuadrado el 08/12/2026: S27, 15,79 M€ pendientes; 1ª quincena 13.897.604,63 €,
+igual que la medida.
+
+### Buscador y vista 360: `buscar` y `ficha`
+
+El buscador de la cabecera de los paneles manda un texto y recibe candidatos
+por tipo, los que más venden primero. Mismo contrato en los dos modelos:
+
+```jsonc
+// POST /api/informes/sgiretail/buscar   (y /b2b/buscar)
+{ "texto": "vestido", "limite": 6 }   // texto: 2 a 120 caracteres · limite: 1–10, por tipo
+// → filas { tipo, id, codigo, nombre, detalle, imagen, ventas }
+```
+
+- **SgiRetail** (`informes.dax_buscar`): modelos (referencia, descripción o
+  modelo-color) y tiendas (nombre o código), con la venta de los últimos 365
+  días hasta el último dato. Si no llegan al límite, completa con los que no
+  venden, la temporada más nueva primero.
+- **B2B** (`informes_b2b.dax_buscar`): modelos, clientes (razón social o
+  código), agentes y, si el texto son tres cifras o más, pedidos; por pedido
+  acumulado, sin anulados. Clientes y agentes, solo los que tienen pedidos: el
+  maestro tiene 325.000 clientes.
+
+`ficha` (SgiRetail) da los atributos de un modelo del maestro de artículos:
+`{"referencia": "LS2616135"}` (todos sus colores) o `{"modelosColor": [...]}`
+(1 a 60). Una referencia solo admite letras, cifras, punto, guion y barra baja
+(`codigo_modelo`): es lista blanca, no solo escape, porque viaja en la URL de
+la vista 360. Lo demás de la vista 360 sale de los informes de siempre filtrando
+por esa referencia (`modelo` de Stock, `abiertas` de Compras).
+
+### Pantallas de la oficina: `pantalla` (SgiRetail y B2B)
+
+El ranking de las pantallas de la Raspberry ([docs/pantallas-raspberry.md](../docs/pantallas-raspberry.md)):
+los N modelo-color que más venden, con su ficha. Lo consulta el portal con la
+sesión del administrador y el resultado va dentro del HTML: la Raspberry no
+llama a la API.
+
+```jsonc
+{ "orden": "ventas",       // o "unidades"
+  "limite": 10,            // 1–100
+  "desde": "…", "hasta": "…", "categoria": "…", "temporada": "…",
+  "filtros": [ … ] }       // los filtros de cada modelo; agrupar y porGrupo, no
+```
+
+Cada fila lleva además `TotalVentaNeta`, `TotalCantidad` y `Productos` de toda
+la vista, no solo del top: van repetidos para no pagar otra consulta. B2B usa la
+misma plantilla (`informes.dax_ranking_pantalla`) con sus cifras y su
+validación.
+
+### Comité de dirección (`informes_comite.py`)
+
+El comité mezcla los cinco modelos y casi todo sale de informes que ya
+existían. Aquí van solo las piezas que faltaban, enganchadas en el despacho de
+`informes.py` y de `informes_b2b.py` (no es un modelo de `MODELOS`):
+
+- `ventasComite` (SgiRetail): como `resumen` (venta neta y objetivo del
+  periodo), pero con el año anterior del comité. En año y mes, **las mismas
+  fechas del calendario** un año antes (1/1–7/12/2025 para el 7/12/2026: así
+  cuadra con la captura del comité); en semana, la semana comparable (− 364
+  días). El `Ventas_YTD_LY` del modelo usa − 364 días también en año y mes, y
+  no cuadraría. `agrupar` y `periodo` obligatorios.
+- `trafico` (SgiRetail): una fila con ticket medio, UPT, tráfico exterior,
+  entradas, atracción y conversión, del periodo y de su año anterior (misma
+  regla). `periodo` obligatorio.
+- `meses` (SgiRetail): venta, unidades, tickets, entradas y exterior por mes
+  natural entre `desde` y `hasta`.
+- `organica` (B2B): la venta de pedidos iniciales (`Reposicion` <> "Y") de la
+  temporada hasta la fecha de corte y de su comparable completa, la regla de
+  `VentasTemporadaAnterior_SoloInicio`. Cuenta las líneas anuladas, como la
+  vista `temporada`, para que cuadren. `temporada` obligatoria; agrupa como
+  mucho por un campo.
+
+Las medidas se piden por su nombre exacto (verificadas el 08/12/2026): si una
+se renombra, la consulta falla (502) en vez de pintar otra cifra. Los periodos
+medios y la deuda del comité están en Finanzas (`periodosMedios`, `saldos`).
+
+### Stock (`informes_stock.py`, modelo `stock`)
+
+Dataset Stock (`DATASET_STOCK`). Una foto: no hay fecha. `LOL_PBISTOCK` tiene
+una fila por almacén y SKU con físico, comprometido y solicitado **en texto**;
+`LOL_PBIMODELITEM`, los atributos (también en texto, con punto decimal: `VALUE`
+en es-ES leería «49.950000» como 49 950 000, así que se cambia el punto por
+coma antes); `LOL_PBITIENDAS`, el maestro de almacenes. El modelo no tiene
+medidas: van en `DEFINE MEASURE`.
+
+`metadatos` decide en Python el **grupo** de cada almacén (tiendas, corners,
+outlets, online, marketplaces, en camino a tienda, RMT, DC, tránsito,
+devoluciones, taras…), el sitio y canal de los centrales y los **perfiles**
+(los centrales que ve de entrada cada departamento: retail, canales B2C y
+Marketplaces; b2b, B2B, Palacio de Hierro y Cimaco; logística, todos). Los
+tránsitos de tienda («4-T034T») no están en el maestro: se reconocen por el
+código.
+
+Comunes: `filtros` de producto (`temporada`, `marca`, `categoria`,
+`familiaAgregada`, `familia`) y de ubicación (`grupo`, `almacen`, `territorio`,
+`areaManager`, que se resuelven a una lista de almacenes; el tránsito de una
+tienda va con su tienda), y `genericos` (bolsas, perchas, etiquetas; fuera por
+defecto). Un grupo o almacén que no existe es 400.
+
+- `resumen`: una fila con unidades, valor (físico × PVP España y Portugal),
+  modelos, SKUs, comprometido, solicitado y almacenes;
+- `agrupado`: por una o dos `por` (almacen, temporada, marca, categoria,
+  familiaAgregada, familia, talla, color), hasta 5.000 filas; por almacén, el
+  navegador suma después por grupo, territorio o area manager;
+- `modelos`: los modelo-color con más `unidades` o `valor` (hasta 300), con
+  atributos e imagen;
+- `reposicion`: qué llevar a una tienda (`almacen`, tiene que ser tienda,
+  corner u outlet) desde los almacenes de reposición (`4-C003L`, `4-C403L`).
+  `tipo` `tallas`: modelos que tiene con tallas que le faltan y el almacén
+  tiene disponibles; `ausentes`: modelos con disponible que no tiene;
+- `tallas`: los modelo-color con más `disponible`, `comprometido` o `fisico`
+  (hasta 60), una fila por talla y almacén. **Obliga a filtrar por almacén o
+  grupo.** El orden cuenta solo los físicos («…L»); los tránsitos salen en las
+  filas para enseñarlos como «en camino»;
+- `cobertura`: para la cartera B2B. `pares` ([[referencia, color]], hasta
+  200), `almacenes` (los del departamento, obligatoria) y `otros` (el resto de
+  centrales). Por par: `fisico`, `comprometido`, `libre` (Σ por almacén físico
+  de max(0, físico − comprometido)), `enCamino` (físico en los tránsitos),
+  `caminoLibre` (lo de los tránsitos sin comprometer) y `libreOtros` (lo libre
+  en `otros`, para traspasos). Sumar almacén a almacén evita que lo
+  sobrecomprometido en uno se coma lo libre en otro;
+- `modelo`: el stock de una `referencia` (vista 360), una fila por almacén y
+  color con físico y comprometido. Sin filtros de producto.
+
+Sin RLS: todos ven todo.
+
+### Compras (`informes_compras.py`, modelo `compras`)
+
+Dataset PurchaseOrders (`DATASET_COMPRAS`): del pedido a proveedor a la
+recepción. La cadena: línea de pedido → entrada de mercancía (en origen) →
+solicitud de traslado y traslado real al almacén → estados del operador (RMT
+20 → 100), más las cajas del packing. «A tiempo» se mide con el traslado real,
+la única llegada física fiable: la entrada se registra en origen y los campos
+RMT los declara el operador. Anulados fuera siempre.
+
+Comunes (`_validar`):
+
+- `filtros`: {temporada, proveedor, estado, categoria, familia, almacen,
+  operador, almacenaje, plancha}: [valores], hasta `MAX_VALORES_FILTRO`; `""`
+  casa también con los blancos;
+- `padres`: hasta 3 `{nivel, valor}` ya abiertos (pedido, mes y semana, como
+  número);
+- `recepcionDesde` / `recepcionHasta`: la llegada prevista (`FechaRecepcion`);
+- `buscar`: nº de pedido, proveedor, albarán de entrada, solicitud de traslado
+  o SSCC de una caja;
+- `referencias`: hasta 20 referencias de modelo (vista 360), con la misma lista
+  blanca de caracteres que `ficha`.
+
+Informes:
+
+- `resumen` y `agrupado` (`nivel`: proveedor, pedido, estado, temporada,
+  categoria, familia, modelo, almacen, operador, almacenaje, mes, semana; hasta
+  500 filas): unidades, pendiente, atrasado, recibido, en almacén, en tránsito,
+  cajas…;
+- `calendario` (`eje`: `semana` o `mes`): la previsión de llegadas;
+- `plazos` (`nivel` opcional): plazo pedido → llegada prevista, retraso de la
+  llegada real, % a tiempo (líneas y unidades), embarque → entrada y entrada →
+  almacén;
+- `rmt` y `tiemposRmt`: líneas por estado del operador y días medios entre
+  estados;
+- `pedido`: la ficha (`pedido` = KPedido, solo cifras; `modo`: cabecera,
+  lineas, entradas o cajas);
+- `abiertas`: lo pedido a proveedor que **aún no tiene ninguna entrada**:
+  líneas abiertas (LineStatus «O», no anuladas, con cantidad abierta) sin
+  entrada viva. Lo que ya tiene entrada en origen y no ha llegado es tránsito y
+  lo cuenta Stock: así no se cuenta dos veces. `por`: `modeloColor` (para
+  cruzar con la cartera y el stock) o `semana` (lunes de la recepción
+  prevista); hasta 3.000 filas, con `sinEntrada`, `previstaDesde`,
+  `previstaHasta` y `lineas`.
+
+Sin RLS: el modelo no tiene roles.
+
+### Finanzas (`informes_finanzas.py`, modelo `finanzas`)
+
+Dataset Finanzas (`DATASET_FINANZAS`): los apuntes contables
+(`LOL_PBIFINANCIALENTRIES`) y el plan de cada estado (`LOL_PBIFINANCIALMODEL`:
+4 balance, 5 PyG, 6 balance operativo, 7 PyG de gestión). Fuera siempre la
+apertura (tipo −2) y la regularización de cierre (−3): ponen a cero la cuenta
+de resultados de un año cerrado.
+
+No se usan las medidas «Total Base YTD PYG» del informe: su periodo llega por
+una tabla con relaciones bidireccionales que filtra también el plan de cuentas,
+y las filas de subtotal (que no tienen apuntes) desaparecen. Aquí se devuelven
+las líneas con apuntes y los subtotales los suma el front con las reglas de
+`metadatos`.
+
+- `cuenta`: la PyG (`estado`: `pyg` o `gestion`) entre `desde` y `hasta` (como
+  mucho tres años) y en **las mismas fechas un año antes** (el 29 de febrero
+  pasa al 28). `nivel` 3 (secciones), 4 (con `padres.n3`) o 5 (con
+  `padres.n3` y `padres.n4`); `por` desglosa en columnas por canal, centro,
+  sucursal o mes, solo en nivel 3. `filtros`: canal, centro, sucursal.
+  `gestion` (por defecto, el del estado) quita canal en blanco o INT y centro
+  en blanco o CTL099, como la página del informe;
+- `balance`: saldos (debe − haber acumulado desde el primer apunte) a `fecha`
+  y, si se pide, a `comparar` (`estado`: `balance` u `operativo`; mismos
+  niveles y `padres`). Acumulado desde el principio cuadra en cualquier fecha,
+  también en un 31 de diciembre ya cerrado;
+- `balanceMeses`: el saldo de cada bloque (NIVEL_2) al cierre de cada mes
+  entre `desde` y `fecha`, como mucho 25 meses;
+- `periodosMedios` (comité): por mes de los `meses` (1–24, por defecto 12)
+  cerrados antes de `fecha`, saldo y facturado de clientes multimarca (cuentas
+  430–437, 490 y 493; sucursales 4, 5 y 6; interlocutor «M»; facturas y
+  abonos), saldo de proveedores (400, 401) y compras de producto (60), saldo de
+  acreedores (410, 411) y compras de servicios (62). Las compras llegan sin IVA:
+  lo aplica el front;
+- `saldos` (comité): saldo a `fecha` (y a `comparar`) de cada cuenta de deuda a
+  largo (170), a corto (520) y de caja (57), con su grupo y su nombre. Por
+  prefijo de cuenta, estén o no en el plan del balance: 170004–170007, por
+  ejemplo, no están en ninguna línea.
+
+Sin RLS: todos ven todo.
+
+### RLS: `IMPERSONAR_USUARIO`
+
+Con `IMPERSONAR_USUARIO=true` cada consulta de datos va con
+`impersonatedUserName` = el UPN que inyecta Easy Auth, y se aplican los roles RLS
+del modelo a esa persona. **Sólo funciona si el modelo tiene roles RLS**: sin
+ellos Power BI rechaza la consulta. Hoy está apagado, y quien decide qué ve
+cada uno es la asignación de la app registration más el filtrado del portal.
+Encendido, la cache separa por persona.
 
 Toda respuesta de datos lleva `datoHasta` (el `endTime` del último refresco
 completado) y `refrescoEnCurso`. Si el portal pinta un número, puede decir de
@@ -32,9 +486,10 @@ en local, con `PERMITIR_SIN_AUTH=true`, no hace falta nada:
 ```bash
 curl "http://localhost:7071/api/sgiretail"
 curl "http://localhost:7071/api/sgiretail/LOL_PBISGIRETAIL?top=5"
-curl -X POST http://localhost:7071/api/sgiretail/consulta \
+curl "http://localhost:7071/api/informes/sgiretail/metadatos"
+curl -X POST http://localhost:7071/api/informes/sgiretail/kpis \
   -H "Content-Type: application/json" \
-  -d '{"dax":"EVALUATE SUMMARIZECOLUMNS(LOL_PBISGIRETAIL[Temporada], \"eur\", [Ventas])"}'
+  -d '{"desde":"2026-01-01","hasta":"2026-12-07","periodo":"Año"}'
 ```
 
 ```jsonc
@@ -83,8 +538,8 @@ ninguna lista escrita a mano: si el modelo cambia, la API cambia sola.
 | `MedidasRetail`, `MedidasCanales`, `MedidasCatalogo`, `MedidasTrafico`, `MedidasIndicadores`, `MedidasObjetivosRetail`, `MedidasCalculadasRetailOnline`, `MedidasDesempeño`, `MedidasSelector`, `MedidasB2C1`, `UltimaActualizacion` | 2–5 | contenedores de medidas |
 
 Las tablas de medidas casi no tienen filas: lo que interesa de ellas son las
-medidas (`[Ventas]`, `[Cantidad]`…), y ésas se piden con
-`POST /api/sgiretail/consulta`, agregando por la dimensión que haga falta.
+medidas (`[Ventas]`, `[Cantidad]`…), y ésas se piden a través de los informes
+con nombre. Para explorar a mano, enciende `PERMITIR_DAX_LIBRE` **en local**.
 
 > **Ojo con las medidas YTD.** Cuelgan de `FechaHastaSelector`, que en el informe
 > es una segmentación. Llamadas desde la API sin filtrar nada caen a `TODAY()` y
@@ -217,7 +672,8 @@ modelo.
 ## Comprobación
 
 ```bash
-python prueba_api.py   # OK · sintetico, modelo, 403 traducido, Easy Auth
+python prueba_api.py        # OK · sintetico, modelo, 403 traducido, Easy Auth
+python prueba_informes.py   # OK · contrato, metadatos, validacion, plantillas, rutas, RLS
 python modelo.py       # OK · inventario, DAX y limpieza de filas
 python datos.py        # OK · 10 tablas · 500 filas cada una
 ```

@@ -98,8 +98,9 @@ Reglas:
 ## Cambiar el logo
 
 El logo de la barra superior es un token más, `logo`, así que se cambia sin
-tocar código y sin volver a desplegar el `.sppkg`. El paquete **no lleva ninguna
-imagen dentro**: eso es lo que permite cambiarlo en caliente.
+tocar código y sin volver a desplegar el `.sppkg`. Con la celda vacía la barra
+pinta el logo que viaja en el paquete (ver [Los logos del
+paquete](#los-logos-del-paquete)); una imagen en la celda manda sobre él.
 
 1. Sube la imagen a **SiteAssets del sitio raíz**
    (`https://lolacasademunt.sharepoint.com/SiteAssets/`), donde ya viven
@@ -120,19 +121,55 @@ Reglas del valor, por si algo no sale:
   sin la ese, o cualquier cosa con comillas, paréntesis o punto y coma dentro se
   descarta y se avisa por la consola del navegador. El valor acaba en un
   `background-image`, así que la forma se valida antes de escribirla.
-- **Vacío o `none` significa "sin logo"**: la barra pinta el sello «LC» de texto.
-  Es el valor de arranque, así que el portal nunca sale con un hueco roto.
+- **Vacío o `none` significa "el logo del paquete"**: la barra pinta
+  `<LogoLC />` en el color del texto sobre la barra. Es el valor de arranque,
+  así que el portal nunca sale con un hueco roto.
 - La columna admite 128 caracteres. Un nombre de archivo corto deja margen de
   sobra; si te quedas sin sitio, acorta el nombre de la imagen.
 - El alto en pantalla es fijo (40 px) y el ancho se ajusta solo hasta 132 px, sin
   deformar. Sirve cualquier proporción.
-- Un PNG **no sigue a los colores del tema**. Si algún día hay un tema de fondo
-  oscuro, un logo de tinta negra deja de verse: para eso conviene un SVG
-  monocromo, que hereda el color.
+- Un PNG puesto en la lista **no sigue a los colores del tema**: va como
+  `background-image`. Si algún día hay un tema de fondo oscuro, un logo de tinta
+  negra deja de verse. Los del paquete no tienen ese problema: van con máscara.
 
 En `docs/logo-lola-monograma.png` está el monograma LC con el guepardo ya
 preparado para subir: recortado, con el fondo en transparente y a 720 px de
 ancho.
+
+## Los logos del paquete
+
+Dos imágenes viajan dentro del paquete, en `src/ui/marca/`:
+
+| Fichero | Componente | Dónde sale |
+|---|---|---|
+| `leopardo.png` | `<Leopardo />` | La marca de la barra de navegación de cada panel React (Retail, B2B, Stock, Compras, Finanzas, Logística, el comité y el móvil) |
+| `logo-lola-casademunt.png` | `<LogoLC />` | La barra superior del portal, mientras la celda `logo` de **Marca LC** esté vacía |
+
+Los dos componentes están en `src/ui/MarcaLC.tsx` y se pintan con **máscara
+CSS** (`MarcaLC.module.css`): la imagen solo da la forma y el color es
+`currentColor`. Por eso el mismo PNG sale crema sobre la barra granate y
+granate o negro sobre fondo claro, y si cambia el tema, cambia con él. El color
+lo pone quien lo usa, con `color:` en su CSS y con un token, como todo lo demás.
+
+Úsalos así:
+
+```tsx
+import { Leopardo, LogoLC } from '../ui/MarcaLC';
+
+<Leopardo className={estilos.marcaLeopardo} />   // alto en el CSS; el ancho sale de la proporción
+```
+
+- Dale **alto** (o ancho) y `color` en el CSS de quien lo usa; la proporción ya
+  la fija el componente (`aspect-ratio`).
+- Son decorativos (`aria-hidden`): el texto accesible lo lleva el enlace que los
+  envuelve («Volver al Portal BI»).
+- Cambiar el dibujo es cambiar el PNG de `src/ui/marca/` y **volver a
+  empaquetar**. Tiene que tener fondo transparente: la máscara usa la
+  transparencia, no los colores. Si cambia la proporción, cambia también el
+  `aspect-ratio` de `MarcaLC.module.css`.
+
+Las pantallas de la oficina usan las mismas dos imágenes, metidas en el HTML
+como data URI (ver [pantallas-raspberry.md](pantallas-raspberry.md)).
 
 ## Los tokens que se pueden cambiar
 
@@ -143,7 +180,7 @@ ancho.
 | `primario-suave` | Relleno rosa de la banda y las tarjetas de la portada. Es el tono 90 del burdeos según Material 3 | El color del texto que va encima, que se recalcula solo |
 | `acento` | Color de apoyo de la marca (hoy el rosa). Disponible para áreas | |
 | `lila`, `azul` | Resto de la paleta de marca. Sin uso hoy | |
-| `logo` | Logo de la barra superior. Ver [Cambiar el logo](#cambiar-el-logo) | Con la celda vacía o en `none` sale el sello «LC» de texto |
+| `logo` | Logo de la barra superior. Ver [Cambiar el logo](#cambiar-el-logo) | Con la celda vacía o en `none` sale el logo del paquete (`<LogoLC />`) |
 | `positivo` | Verde de "tienes acceso" y de estado "activo" | El fondo y el borde del chip verde |
 | `negativo` | Rojo de error y de acciones destructivas | |
 | `alerta` | Coral de aviso fuerte | |
