@@ -9,6 +9,10 @@ declare interface IPortalBiWebPartStrings {
   AyudaUrlApi: string;
   EtiquetaAppIdApi: string;
   AyudaAppIdApi: string;
+  EtiquetaUrlApiSgiRetail: string;
+  AyudaUrlApiSgiRetail: string;
+  EtiquetaAppIdApiSgiRetail: string;
+  AyudaAppIdApiSgiRetail: string;
   OrigenSharePoint: string;
   EtiquetaUrlDataverse: string;
   AyudaUrlDataverse: string;

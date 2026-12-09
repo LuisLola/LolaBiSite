@@ -18,7 +18,7 @@
 
 /**
  * Valor del token `logo` cuando no hay logo puesto. La barra superior lo mira
- * para decidir entre la imagen y el sello "LC" de texto.
+ * para decidir entre esa imagen y el logo propio del paquete (LogoLC).
  */
 export const SIN_LOGO = 'none';
 

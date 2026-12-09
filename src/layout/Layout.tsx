@@ -1,7 +1,9 @@
+import { Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useConfiguracion } from '../app/configuracion';
-import { useAcceso, usePanelesVisibles } from '../hooks/useAcceso';
+import { AREAS, CATALOGO_REACT, puedeVerPanelReact } from '../catalogo/catalogoReact';
+import { useAcceso } from '../hooks/useAcceso';
 import { CommandPalette } from '../pages/Buscador/CommandPalette';
 import { Select } from '../ui/Campos';
 import { cx } from '../ui/cx';
@@ -9,6 +11,7 @@ import { SIN_LOGO } from '../tema/tema';
 import { useTema } from '../tema/TemaProvider';
 import estilos from './Layout.module.css';
 import { MenuSitio } from './MenuSitio';
+import { LogoLC } from '../ui/MarcaLC';
 
 function claseNav({ isActive }: { isActive: boolean }) {
   return cx(estilos.enlaceNav, isActive && estilos.enlaceNavActivo);
@@ -26,18 +29,15 @@ function iniciales(nombre: string): string {
 export function Layout() {
   const { titulo, mostrarAdministracion, origenDatos } = useConfiguracion();
   const { usuario, usuariosDePrueba, cambiarUsuario, esAdministrador } = useAcceso();
-  const { paneles: panelesVisibles } = usePanelesVisibles();
   const { tokens } = useTema();
   const logo = tokens.logo;
   const [buscadorAbierto, setBuscadorAbierto] = useState(false);
-  const nombresPaneles = panelesVisibles.map((panel) =>
-    panel.nombre.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase(),
-  );
-  const mostrarDesempeno = nombresPaneles.some((nombre) => nombre.includes('desempeno de ventas'));
-  const mostrarCatalogo = nombresPaneles.some((nombre) => nombre.includes('ranking por temporada') || nombre.includes('catalogo'));
-  const mostrarComparacion = nombresPaneles.some((nombre) =>
-    nombre.includes('comparacion temporada seleccionada') || nombre.includes('comparacion entre temporadas'),
-  );
+  const location = useLocation();
+  // Una entrada por área del catálogo React: lleva a su primer panel visible.
+  const areas = AREAS.map((area) => ({
+    ...area,
+    entradas: CATALOGO_REACT.filter((e) => e.area === area.id && puedeVerPanelReact(e, usuario)),
+  })).filter((a) => a.entradas.length > 0);
 
   useEffect(() => {
     const alPulsar = (evento: KeyboardEvent) => {
@@ -56,9 +56,7 @@ export function Layout() {
         <div className={estilos.barraInterior}>
           <NavLink to="/" className={estilos.marca}>
             {logo === SIN_LOGO ? (
-              <span className={estilos.sello} aria-hidden="true">
-                LC
-              </span>
+              <LogoLC className={estilos.logoPropio} />
             ) : (
               // El valor ya viene saneado a url("https://…") por sanearTema.
               <span
@@ -80,23 +78,19 @@ export function Layout() {
             <NavLink to="/" className={claseNav} end>
               Inicio
             </NavLink>
-            {mostrarDesempeno ? (
-              <NavLink to="/desempeno-ventas" className={claseNav}>
-                Desempeño de ventas
+            {areas.map((area) => (
+              <NavLink
+                key={area.id}
+                to={area.entradas[0]!.ruta}
+                className={() => claseNav({ isActive: area.entradas.some((e) => location.pathname === e.ruta) })}
+                title={area.lema}
+              >
+                {area.nombre}
               </NavLink>
-            ) : null}
-            {mostrarCatalogo ? (
-              <NavLink to="/catalogo-temporada" className={claseNav}>
-                Catálogo
-              </NavLink>
-            ) : null}
-            {mostrarComparacion ? (
-              <NavLink to="/comparacion-temporadas" className={claseNav}>
-                Comparar temporadas
-              </NavLink>
-            ) : null}
+            ))}
             {mostrarAdministracion && esAdministrador ? (
               <>
+                <span className={estilos.separadorNav} aria-hidden="true" />
                 <NavLink to="/admin" className={claseNav} end>
                   Informes
                 </NavLink>
@@ -108,8 +102,9 @@ export function Layout() {
           </nav>
 
           <div className={estilos.derecha}>
-            <button type="button" className={estilos.atajo} onClick={() => setBuscadorAbierto(true)}>
-              Buscar un informe…
+            <button type="button" className={estilos.atajo} onClick={() => setBuscadorAbierto(true)} aria-label="Buscar un informe" title="Buscar un informe (Ctrl K)">
+              <Search size={16} aria-hidden="true" />
+              <span className={estilos.atajoTexto}>Buscar</span>
               <span className={estilos.atajoTecla}>Ctrl K</span>
             </button>
 
@@ -131,11 +126,11 @@ export function Layout() {
             ) : null}
 
             {usuario ? (
-              <span className={estilos.usuario}>
+              <span className={estilos.usuario} title={usuario.nombre}>
                 <span className={estilos.usuarioIniciales} aria-hidden="true">
                   {iniciales(usuario.nombre)}
                 </span>
-                {usuario.nombre}
+                <span className={estilos.usuarioNombre}>{usuario.nombre}</span>
               </span>
             ) : null}
 
@@ -151,7 +146,7 @@ export function Layout() {
       <footer className={estilos.pieSitio}>
         <span>Portal BI · Lola Casademunt · Origen de datos: {origenDatos}</span>
         <span>
-          Los permisos definitivos los aplica Power BI. Aquí solo se ordena y se explica lo que hay.
+          Los paneles del portal leen los modelos de Power BI a través de la API del portal.
         </span>
       </footer>
 

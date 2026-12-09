@@ -34,8 +34,8 @@
   --lila: #b4b5df;
   --azul: #10069f;
   /*
-   * Logo de la barra superior. "none" = sin logo, y la barra cae en el sello
-   * "LC" dibujado con texto. Para poner el logo de verdad, la celda de la lista
+   * Logo de la barra superior. "none" = sin logo propio, y la barra pinta el
+   * logo del paquete (src/ui/MarcaLC.tsx). Para poner el logo de verdad, la celda de la lista
    * "Marca LC" lleva un url() a una imagen de SiteAssets del sitio raiz:
    *   url("https://lolacasademunt.sharepoint.com/SiteAssets/logo-lola-monograma.png")
    * Se queda en "none" aqui a proposito: el paquete no lleva ninguna imagen

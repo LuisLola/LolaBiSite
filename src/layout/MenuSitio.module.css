@@ -7,18 +7,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid var(--divisor-fuerte);
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--sobre-primario-divisor);
   border-radius: var(--radio-boton);
-  background: var(--tarjeta);
-  color: var(--texto-secundario);
+  background: var(--sobre-primario-velo);
+  color: var(--sobre-primario-fuerte);
   cursor: pointer;
 }
 
 .boton:hover {
-  border-color: var(--primario);
-  color: var(--primario);
+  border-color: var(--sobre-primario-borde);
+  color: var(--primario-texto);
 }
 
 .menu {

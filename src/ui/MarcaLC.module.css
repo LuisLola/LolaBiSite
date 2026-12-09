@@ -1,0 +1,20 @@
+/*
+ * La marca se pinta con máscara: la imagen solo da la forma y el color es
+ * `currentColor`, así sirve en crema sobre la barra granate, en granate o en
+ * negro sobre fondo claro, y sigue al tema.
+ */
+.marca {
+  display: block;
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask: var(--local-marca) center / contain no-repeat;
+  mask: var(--local-marca) center / contain no-repeat;
+}
+
+.leopardo {
+  aspect-ratio: 320 / 173;
+}
+
+.logo {
+  aspect-ratio: 1000 / 323;
+}

@@ -23,6 +23,8 @@
         "urlDataverse": "",
         "urlApi": "",
         "appIdApi": "",
+        "urlApiSgiRetail": "https://lc-portalbi-sgiretail.azurewebsites.net",
+        "appIdApiSgiRetail": "api://f643ee67-75ad-44b0-aff5-703abe2a0aed",
         "modo": "inline",
         "textoBoton": "Paneles BI",
         "nombreLista": "Paneles PowerBi LolaCasademunt",

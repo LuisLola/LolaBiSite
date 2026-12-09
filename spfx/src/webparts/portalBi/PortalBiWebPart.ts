@@ -6,6 +6,7 @@ import {
   PropertyPaneChoiceGroup,
   PropertyPaneTextField,
 } from '@microsoft/sp-property-pane';
+import { AadHttpClient } from '@microsoft/sp-http';
 import { BaseClientSideWebPart } from '@microsoft/sp-webpart-base';
 import * as React from 'react';
 import * as ReactDom from 'react-dom';
@@ -25,6 +26,7 @@ import { IdentidadSharePoint } from '../../compartido/data/sharepoint/IdentidadS
 import { MarcaRepository } from '../../compartido/data/sharepoint/MarcaRepository';
 import { SharePointDepartamentoRepository } from '../../compartido/data/sharepoint/SharePointDepartamentoRepository';
 import { SharePointPanelRepository } from '../../compartido/data/sharepoint/SharePointPanelRepository';
+import type { ConexionSgiRetail } from '../../compartido/ReportsPBI/SgiRetail/sgiretailDashboard';
 import { PortalEnModal } from '../../compartido/ui/PortalEnModal';
 
 export interface IPortalBiWebPartProps {
@@ -46,6 +48,13 @@ export interface IPortalBiWebPartProps {
   urlApi: string;
   /** App ID URI de la app registration que expone el servicio. */
   appIdApi: string;
+  /**
+   * API de los informes de SgiRetail (Function `lc-portalbi-sgiretail`), sin
+   * barra final y sin /api. Vacio = las vistas de Retail no tienen datos.
+   */
+  urlApiSgiRetail: string;
+  /** App ID URI de `lc-portalbi-sgiretail-api`: la audiencia que valida Easy Auth. */
+  appIdApiSgiRetail: string;
   nombreLista: string;
   nombreListaDepartamentos: string;
   /** Sitio donde viven las listas. Vacio = URL_SITIO_PORTAL. */
@@ -89,7 +98,7 @@ export default class PortalBiWebPart extends BaseClientSideWebPart<IPortalBiWebP
    */
   private obtenerServicios(): ServiciosPortal {
     const { nombreLista, nombreListaDepartamentos, grupoAdministradores, urlSitio } = this.properties;
-    const { origenDatos, urlDataverse, urlApi, appIdApi } = this.properties;
+    const { origenDatos, urlDataverse, urlApi, appIdApi, urlApiSgiRetail, appIdApiSgiRetail } = this.properties;
     const clave = [
       nombreLista,
       nombreListaDepartamentos,
@@ -99,6 +108,8 @@ export default class PortalBiWebPart extends BaseClientSideWebPart<IPortalBiWebP
       urlDataverse,
       urlApi,
       appIdApi,
+      urlApiSgiRetail,
+      appIdApiSgiRetail,
     ].join('|');
     if (this.servicios && this.claveServicios === clave) return this.servicios;
 
@@ -111,6 +122,7 @@ export default class PortalBiWebPart extends BaseClientSideWebPart<IPortalBiWebP
         sitio,
       ),
       identidad: new IdentidadSharePoint(this.context, grupoAdministradores || undefined),
+      sgiretail: this.conexionSgiRetail(),
     };
     this.claveServicios = clave;
     return this.servicios;
@@ -144,6 +156,34 @@ export default class PortalBiWebPart extends BaseClientSideWebPart<IPortalBiWebP
       throw new Error(`La URL del servicio tiene que empezar por https:// (tiene «${urlApi}»).`);
     }
     return new ApiPanelRepository(this.context, urlApi.trim(), appIdApi.trim());
+  }
+
+  /**
+   * Conexion a la API de SgiRetail con el token de Entra de quien abre el
+   * portal. Easy Auth valida ese token; sin el, la API responde 401.
+   *
+   * El cliente se pide una vez y se reutiliza: AadHttpClient cachea y renueva
+   * el token por su cuenta. Requiere el permiso de package-solution.json
+   * aprobado en Administracion de SharePoint -> Acceso a API.
+   */
+  private conexionSgiRetail(): ConexionSgiRetail | undefined {
+    const base = (this.properties.urlApiSgiRetail || '').trim().replace(/\/$/, '');
+    const audiencia = (this.properties.appIdApiSgiRetail || '').trim();
+    if (!base || !audiencia) return undefined;
+    if (!/^https:\/\//i.test(base)) {
+      throw new Error(`La URL de la API de SgiRetail tiene que empezar por https:// (tiene «${base}»).`);
+    }
+    let cliente: Promise<AadHttpClient> | undefined;
+    return {
+      base,
+      pedir: async (url, init) => {
+        cliente = cliente ?? this.context.aadHttpClientFactory.getClient(audiencia);
+        const respuesta = await (await cliente).fetch(url, AadHttpClient.configurations.v1, init);
+        // HttpClientResponse envuelve la Response nativa: el cliente solo usa
+        // status, ok y json(), que tiene igual.
+        return respuesta as unknown as Response;
+      },
+    };
   }
 
   /**
@@ -246,6 +286,14 @@ export default class PortalBiWebPart extends BaseClientSideWebPart<IPortalBiWebP
                   label: strings.EtiquetaAppIdApi,
                   description: strings.AyudaAppIdApi,
                   disabled: this.properties.origenDatos !== 'api',
+                }),
+                PropertyPaneTextField('urlApiSgiRetail', {
+                  label: strings.EtiquetaUrlApiSgiRetail,
+                  description: strings.AyudaUrlApiSgiRetail,
+                }),
+                PropertyPaneTextField('appIdApiSgiRetail', {
+                  label: strings.EtiquetaAppIdApiSgiRetail,
+                  description: strings.AyudaAppIdApiSgiRetail,
                 }),
                 PropertyPaneTextField('urlDataverse', {
                   label: strings.EtiquetaUrlDataverse,

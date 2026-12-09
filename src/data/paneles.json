@@ -61,5 +61,19 @@
     "Url Panel": "https://app.powerbi.com/reportEmbed?reportId=8eabaadf-5e43-41b4-a97a-4460dfcb90e5&autoAuth=true&ctid=52dfd00a-ad1b-4688-8b88-c8cb5c7b1a70&pageName=6a204ca8d540fad7efa0&navContentPaneEnabled=false&filterPaneEnabled=false",
     "Departamento": "Logistica",
     "Pregunta": "¿Qué entra y sale del almacén?"
+  },
+  {
+    "Título": "LC - Prevision Mes",
+    "Area de Trabajo": "Integrantes de la Operaciones",
+    "Url Panel": "https://app.powerbi.com/reportEmbed?reportId=a04a0571-f32d-4e68-93c5-8bd9dfdc8541&autoAuth=true&ctid=52dfd00a-ad1b-4688-8b88-c8cb5c7b1a70&pageName=f1e58a4d2126eaff44d7&navContentPaneEnabled=false&filterPaneEnabled=false",
+    "Departamento": "Multimarca",
+    "Pregunta": "¿Estamos sirviendo bien a multimarca?"
+  },
+  {
+    "Título": "LC - Incidencias y Devoluciones",
+    "Area de Trabajo": "Integrantes de la Operaciones",
+    "Url Panel": "https://app.powerbi.com/reportEmbed?reportId=a04a0571-f32d-4e68-93c5-8bd9dfdc8541&autoAuth=true&ctid=52dfd00a-ad1b-4688-8b88-c8cb5c7b1a70&pageName=sa09incidencias00000&navContentPaneEnabled=false&filterPaneEnabled=false",
+    "Departamento": "Multimarca",
+    "Pregunta": "¿Estamos sirviendo bien a multimarca?"
   }
 ]

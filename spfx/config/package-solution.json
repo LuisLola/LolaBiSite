@@ -24,7 +24,13 @@
       // rechaza la solicitud con "El permiso solicitado no es valido", y hay
       // que crear la concesion a mano contra el principal de extensibilidad de
       // SharePoint. El scope es uno de los que la app declara en "Exponer una API".
-      { "resource": "api://85a3616f-382d-41a6-a06a-31cb1b004389", "scope": "Catalogo.ReadWrite" }
+      { "resource": "api://85a3616f-382d-41a6-a06a-31cb1b004389", "scope": "Catalogo.ReadWrite" },
+
+      // La API de los informes de Retail (lc-portalbi-sgiretail-api). Mismo
+      // criterio: APP ID URI, no el nombre. La app exige asignacion: a quien no
+      // este asignado Entra no le emite el token (AADSTS50105) y la vista de
+      // Retail lo muestra como error de conexion.
+      { "resource": "api://f643ee67-75ad-44b0-aff5-703abe2a0aed", "scope": "user_impersonation" }
     ],
     "developer": {
       "name": "Lola Casademunt",

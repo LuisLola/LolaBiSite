@@ -9,6 +9,7 @@ import {
   Plus,
   RotateCcw,
   Trash2,
+  Tv,
   Upload,
   Users,
 } from 'lucide-react';
@@ -230,6 +231,10 @@ export function AdminPage() {
           <BotonEnlace a="/admin/accesos" variante="secundario">
             <Users size={16} strokeWidth={1.75} />
             Quién ve qué
+          </BotonEnlace>
+          <BotonEnlace a="/admin/pantallas" variante="secundario">
+            <Tv size={16} strokeWidth={1.75} />
+            Pantallas de la oficina
           </BotonEnlace>
           {admiteEscritura ? (
             <Button variante="primario" onClick={() => setCreando(true)}>

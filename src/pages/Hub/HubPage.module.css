@@ -1,139 +1,672 @@
+/* Portada del portal. Solo tokens del tema. */
+
 .pagina {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-7);
+  gap: var(--espacio-6);
+  padding-top: var(--espacio-3);
 }
+
+/* ------------------------------------------------------------- entrada */
 
 .entrada {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--espacio-4) var(--espacio-6);
+}
+
+.entradaTexto {
+  display: flex;
   flex-direction: column;
-  gap: var(--espacio-5);
+  gap: var(--espacio-1);
+  min-width: 0;
+}
+
+.saludo {
+  color: var(--primario);
+  font: var(--label-02);
+  letter-spacing: var(--tracking-versal);
+  text-transform: uppercase;
 }
 
 .titular {
-  max-width: 18ch;
-  font: var(--display);
+  margin: 0;
+  color: var(--texto);
+  font: var(--h1);
+  letter-spacing: -0.01em;
 }
 
-/* Es un boton, no un input: abre el mismo buscador que Ctrl K. */
-.buscador {
-  display: flex;
-  align-items: center;
-  gap: var(--espacio-4);
-  height: 64px;
-  max-width: 720px;
-  padding: 0 var(--espacio-6);
-  border: 0;
-  border-radius: var(--radio-pildora);
-  background: var(--papel);
+.cifras {
+  margin: 0;
   color: var(--texto-secundario);
-  font: var(--h4);
-  text-align: left;
-  cursor: pointer;
+  font: var(--body-small);
 }
 
-.buscador:hover {
+.cifras strong {
   color: var(--texto);
 }
 
+.buscador {
+  position: relative;
+  display: flex;
+  flex: 0 1 520px;
+  align-items: center;
+  height: 48px;
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-pildora);
+  background: var(--tarjeta);
+  box-shadow: 0 1px 2px var(--sombra-modal);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.buscador:focus-within {
+  border-color: var(--primario);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--primario) 14%, transparent);
+}
+
 .buscadorIcono {
-  flex: none;
+  position: absolute;
+  left: var(--espacio-4);
+  color: var(--texto-terciario);
+  pointer-events: none;
+}
+
+.buscador input {
+  width: 100%;
+  height: 100%;
+  padding: 0 44px 0 48px;
+  border: 0;
+  border-radius: var(--radio-pildora);
+  outline: 0;
+  background: transparent;
+  color: var(--texto);
+  font: var(--body-normal);
+}
+
+.buscador input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.limpiar {
+  position: absolute;
+  right: var(--espacio-2);
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radio-pildora);
+  background: transparent;
+  color: var(--texto-secundario);
+  cursor: pointer;
+}
+
+.limpiar:hover {
+  background: var(--fila-alterna);
+  color: var(--texto);
+}
+
+.enlace {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primario);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* Seguir donde lo dejaste: una franja de accesos. */
+.atajos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-2);
+  margin-top: calc(-1 * var(--espacio-3));
+}
+
+.atajosTitulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: var(--espacio-1);
+  color: var(--texto-secundario);
+  font: var(--body-small-bold);
+}
+
+.atajo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 var(--espacio-3) 0 6px;
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-pildora);
+  background: var(--tarjeta);
+  color: var(--texto);
+  font: var(--body-small);
+  text-decoration: none;
+}
+
+.atajo:hover,
+.atajo:focus-visible {
+  border-color: var(--local-acento, var(--primario));
+}
+
+.atajoIcono {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--local-acento, var(--primario));
+  color: var(--tarjeta);
+}
+
+/* --------------------------------------------------------------- áreas */
+
+/* Cuatro columnas; cada área ocupa tantas como paneles tiene (hasta cuatro),
+   así las áreas pequeñas comparten fila en vez de dejar huecos. */
+.areas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--espacio-6) var(--espacio-4);
+}
+
+.area {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  grid-column: span var(--local-columnas, 4);
+}
+
+.areas .rejilla {
+  grid-template-columns: repeat(var(--local-columnas, 4), minmax(0, 1fr));
+}
+
+@media (max-width: 1100px) {
+  .areas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .area {
+    grid-column: span min(var(--local-columnas, 2), 2);
+  }
+
+  .areas .rejilla {
+    grid-template-columns: repeat(min(var(--local-columnas, 2), 2), minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .areas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .area {
+    grid-column: span 1;
+  }
+
+  .areas .rejilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.areaCabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  padding-bottom: var(--espacio-2);
+  border-bottom: 2px solid var(--local-acento, var(--primario));
+}
+
+.areaCabecera h2 {
+  margin: 0;
+  color: var(--texto);
+  font: var(--h3);
+}
+
+.areaCabecera p {
+  margin: 0;
+  color: var(--texto-secundario);
+  font: var(--body-small);
+}
+
+.areaIcono {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: var(--radio-boton);
+  background: var(--local-acento, var(--primario));
+  color: var(--tarjeta);
+}
+
+.areaCuenta {
+  margin-left: auto;
+  color: var(--texto-terciario);
+  font: var(--body-small);
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: var(--espacio-3);
+}
+
+/* ------------------------------------------------------------- tarjeta */
+
+.tarjeta {
+  position: relative;
+  display: flex;
+  min-height: 228px;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  padding: var(--espacio-4);
+  overflow: hidden;
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-tarjeta);
+  background: var(--tarjeta);
+  color: var(--texto);
+  text-decoration: none;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease;
+}
+
+.tarjeta::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--local-acento, var(--primario));
+  content: '';
+}
+
+.tarjeta:hover,
+.tarjeta:focus-visible {
+  border-color: var(--local-acento, var(--primario));
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--texto) 10%, transparent);
+  transform: translateY(-1px);
+}
+
+.tarjeta:focus-visible {
+  outline: 2px solid var(--local-acento, var(--primario));
+  outline-offset: 2px;
+}
+
+.tarjetaCabecera {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-2);
+}
+
+.tarjetaIcono {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: var(--radio-boton);
+  background: color-mix(in srgb, var(--local-acento, var(--primario)) 12%, var(--tarjeta));
+  color: var(--local-acento, var(--primario));
+}
+
+.tarjetaTitulo {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.tarjetaTitulo strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--body-bold);
+}
+
+.tarjetaTitulo span {
+  color: var(--texto-secundario);
+  font: var(--body-small);
+}
+
+.tarjetaFlecha {
+  flex-shrink: 0;
+  color: var(--texto-terciario);
+  transition: transform 0.12s ease, color 0.12s ease;
+}
+
+.tarjeta:hover .tarjetaFlecha {
+  color: var(--local-acento, var(--primario));
+  transform: translateX(2px);
+}
+
+.principal {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.etiqueta {
+  color: var(--texto-secundario);
+  font: var(--label-02);
+  letter-spacing: var(--tracking-versal);
+  text-transform: uppercase;
+}
+
+.cifra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--espacio-2);
+}
+
+.cifra strong {
+  overflow: hidden;
+  font: var(--h2);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.detalle {
+  color: var(--texto-secundario);
+  font: var(--body-small);
+}
+
+.otros {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espacio-3);
+  margin-top: auto;
+  padding-top: var(--espacio-3);
+  border-top: 1px solid var(--divisor);
+}
+
+.otro {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.otro .etiqueta {
+  font: var(--body-small);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.otro strong {
+  overflow: hidden;
+  font: var(--body-bold);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.delta {
+  font: var(--body-small-bold);
+  white-space: nowrap;
+}
+
+.otro .delta {
+  font: var(--body-small);
+}
+
+.bueno {
+  color: var(--positivo);
+}
+
+.malo {
+  color: var(--negativo);
+}
+
+.neutro {
+  color: var(--texto-secundario);
+}
+
+.contexto {
+  color: var(--texto-terciario);
+  font: var(--body-small);
+}
+
+.pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-2);
+}
+
+.esqueleto {
+  display: block;
+  height: 14px;
+  border-radius: var(--radio-chip);
+  background: linear-gradient(90deg, var(--fila-alterna), var(--divisor), var(--fila-alterna));
+  background-size: 200% 100%;
+  animation: brillo 1.2s ease-in-out infinite;
+}
+
+.esqueletoGrande {
+  width: 60%;
+  height: 30px;
+}
+
+.sinCifras {
+  margin-top: auto;
+  color: var(--texto-terciario);
+  font: var(--body-small);
+}
+
+@keyframes brillo {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto {
+    animation: none;
+  }
+
+  .tarjeta {
+    transition: none;
+  }
+}
+
+.nuevo,
+.chipArea {
+  display: inline-flex;
+  align-items: center;
+  min-height: 18px;
+  padding: 0 6px;
+  border-radius: var(--radio-pildora);
+  font: var(--label-02);
+  letter-spacing: var(--tracking-versal);
+  text-transform: uppercase;
+}
+
+.nuevo {
+  background: color-mix(in srgb, var(--acento) 40%, var(--tarjeta));
+  color: var(--primario);
+}
+
+.chipArea {
+  background: var(--fila-alterna);
+  color: var(--texto-secundario);
 }
 
 .seccion {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-5);
+  gap: var(--espacio-3);
 }
 
 .seccionCabecera {
   display: flex;
-  flex-direction: column;
-  gap: var(--espacio-1);
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--espacio-3);
 }
 
 .seccionTitulo {
-  font: var(--h1);
+  margin: 0;
+  color: var(--texto);
+  font: var(--h4);
 }
 
 .seccionNota {
-  font: var(--body-large);
+  margin: 2px 0 0;
   color: var(--texto-secundario);
+  font: var(--body-small);
 }
 
-/*
- * auto-fill con minimo de 320px: tres tarjetas en un portatil, cuatro en un
- * monitor ancho y una en el movil, sin media queries.
- */
-.rejilla {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: var(--espacio-5);
-}
-
-.fila {
+.departamentos {
   display: flex;
-  gap: var(--espacio-3);
   flex-wrap: wrap;
+  gap: var(--espacio-2);
 }
 
-/* Los ultimos abiertos: pildoras de 56px, solo nombre y color del area. */
-.reciente {
-  /* Era un <a>: ahora abre el informe en el modal del portal. */
-  border: 0;
-  cursor: pointer;
-  text-align: left;
+.departamento,
+.recientePBI {
   display: inline-flex;
   align-items: center;
-  gap: var(--espacio-3);
-  height: 56px;
-  padding: 0 var(--espacio-6);
-  border-radius: var(--radio-pildora);
-  background: var(--papel);
-  color: var(--texto);
-  font: var(--body-large);
-  text-decoration: none;
-}
-
-.reciente:hover {
-  background: var(--divisor);
-  text-decoration: none;
-}
-
-.punto {
-  width: 12px;
-  height: 12px;
-  border-radius: var(--radio-pildora);
-  flex: none;
-}
-
-/* El indice por departamento, para quien ya sabe lo que busca. */
-.area {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--espacio-4);
-  height: 64px;
-  padding: 0 var(--espacio-6);
-  border: 1px solid var(--divisor-fuerte);
+  gap: 6px;
+  height: 30px;
+  padding: 0 var(--espacio-3);
+  border: 1px solid var(--borde-tarjeta);
   border-radius: var(--radio-pildora);
   background: var(--tarjeta);
   color: var(--texto);
-  font: var(--h5);
+  font: var(--body-small);
   text-decoration: none;
+  cursor: pointer;
 }
 
-.area:hover {
+.departamento:hover,
+.recientePBI:hover {
   border-color: var(--primario);
   text-decoration: none;
 }
 
-.areaCuenta {
-  font-weight: 400;
-  color: var(--texto-secundario);
+.departamentoCuenta {
+  color: var(--texto-terciario);
+  font: var(--body-small-bold);
 }
 
-@media (max-width: 760px) {
+.punto {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.informes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--espacio-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.informe {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--espacio-2) var(--espacio-4);
+  border: 1px solid var(--borde-tarjeta);
+  border-radius: var(--radio-tarjeta);
+  background: var(--tarjeta);
+  color: var(--texto);
+  font: var(--body-bold);
+  text-align: left;
+  cursor: pointer;
+}
+
+.informe > svg {
+  flex: none;
+  color: var(--texto-terciario);
+}
+
+.informe:hover,
+.informe:focus-visible {
+  border-color: var(--primario);
+  outline: 0;
+}
+
+.informe:hover > svg {
+  color: var(--primario);
+}
+
+.informeTexto {
+  flex: 1;
+  min-width: 0;
+}
+
+.informeTexto small {
+  display: block;
+  color: var(--texto-secundario);
+  font: var(--body-small);
+}
+
+.solicitud {
+  border-style: dashed;
+  background: transparent;
+}
+
+.solicitudIcono {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--primario);
+  color: var(--primario-texto);
+}
+
+.marco {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: var(--radio-tarjeta);
+  background: var(--papel);
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-2);
+}
+
+.etiquetaFila {
+  color: var(--texto-secundario);
+  font: var(--body-small-bold);
+}
+
+@media (max-width: 960px) {
+  .entrada,
+  .areas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .titular {
     font: var(--h1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .buscador,
+  .panelFlecha {
+    transition: none;
   }
 }
