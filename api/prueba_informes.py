@@ -573,6 +573,11 @@ def prueba_transport() -> None:
     assert "\"pedidos\", RELATED( 'LOL_PBIPICKINGORIGEN'[Pedidos] )" in dax, dax
     assert "CONTAINSSTRING( RELATED( 'LOL_PBIPICKINGORIGEN'[Pedidos] ), \"264000001\" )" in dax, dax
     assert "_pedidos" not in tr.publico(md_p), tr.publico(md_p)
+    assert md["_urlTracking"] is False and "urlTracking" not in dax, dax
+    inv_u = {**inv, tr.T_ALBARANES: {"columnas": [{"nombre": "DocNum"}, {"nombre": "U_GSP_LOLURLTRACK"}]}}
+    dax = tr.dax_envios(base, tr.construir_metadatos(inv_u, consultar))
+    assert "\"urlTracking\", VAR _albaran = [albaran]" in dax and "'LOL_PBISALESDELIVERY'[DocNum] = _albaran" in dax, dax
+    assert dax.startswith("EVALUATE\nADDCOLUMNS(\n  TOPN(") and dax.endswith("[lanzamiento] DESC"), dax
 
     # El ciclo: hitos en orden, el pedido sin hora y el tope por tramo.
     assert pub["fechaMaximaAlmacen"] == "2026-10-19" and pub["ciclo"] is True, pub

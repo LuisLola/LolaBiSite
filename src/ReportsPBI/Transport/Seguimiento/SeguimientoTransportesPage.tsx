@@ -12,12 +12,13 @@
  *    un envío del detalle.
  *  - El mapa de calor (Azure Maps) no se migra: los destinos van en barras.
  */
-import { ArrowRight, ChevronDown, ChevronRight, Search, X } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronRight, ExternalLink, Search, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import barra from '../../SgiRetail/BarraFiltrosRetail.module.css';
 import {
   COLUMNA_DIMENSION,
+  enlaceSeguimiento,
   useTransport,
   type DimensionTransport,
   type Envio,
@@ -500,7 +501,7 @@ function DetalleEnvios({ firma }: { firma: string }) {
         <div className={estilos.accionesTabla}>
           <label className={estilos.buscar}>
             <Search size={15} aria-hidden="true" />
-            <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Albarán, pedido, tracking, cliente…" aria-label="Buscar envío" />
+            <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Albarán, pedido, ST, tracking, cliente…" aria-label="Buscar envío" />
           </label>
           <label className={`${barra.control} ${estilos.selectorOrden}`}>
             <select value={orden} onChange={(e) => setOrden(e.target.value as OrdenEnvios)} aria-label="Orden del detalle">
@@ -535,7 +536,7 @@ function DetalleEnvios({ firma }: { firma: string }) {
                 <tr key={`${e.albaran}-${e.tracking ?? ''}-${i}`} className={estilos.filaEnvio} onClick={() => setFicha(e)}>
                   <td>{fechaHora(e.lanzamiento)}</td>
                   <th scope="row"><button type="button" onClick={(ev) => { ev.stopPropagation(); setFicha(e); }}>{e.albaran}</button>
-                    {e.pedidos ? <span className={estilos.pedidoFila}>Pedido {e.pedidos}</span> : null}
+                    {e.pedidos ? <span className={estilos.pedidoFila}>Origen {e.pedidos}</span> : null}
                   </th>
                   <td className={estilos.textoLargo}>{e.cliente ?? '—'}</td>
                   <td>{e.segmento ?? '—'}</td>
@@ -596,14 +597,21 @@ function FichaEnvio({ envio: e, alCerrar }: { envio: Envio; alCerrar: () => void
     .filter((h): h is typeof h & { cuando: Date } => h.cuando !== null)
     .sort((a, b) => a.cuando.getTime() - b.cuando.getTime());
   const fuera = e.diasLaborables !== null && e.sla !== null && e.diasLaborables > e.sla;
+  const enlace = enlaceSeguimiento(e.urlTracking);
   const datos: Array<[string, ReactNode]> = [
     ['Cliente', `${e.cliente ?? '—'}${e.codigoCliente ? ` · ${e.codigoCliente}` : ''}`],
     ['Segmento', e.segmento ?? '—'],
     ['Transportista', e.transportista ? <LogoTransportista key="t" nombre={e.transportista} conNombre /> : '—'],
-    ['Tracking', e.tracking ?? '—'],
+    ['Tracking', enlace ? (
+      <a key="t" className={estilos.enlaceTracking} href={enlace} target="_blank" rel="noopener noreferrer">
+        {e.tracking ?? 'Ver seguimiento'}
+        <ExternalLink size={14} aria-hidden="true" />
+        <span className={estilos.oculto}>(abre la web del transportista)</span>
+      </a>
+    ) : e.tracking ?? '—'],
     ['Picking', e.picking && e.picking !== '0' ? e.picking : '—'],
     ['Origen', e.origen ?? SIN_VALOR.origen],
-    ['Pedido', e.pedidos || '—'],
+    ['Pedido / ST', e.pedidos || '—'],
     ['Destino', `${e.ciudad ?? '—'} · ${nombrePais(e.pais)}`],
     ['Estado', <EtiquetaEstado key="estado" estado={e.estado} detalle={e.estadoDetalle} />],
     ['Texto del transportista', e.estadoTransportista ?? '—'],

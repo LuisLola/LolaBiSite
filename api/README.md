@@ -246,7 +246,8 @@ envío). Filtros de lista: `estado` (`estado_grupo`, el estado fiable), `segment
   "filtros": { "segmento": ["B2B"], "origen": [""] },
   "por": ["mes", "estado"], "limite": 500 }               // 1-2 de DIMENSIONES
 // resumen: las tarjetas (una fila) · envios: detalle con todos los hitos,
-// "orden": "recientes" | "lentos", "buscar": albarán, tracking, cliente, picking o nº de pedido (LOL_PBIPICKINGORIGEN[Pedidos], si el modelo la tiene)
+// "orden": "recientes" | "lentos", "buscar": albarán, tracking, cliente, picking o nº de pedido o de ST (LOL_PBIPICKINGORIGEN[Pedidos], si el modelo la tiene).
+// Cada envío trae "urlTracking": el enlace del transportista del albarán (LOL_PBISALESDELIVERY[U_GSP_LOLURLTRACK], por DocNum = albarán), si el modelo lo tiene
 ```
 
 Sin RLS (el modelo no tiene roles). Medido el 08/12/2026: 0,3 s por consulta;

@@ -149,9 +149,23 @@ export interface Envio {
   diasLaborables: number | null;
   sla: number | null;
   origen: string | null;
-  /** Nº de pedido(s) del picking (ORDR.DocNum, «264000001, 264000002»); no
-   * llega si el modelo aún no tiene la columna o el origen es una reposición. */
+  /** Nº de pedido(s) o de ST del picking, como en SAP («264000001, 264000002»,
+   * «ST 600001»); no llega si el modelo aún no tiene la columna. */
   pedidos?: string | null;
+  /** Enlace al seguimiento en la web del transportista (U_GSP_LOLURLTRACK del
+   * albarán); no llega si el modelo no lo tiene o el albarán no lo trae. */
+  urlTracking?: string | null;
+}
+
+/** El enlace de seguimiento, sólo si es una dirección web (nada de `javascript:`). */
+export function enlaceSeguimiento(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url.trim());
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null;
+  } catch {
+    return null;
+  }
 }
 
 /** La columna que da nombre a cada dimensión en las filas de `agrupado`. */

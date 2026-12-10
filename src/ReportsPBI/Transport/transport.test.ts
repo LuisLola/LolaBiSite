@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Panel } from '../../domain/types';
 import { PAGINAS_TRANSPORT, panelDeTransport, primeraRutaTransport } from './accesoTransport';
-import { parametrosTransport, type MetadatosTransport } from './clienteTransport';
+import { enlaceSeguimiento, parametrosTransport, type MetadatosTransport } from './clienteTransport';
 import {
   FILTROS_TRANSPORT_INICIALES,
   consultaTransport,
@@ -65,5 +65,16 @@ describe('acceso a transportes', () => {
     expect(panelDeTransport([panel], 'seguimiento')).toBe(panel);
     expect(primeraRutaTransport([panel])).toBe('/logistica/transportes');
     expect(primeraRutaTransport([])).toBeNull();
+  });
+});
+
+describe('enlace de seguimiento del transportista', () => {
+  it('deja pasar las direcciones web y nada más', () => {
+    expect(enlaceSeguimiento('https://www.ups.com/track?loc=es_ES&tracknum=1Z0000000000000001')).toBe('https://www.ups.com/track?loc=es_ES&tracknum=1Z0000000000000001');
+    expect(enlaceSeguimiento(' https://www.seur.com/miseur/mis-envios?tracking=123 ')).toBe('https://www.seur.com/miseur/mis-envios?tracking=123');
+    expect(enlaceSeguimiento('javascript:alert(1)')).toBeNull();
+    expect(enlaceSeguimiento('no es un enlace')).toBeNull();
+    expect(enlaceSeguimiento('')).toBeNull();
+    expect(enlaceSeguimiento(null)).toBeNull();
   });
 });

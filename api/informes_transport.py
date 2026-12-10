@@ -52,6 +52,10 @@ __all__ = ["INFORMES", "construir_metadatos", "dax_informe", "publico", "clave_c
 T_ENVIOS = "LOL_TRANSPORT_TRACKING"
 T_ORIGEN = "LOL_PBIPICKINGORIGEN"
 T_ALMACEN = "LOL_PBITIMEWHS"
+#: Las líneas de albarán de SAP: de ahí sale el enlace de seguimiento del
+#: transportista (`U_GSP_LOLURLTRACK`), por nº de albarán (`DocNum`).
+T_ALBARANES = "LOL_PBISALESDELIVERY"
+COL_URL_TRACKING = "U_GSP_LOLURLTRACK"
 T_CALENDARIO = "Calendario"
 
 #: Filtros de lista: clave → (tabla, columna, etiqueta). El valor "" es BLANK
@@ -215,6 +219,8 @@ def construir_metadatos(inv: dict, consultar: Consultar) -> dict:
         # Los nº de pedido del picking (ORDR.DocNum). Si el modelo aún no los
         # tiene, ni se devuelven ni se busca por ellos.
         "_pedidos": "Pedidos" in _columnas(inv, T_ORIGEN),
+        # El enlace al seguimiento del transportista, si el modelo lo tiene.
+        "_urlTracking": {"DocNum", COL_URL_TRACKING} <= _columnas(inv, T_ALBARANES),
     }
 
 
@@ -324,10 +330,17 @@ def dax_envios(p: Any, md: dict) -> str:
         condicion = " || ".join(condiciones)
         filtros.append(f"FILTER( '{T_ENVIOS}', {condicion} )")
     alias, sentido = ORDENES_DETALLE[orden]
-    return (
-        f"EVALUATE\nTOPN(\n  {limite},\n  {_en_contexto(filas, filtros)},\n  [{alias}], {sentido}, [lanzamiento], DESC\n)\n"
-        f"ORDER BY [{alias}] {sentido}, [lanzamiento] DESC"
-    )
+    top = f"TOPN(\n  {limite},\n  {_en_contexto(filas, filtros)},\n  [{alias}], {sentido}, [lanzamiento], DESC\n)"
+    if md.get("_urlTracking") and "albaran" in disponibles:
+        # Sólo para las filas que salen. El modelo no relaciona el envío con el
+        # albarán de SAP: se cruza por nº de albarán quitando cualquier otro
+        # filtro (el del envío llegaría por el picking y no toca).
+        url = (
+            f"VAR _albaran = [albaran] RETURN CALCULATE( MAX( {ref_columna(T_ALBARANES, COL_URL_TRACKING)} ), "
+            f"REMOVEFILTERS(), {ref_columna(T_ALBARANES, 'DocNum')} = _albaran )"
+        )
+        top = f"ADDCOLUMNS(\n  {top},\n  {texto_dax('urlTracking')}, {url}\n)"
+    return f"EVALUATE\n{top}\nORDER BY [{alias}] {sentido}, [lanzamiento] DESC"
 
 # ---------------------------------------------------------------- el ciclo
 #

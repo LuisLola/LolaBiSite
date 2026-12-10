@@ -698,6 +698,30 @@
   cursor: pointer;
 }
 
+.enlaceTracking {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--primario);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+
+.enlaceTracking:focus-visible {
+  outline: 2px solid var(--primario);
+  outline-offset: 2px;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .pedidoFila {
   display: block;
   color: var(--texto-secundario);
