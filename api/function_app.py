@@ -55,6 +55,7 @@ import base64
 import json
 import logging
 import os
+import time
 from functools import lru_cache
 
 import azure.functions as func
@@ -184,6 +185,24 @@ def _fallo(e: Exception) -> func.HttpResponse:
     return _json({"error": "error interno"}, 500)
 
 
+# 64 y no 16: la clave lleva el minuto, asi que cada minuto nacen SIETE
+# entradas nuevas, una por dataset. Con 16 huecos la cache se llenaba en dos
+# minutos y desalojaba entradas del minuto en curso (medido: 28 fallos por 14
+# aciertos). Cada fallo es un viaje a Power BI que ademas cuenta para su limite.
+@lru_cache(maxsize=64)
+def _refresco(dataset: str, minuto: int) -> dict:
+    """El último refresco, como mucho una llamada por dataset y minuto.
+
+    `minuto` no se usa dentro: está en la firma para que la clave de cache
+    caduque sola. Sin esto, `_sello` pedía `/refreshes` a Power BI en CADA
+    petición —la home son unas veinte— y ese viaje era casi todo el tiempo de
+    una respuesta que por lo demás salía de cache. Un refresco de SgiRetail
+    tarda ~15 min, así que enterarse hasta un minuto tarde no cambia nada.
+    """
+    _, cliente = _servicio()
+    return cliente.ultimo_refresco(dataset) or {}
+
+
 def _sello(cliente: ClientePowerBI, cfg: Config, dataset: str | None = None) -> tuple[str, dict]:
     """Clave de cache: el `endTime` del último refresco COMPLETADO.
 
@@ -193,7 +212,7 @@ def _sello(cliente: ClientePowerBI, cfg: Config, dataset: str | None = None) -> 
     """
     if cfg.sintetico:
         return "sintetico", {}
-    refresco = cliente.ultimo_refresco(dataset or cfg.dataset) or {}
+    refresco = _refresco(dataset or cfg.dataset, int(time.time() // 60))
     return str(refresco.get("endTime") or "sin-refresco"), refresco
 
 
@@ -221,7 +240,11 @@ def _inventario(sello: str) -> dict:
     return _inventario_de(cfg.dataset, sello)
 
 
-@lru_cache(maxsize=8)
+# 64, no 8: hay SIETE modelos, y con 8 huecos cualquier entrada nueva expulsaba
+# por LRU a una que seguia en uso. Volver a entrar costaba dos consultas DAX, y
+# con la portada pidiendo los siete a la vez eso disparaba el 429 de Power BI
+# (`Retry-After: 60`). Medido el 10/12/2026. Cada entrada son unos pocos KB.
+@lru_cache(maxsize=64)
 def _inventario_de(dataset: str, sello: str) -> dict:
     """Tablas y columnas de un modelo. Dos consultas por refresco, no por petición.
 
@@ -242,7 +265,7 @@ def _filas(tabla: str, top: int, sello: str) -> tuple[list, float]:
     return modelo.limpiar(r.filas), r.segundos
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=64)  # siete modelos, y mas si se impersona: ver _inventario_de
 def _metadatos(nombre_modelo: str, sello: str, usuario: str) -> dict:
     """Metadatos de los paneles. Una vez por refresco (y por persona con RLS)."""
     cfg, cliente = _servicio()
@@ -507,6 +530,41 @@ def informe(req: func.HttpRequest) -> func.HttpResponse:
         return _fallo(e)
 
 
+@app.timer_trigger(
+    schedule="0 */5 * * * *", arg_name="temporizador", run_on_startup=True
+)
+def precalentar(temporizador: func.TimerRequest) -> None:
+    """Mantiene viva la instancia y la cache caliente. Sin esto, la primera
+    persona que entra despues de un rato paga el calculo de los siete modelos.
+
+    Es el efecto de `alwaysReady` sin su coste: `alwaysReady` factura una
+    instancia 24x7 (~20 EUR/mes), y esto son 288 ejecuciones al dia que casi
+    siempre solo leen un diccionario. Trabajo de verdad solo hay cuando el
+    modelo se ha refrescado y el sello cambia, que es justo cuando interesa:
+    recalienta el timer, no la persona que abre la portada.
+
+    Llama a `_metadatos` directamente, sin pasar por HTTP: no hay token que
+    pedir ni Easy Auth que atravesar. `usuario=""` vale para todos porque
+    `IMPERSONAR_USUARIO` esta apagado; si se enciende, la cache pasa a estar
+    partida por persona y esto solo calentaria la parte comun.
+
+    Nunca propaga el fallo: un modelo caido no puede tumbar el temporizador ni
+    dejar sin calentar a los otros seis.
+    """
+    cfg, cliente = _servicio()
+    if cfg.sintetico:
+        return
+    for nombre_modelo in MODELOS:
+        try:
+            sello, _ = _sello(cliente, cfg, _dataset(cfg, nombre_modelo))
+            antes = _metadatos.cache_info().hits
+            _metadatos(nombre_modelo, sello, "")
+            if _metadatos.cache_info().hits == antes:
+                log.info("precalentado %s (sello nuevo: %s)", nombre_modelo, sello)
+        except Exception:  # noqa: BLE001 - calentar es opcional, fallar no cuenta
+            log.warning("no se pudo precalentar %s", nombre_modelo, exc_info=True)
+
+
 @app.route(route="salud", methods=["GET"])
 def salud(req: func.HttpRequest) -> func.HttpResponse:
     """Sin datos de negocio: dice con qué identidad lee y cuándo refrescó el modelo.
@@ -540,6 +598,14 @@ def salud(req: func.HttpRequest) -> func.HttpResponse:
             "avisos": list(cfg.avisos),
             "daxLibre": cfg.dax_libre,
             "impersonacion": cfg.impersonar,
+            # Aciertos y desalojos de cada cache. `currsize` pegado a `maxsize`
+            # con `misses` subiendo es el sintoma de un tope corto: la entrada
+            # se desaloja y se vuelve a pagar en consultas a Power BI.
+            "caches": {
+                nombre: miembro.cache_info()._asdict()
+                for nombre, miembro in sorted(globals().items())
+                if hasattr(miembro, "cache_info")
+            },
         }
         if not cfg.sintetico:
             try:

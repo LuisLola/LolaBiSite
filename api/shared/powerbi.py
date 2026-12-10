@@ -26,6 +26,7 @@ import json
 import logging
 import os
 import subprocess
+import threading
 import time
 from dataclasses import dataclass
 from datetime import datetime
@@ -49,6 +50,19 @@ TIMEOUT = 230
 #: Cuantos refrescos se piden para encontrar el ultimo COMPLETADO. Con 5 basta:
 #: a lo sumo hay uno en curso, y los modelos refrescan como mucho 7 veces al dia.
 HISTORIAL_REFRESCOS = 5
+
+#: Consultas DAX a la vez contra Power BI, por proceso.
+#:
+#: La portada pide siete modelos de golpe y cada `construir_metadatos` abre seis
+#: hilos: mas de ochenta consultas simultaneas. Power BI responde 429 con
+#: `Retry-After: 60`, y medido el 10/12/2026 en produccion eso dejaba las
+#: peticiones en 63 s y agotaba el `functionTimeout` de 120 s.
+#:
+#: Hacer cola aqui cuesta segundos; el 429 cuesta un minuto por cabeza. El tope
+#: es por proceso, asi que depende de que las instancias no se multipliquen
+#: (`perInstanceConcurrency` y `maximumInstanceCount` en la Function App).
+SIMULTANEAS = int(os.environ.get("PBI_SIMULTANEAS", "6"))
+_turno = threading.Semaphore(SIMULTANEAS)
 
 
 class PowerBIError(RuntimeError):
@@ -224,7 +238,8 @@ class ClientePowerBI:
                 "Content-Type": "application/json; charset=utf-8",
             }
             arranque = time.perf_counter()
-            r = self._sesion.post(url, data=cuerpo, headers=cabeceras, timeout=TIMEOUT)
+            with _turno:
+                r = self._sesion.post(url, data=cuerpo, headers=cabeceras, timeout=TIMEOUT)
             segundos = time.perf_counter() - arranque
 
             if r.status_code == 200:

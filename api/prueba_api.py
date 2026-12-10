@@ -110,10 +110,12 @@ def _reiniciar(cliente, **entorno) -> None:
     """Config y caches a cero, con el entorno que pida cada bloque."""
     os.environ.update(entorno)
     fa._cfg = None
-    fa._inventario_de.cache_clear()
-    fa._filas.cache_clear()
-    fa._metadatos.cache_clear()
-    fa._informe.cache_clear()
+    # Todas las `lru_cache` del módulo, no una lista fija: una cache nueva que
+    # nadie añada aquí hace que un bloque herede el resultado del anterior y
+    # pase por razones falsas.
+    for miembro in vars(fa).values():
+        if hasattr(miembro, "cache_clear"):
+            miembro.cache_clear()
     fa._servicio()
     fa._cliente = cliente
 
@@ -208,8 +210,36 @@ def prueba_easy_auth() -> None:
     print("OK · Easy Auth")
 
 
+def prueba_precalentar() -> None:
+    """El temporizador intenta los siete modelos y nunca propaga un fallo.
+
+    El cliente de mentira solo tiene dos tablas, asi que ningun modelo llega a
+    construirse: lo que se comprueba aqui es justo el contrato del temporizador,
+    que es intentarlos todos y tragarse lo que falle. Que la cache se llene de
+    verdad se ve en produccion en `/api/salud`, con `hits` subiendo.
+    """
+    falso = ClienteFalso()
+    _reiniciar(falso, SGIRETAIL_SINTETICO="false", PERMITIR_SIN_AUTH="true")
+
+    fa.precalentar(None)  # no lanza, pase lo que pase
+    assert fa._metadatos.cache_info().misses == len(fa.MODELOS), fa._metadatos.cache_info()
+
+    # en modo sintetico no hay nada que calentar: ni consulta ni revienta
+    sintetico = ClienteFalso()
+    _reiniciar(sintetico, SGIRETAIL_SINTETICO="true")
+    fa.precalentar(None)
+    assert sintetico.consultas == [], sintetico.consultas
+    assert fa._metadatos.cache_info().misses == 0
+
+    # un Power BI caido tampoco tumba el temporizador
+    _reiniciar(ClienteRoto(), SGIRETAIL_SINTETICO="false")
+    fa.precalentar(None)
+    print("OK · precalentado")
+
+
 if __name__ == "__main__":
     prueba_sintetico()
     prueba_modelo()
     prueba_fallo_de_power_bi()
     prueba_easy_auth()
+    prueba_precalentar()
