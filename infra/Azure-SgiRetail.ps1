@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Aprovisiona y despliega la API de SgiRetail (`api/`) en Azure. Idempotente.
 
@@ -9,7 +9,11 @@
 
       · Flex Consumption, 512 MB, always-ready 0. Flex factura GB*s al tamano
         CONFIGURADO: una instancia encendida 24x7 son ~20 EUR/mes, unas cien
-        veces mas que sufrir el arranque en frio.
+        veces mas que sufrir el arranque en frio. El arranque en frio lo evita
+        gratis el temporizador `precalentar` de `function_app.py`, que cada
+        cinco minutos deja la cache lista y la instancia viva.
+      · Una sola instancia y concurrencia 16 (paso 3b). La cache de la API vive
+        en el proceso: repartir las peticiones entre instancias la deja inutil.
       · Identidad administrada, no secreto: no hay contrasena que rotar.
       · **Contributor** sobre el area de trabajo, no Viewer. Medido el
         26/11/2026 en el otro proyecto: con Viewer, `executeQueries` y
@@ -54,6 +58,12 @@ param(
     [string] $StorageAccount  = 'stlcportalbisgiretail',
     [string] $AppInsightsName = 'lc-portalbi-sgiretail',
     [double] $TopeDiarioGB    = 0.1,
+
+    # Rendimiento: ver el paso 3b, que explica por que no valen los defectos.
+    [int] $Concurrencia         = 16,
+    [int] $MaxInstancias        = 1,
+    [int] $HilosPython          = 32,
+    [int] $ConsultasSimultaneas = 3,
 
     [string] $GrupoSeguridad  = 'SG-PowerBI-API-Functions',
     [string] $AjusteInquilino = 'ServicePrincipalAccessPermissionAPIs',
@@ -194,12 +204,73 @@ if (-not $SoloDesplegar) {
             --storage-account $StorageAccount `
             --flexconsumption-location $Location `
             --runtime python --runtime-version 3.12 `
-            --instance-memory 512 --maximum-instance-count 40 `
+            --instance-memory 512 --maximum-instance-count $MaxInstancias `
             --app-insights $AppInsightsName `
             --https-only true --only-show-errors
         if (-not $r.Ok) { throw "no se pudo crear la Function App: $($r.Texto)" }
         $app = AzJson functionapp show -n $FunctionAppName -g $ResourceGroup
         Ok "$FunctionAppName (Flex, Python 3.12, 512 MB)"
+    }
+
+    # ─────────────────────────────────────────────────────────────────────────
+    Paso '3b. Escalado y concurrencia'
+    # ─────────────────────────────────────────────────────────────────────────
+    # El 10/12/2026 la portada tardaba 136 s y acababa en HTTP 500. La causa de
+    # fondo estaba en el codigo (un `maxsize` corto), pero estos cuatro ajustes
+    # son la otra mitad, y NO se deducen de los valores por defecto:
+    #
+    #   · perInstanceConcurrency: en Python el defecto es 1, asi que cada
+    #     peticion simultanea levantaba su propia instancia. La cache de la API
+    #     vive en el proceso, de modo que cada instancia arrancaba vacia y
+    #     volvia a consultar el modelo. Medido: 25 peticiones en 19 instancias.
+    #   · maximum-instance-count 1: para que la cache y el semaforo de
+    #     `shared/powerbi.py` tengan efecto, hace falta un solo proceso.
+    #   · PYTHON_THREADPOOL_THREAD_COUNT: con 512 MB hay 1 vCPU y el host usa
+    #     min(32, cpu+4) = 5 hilos. Las peticiones hacian cola dentro de la
+    #     instancia aunque solo estuviesen esperando a Power BI.
+    #   · PBI_SIMULTANEAS: tope de consultas DAX a la vez. Pasarse devuelve 429
+    #     con `Retry-After: 60`.
+    #
+    # Nada de esto cuesta dinero: al contrario, Flex factura GB*s y una sola
+    # instancia con la cache caliente ejecuta mucho menos tiempo.
+    # Se lee siempre el estado real: en -CheckOnly hay que poder distinguir lo
+    # que ya esta puesto de lo que falta, como en los demas pasos.
+    $escala = AzJson functionapp scale config show -n $FunctionAppName -g $ResourceGroup
+    $concActual = if ((Tiene $escala 'triggers') -and $escala.triggers -and (Tiene $escala.triggers 'http')) { $escala.triggers.http.perInstanceConcurrency } else { $null }
+    $maxActual  = if (Tiene $escala 'maximumInstanceCount') { $escala.maximumInstanceCount } else { $null }
+    $puestos    = AzJson functionapp config appsettings list -n $FunctionAppName -g $ResourceGroup
+    $ajustes    = [ordered]@{
+        PYTHON_THREADPOOL_THREAD_COUNT = $HilosPython
+        PBI_SIMULTANEAS                = $ConsultasSimultaneas
+    }
+
+    if ($concActual -eq $Concurrencia) {
+        Salto "concurrencia por instancia $Concurrencia"
+    } elseif ($CheckOnly) {
+        Falta "concurrencia por instancia $Concurrencia (ahora: $(if ($null -eq $concActual) { 'el defecto, que en Python es 1' } else { $concActual }))"
+    } else {
+        $r = Az functionapp scale config set -n $FunctionAppName -g $ResourceGroup `
+            --trigger-type http --trigger-settings "perInstanceConcurrency=$Concurrencia" --only-show-errors
+        if ($r.Ok) { Ok "concurrencia por instancia $Concurrencia" } else { Aviso "no se pudo poner la concurrencia: $($r.Texto)" }
+    }
+
+    if ($maxActual -eq $MaxInstancias) {
+        Salto "maximo $MaxInstancias instancias"
+    } elseif ($CheckOnly) {
+        Falta "maximo $MaxInstancias instancias (ahora: $maxActual)"
+    } else {
+        $r = Az functionapp scale config set -n $FunctionAppName -g $ResourceGroup `
+            --maximum-instance-count $MaxInstancias --only-show-errors
+        if ($r.Ok) { Ok "maximo $MaxInstancias instancias" } else { Aviso "no se pudo poner el maximo de instancias: $($r.Texto)" }
+    }
+
+    foreach ($clave in $ajustes.Keys) {
+        $actual = ($puestos | Where-Object { $_.name -eq $clave }).value
+        if ($actual -eq [string]$ajustes[$clave]) { Salto "$clave=$actual" ; continue }
+        if ($CheckOnly) { Falta "$clave=$($ajustes[$clave]) (ahora: $(if ($actual) { $actual } else { 'sin poner' }))" ; continue }
+        $r = Az functionapp config appsettings set -n $FunctionAppName -g $ResourceGroup `
+            --settings "$clave=$($ajustes[$clave])" --only-show-errors
+        if ($r.Ok) { Ok "$clave=$($ajustes[$clave])" } else { Aviso "no se pudo poner $clave : $($r.Texto)" }
     }
 
     # ─────────────────────────────────────────────────────────────────────────
